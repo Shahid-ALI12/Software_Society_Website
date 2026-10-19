@@ -66,10 +66,31 @@ export function mountAccount(doc, service) {
     return run(async () => {
       if (mode === 'reset') { await service.reset(email); return 'If this email can receive a password reset, a link will arrive shortly. Check your spam folder too.'; }
       if (mode === 'signup') { const sent = await service.signup(email, password); return sent ? 'Account created. Check your inbox to verify your email.' : 'Account created, but the verification email could not be sent. Use Send verification email to retry.'; }
-      await service.login(email, password); return 'Signed in.';
+      try {
+        await service.login(email, password); return 'Signed in.';
+      } catch (error) {
+        // If account doesn't exist, auto-switch to signup mode + prefill email.
+        if (error?.code === 'auth/user-not-found' || error?.code === 'auth/invalid-credential' || error?.code === 'auth/invalid-login-credentials') {
+          setMode('signup');
+          el('email').value = email;
+          return 'Account does not exist. Please create an account first using the form below.';
+        }
+        throw error;
+      }
     });
   };
-  el('google').onclick = () => run(async () => { await service.google(); return 'Signed in.'; });
+  el('google').onclick = () => run(async () => {
+    const cred = await service.google();
+    // Check if this is a brand-new account (user never signed in before).
+    // If so, sign them out and tell them to create an account first.
+    if (cred?.additionalUserInfo?.isNewUser) {
+      await service.logout();
+      setMode('signup');
+      el('email').value = cred.user?.email || '';
+      return 'Account does not exist. Please create an account first using the form below.';
+    }
+    return 'Signed in.';
+  });
   el('verify').onclick = () => run(async () => { await service.verify(); return 'Verification email sent. Check your inbox and spam folder.'; });
   el('refresh').onclick = () => run(async () => { const user = await service.refresh(); render(user); return user.emailVerified ? 'Email verified.' : 'Email is not verified yet. Open the link in your email first.'; });
   el('logout').onclick = () => run(async () => { await service.logout(); return 'Signed out.'; });
