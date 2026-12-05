@@ -140,5 +140,12 @@ test('event photos render as card thumbnails and a modal gallery; unsafe URLs ar
  const gallery=d.querySelectorAll('#bioModalContent [data-photo]');
  assert.equal(gallery.length,5);
  assert.ok(d.querySelector('#bioModalContent p')?.textContent.match(/Event Photos/)||d.getElementById('bioModalContent').textContent.includes('Event Photos'));
+ // Stacking: the lightbox must paint ABOVE the details modal (both fixed), so a
+ // photo tapped inside the modal gallery opens on top — z-[60] vs z-50.
+ gallery[0].click();
+ assert.ok(!d.getElementById('lightboxModal').classList.contains('hidden'));
+ assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+ assert.ok(d.getElementById('lightboxModal').className.includes('z-[60]'));
+ assert.ok(d.getElementById('bioModal').className.includes('z-50'));
  dom.window.close();
 });

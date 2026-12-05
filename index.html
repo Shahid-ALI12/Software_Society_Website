@@ -1268,8 +1268,10 @@
         </div>
     </div>
 
-    <!-- 3. Lightbox Gallery Modal -->
-    <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <!-- 3. Lightbox Gallery Modal — z-[60] keeps it ABOVE every z-50 modal
+         (blog/bio/alumni) so photos tapped inside a modal's gallery always
+         paint on top, regardless of DOM order. -->
+    <div id="lightboxModal" class="fixed inset-0 z-[60] hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
         <button onclick="closeModal('lightboxModal')" class="absolute top-6 right-6 text-white text-2xl">
             <i class="fas fa-times"></i>
         </button>
