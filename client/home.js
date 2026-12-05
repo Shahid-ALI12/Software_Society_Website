@@ -80,9 +80,88 @@ function renderHome(){
 }
 function renderEvents(){
  const today=new Date().toISOString().slice(0,10);
- const list=content('events').filter(e=>state.eventFilter==='all'||(new Date(e.date).getTime()>=new Date(today).getTime()?'upcoming':'past')===state.eventFilter);
- if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>`<article class="${card} overflow-hidden">${image(e,'w-full h-56 sm:h-64 object-cover rounded-xl')}<div class="space-y-3 mt-4"><p class="text-xs text-blue-600">${esc(e.date)}</p><h3 class="font-bold text-lg">${esc(e.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(e.description)}</p><p class="text-xs text-slate-500">${esc(e.location)}</p></div></article>`).join('')||empty;
+ const allEvents=content('events');
+ const list=allEvents.filter(e=>state.eventFilter==='all'||(new Date(e.date).getTime()>=new Date(today).getTime()?'upcoming':'past')===state.eventFilter);
+ // Render event cards grid — clickable for details
+ if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>{
+  const url=safeImage(e.image);
+  return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
+   ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
+   <div class="p-4 space-y-2">
+    <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(e.date)}</p>
+    <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
+    <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
+    <p class="text-xs text-blue-600 dark:text-blue-400 font-medium">Click for details &rarr;</p>
+   </div>
+  </div>`;
+ }).join('')||empty;
+ // Render slideshow with all events that have images
+ renderSlideshow(allEvents.filter(e=>safeImage(e.image)));
+ // Gallery grid (unchanged)
  if($('galleryGrid'))$('galleryGrid').innerHTML=content('gallery').map(e=>`<button type="button" data-photo="${esc(safeImage(e.image))}" aria-label="View ${esc(e.alt||e.title)}" class="rounded-xl overflow-hidden text-left group">${image(e,'w-full h-48 sm:h-56 md:h-64 object-cover transition duration-300 group-hover:scale-105')}<p class="text-sm sm:text-base p-3">${esc(e.title)}</p></button>`).join('')||empty;
+}
+
+// Slideshow logic
+let slideIndex=0,slideTimer=null,slideItems=[];
+function renderSlideshow(events){
+ if(!events.length){const ss=document.getElementById('eventSlideshow');if(ss)ss.style.display='none';return;}
+ const ss=document.getElementById('eventSlideshow');if(ss)ss.style.display='';
+ slideItems=events;
+ slideIndex=0;
+ const track=document.getElementById('slideshowTrack');
+ const dots=document.getElementById('slideDots');
+ if(!track||!dots)return;
+ track.innerHTML=events.map(e=>`<div class="shrink-0 w-full relative" style="height:340px;"><img src="${esc(safeImage(e.image))}" alt="${esc(e.alt||e.title)}" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div><div class="absolute bottom-0 left-0 right-0 p-6 text-white"><p class="text-xs text-blue-300 font-semibold mb-1">${esc(e.date)}</p><h3 class="text-xl font-bold">${esc(e.title)}</h3><p class="text-sm text-slate-300 mt-1">${esc(e.location||'')}</p></div></div>`).join('');
+ dots.innerHTML=events.map((_,i)=>`<button type="button" class="rounded-full transition" style="width:${i===0?'24px':'8px'};height:8px;background:${i===0?'#6366f1':'rgba(255,255,255,0.4)'};" data-slide="${i}" aria-label="Slide ${i+1}"></button>`).join('');
+ dots.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>{goToSlide(Number(btn.dataset.slide));resetSlideTimer();});
+ updateSlide();
+ startSlideTimer();
+}
+function updateSlide(){
+ const track=document.getElementById('slideshowTrack');if(!track)return;
+ track.style.transform=`translateX(-${slideIndex*100}%)`;
+ const dots=document.getElementById('slideDots');if(!dots)return;
+ dots.querySelectorAll('[data-slide]').forEach((btn,i)=>{
+  btn.style.width=i===slideIndex?'24px':'8px';
+  btn.style.background=i===slideIndex?'#6366f1':'rgba(255,255,255,0.4)';
+ });
+}
+function goToSlide(i){if(!slideItems.length)return;slideIndex=(i+slideItems.length)%slideItems.length;updateSlide();}
+function nextSlide(){goToSlide(slideIndex+1);}
+function prevSlide(){goToSlide(slideIndex-1);}
+function startSlideTimer(){clearInterval(slideTimer);slideTimer=setInterval(nextSlide,4000);}
+function resetSlideTimer(){clearInterval(slideTimer);startSlideTimer();}
+// Wire up slideshow buttons (once, on load)
+document.addEventListener('DOMContentLoaded',()=>{
+ const prev=document.getElementById('slidePrev'),next=document.getElementById('slideNext');
+ if(prev)prev.onclick=()=>{prevSlide();resetSlideTimer();};
+ if(next)next.onclick=()=>{nextSlide();resetSlideTimer();};
+});
+// Event card click → open event details modal
+document.addEventListener('click',e=>{
+ const card=e.target.closest('[data-event-id]');
+ if(card){
+  const ev=content('events').find(x=>x.id===card.dataset.eventId);
+  if(ev)openEventModal(ev);
+ }
+});
+function openEventModal(ev){
+ const content2=$('bioModalContent');if(!content2)return;
+ const url=safeImage(ev.image);
+ content2.innerHTML=`
+  <div class="space-y-4">
+   ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full h-56 object-cover rounded-xl">`:''}
+   <div class="text-center">
+    <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(ev.date)}</p>
+    <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
+    ${ev.location?`<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>${esc(ev.location)}</p>`:''}
+   </div>
+   <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${esc(ev.description||'No description available.')}</p>
+   </div>
+  </div>
+ `;
+ openModal('bioModal');
 }
 function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><span class="text-xs text-blue-600">${esc(n.category)}</span><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
 function loadCabinet(){
