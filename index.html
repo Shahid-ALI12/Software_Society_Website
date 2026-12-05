@@ -1026,19 +1026,23 @@
 
         <!-- 5. ALUMNI TAB -->
         <div id="tab-alumni" class="tab-content space-y-8">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Alumni Directory</h1>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Our proud graduates working in top global tech organizations.</p>
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-2">
+                <div class="text-center sm:text-left">
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Alumni Directory</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Our proud graduates working in top global tech organizations.</p>
                 </div>
-                <button onclick="openModal('alumniSubmitModal')" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-md transition flex items-center space-x-2">
-                    <i class="fas fa-user-plus"></i>
-                    <span>Join Alumni Directory</span>
+                <button onclick="openModal('alumniSubmitModal')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md transition flex items-center space-x-2">
+                    <i class="fas fa-user-plus text-xs"></i>
+                    <span>Join Alumni</span>
                 </button>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="alumniGrid">
-                <!-- Alumni cards dynamic -->
+            <!-- Approved Alumni Cards -->
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Our Alumni</h2>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="alumniGrid">
+                    <!-- Alumni cards dynamic -->
+                </div>
             </div>
         </div>
 

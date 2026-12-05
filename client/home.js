@@ -220,7 +220,20 @@ function loadCabinet(){
   };
  });
 }
-function renderAlumni(){if(!$('alumniGrid'))return;$('alumniGrid').innerHTML=content('alumni').map(a=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto">${image(a,'w-full h-full')}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(a.title)}</h3><p class="text-xs text-slate-500 dark:text-slate-400">Batch: ${esc(a.batch)}</p><p class="text-sm text-slate-700 dark:text-slate-300">${esc(a.role)}</p>${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-block text-blue-600 dark:text-blue-400 text-sm font-medium hover:underline">Connect on LinkedIn &rarr;</a>`:''}</article>`).join('')||empty;}
+function renderAlumni(){if(!$('alumniGrid'))return;
+ const alumni=content('alumni');
+ if(!alumni.length){$('alumniGrid').innerHTML='<p class="empty-state" style="grid-column:1/-1;">No alumni profiles yet. Approved submissions will appear here.</p>';return;}
+ $('alumniGrid').innerHTML=alumni.map(a=>{
+  const url=safeImage(a.image);
+  return `<article class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-center" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
+   ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(a.alt||a.title)}" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover mx-auto"></div>`:`<div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl mx-auto"><i class="fas fa-user-graduate"></i></div>`}
+   <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(a.title)}</h3>
+   <p class="text-xs text-slate-500 dark:text-slate-400">Batch: ${esc(a.batch)}</p>
+   <p class="text-sm text-slate-700 dark:text-slate-300">${esc(a.role)}</p>
+   ${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 text-sm font-medium hover:underline"><i class="fab fa-linkedin text-xs"></i> Connect on LinkedIn</a>`:''}
+  </article>`;
+ }).join('');
+}
 // Featured people: render one tab per group (HOD, Director, Patrons, Dean, etc.).
 // Each tab shows the published featured members for that group, sorted by displayOrder.
 // When no featured members exist for any group the entire section is hidden so the
