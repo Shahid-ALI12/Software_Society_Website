@@ -43,6 +43,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .admin-main { max-width: 1280px; margin: auto; padding: 32px 24px; }
 
+/* Panel header — title + description at top of each tab section */
+.panel-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+.panel-title { font-size: 20px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }
+.panel-title i { color: #6366f1; font-size: 16px; }
+.panel-desc { font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.6; }
+
 /* Welcome / page heading */
 .admin-welcome {
     background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);

@@ -25,11 +25,11 @@
 
     <main class="admin-main">
 
-        <!-- Welcome card -->
+        <!-- Compact welcome -->
         <div class="admin-welcome">
             <span class="eyebrow"><i class="fas fa-shield-halved"></i> Society workspace</span>
             <h1>Keep your community up to date.</h1>
-            <p>Publish notices and events, update photos, manage admins and review member submissions — all from one organized workspace.</p>
+            <p>Publish content, update photos, manage users and review submissions.</p>
         </div>
 
         <!-- Status box -->
@@ -38,23 +38,26 @@
         <!-- Main admin panel (hidden until auth confirmed) -->
         <div id="admin-panel" hidden>
 
-            <!-- Premium tab switcher with icons -->
+            <!-- Premium tab switcher with icons — organized in logical groups -->
             <div class="admin-tabs" role="group" aria-label="Manage sections">
                 <button data-panel="content-panel"><i class="fas fa-pen-to-square"></i> Content</button>
-                <button data-panel="photos-panel" data-admin-only><i class="fas fa-image"></i> Website photos</button>
-                <button data-panel="users-panel" data-admin-only><i class="fas fa-users"></i> Users &amp; roles</button>
-                <button data-panel="inbox-panel" data-admin-only><i class="fas fa-inbox"></i> Private inbox</button>
+                <button data-panel="photos-panel" data-admin-only><i class="fas fa-image"></i> Photos &amp; Messages</button>
+                <button data-panel="users-panel" data-admin-only><i class="fas fa-users"></i> Users &amp; Roles</button>
+                <button data-panel="inbox-panel" data-admin-only><i class="fas fa-inbox"></i> Inbox</button>
                 <button data-panel="alumni-panel" data-admin-only><i class="fas fa-user-graduate"></i> Alumni Review</button>
             </div>
 
             <!-- 1. CONTENT PANEL -->
             <section id="content-panel" class="manage-panel">
+                <div class="panel-header">
+                    <div class="panel-title"><i class="fas fa-pen-to-square"></i> Content Management</div>
+                    <p class="panel-desc">Create and manage events, notices, blog posts, cabinet members, gallery and alumni profiles.</p>
+                </div>
                 <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
                     <div class="flex flex-wrap items-end gap-3">
                         <label class="field-label">Content type
                             <select id="content-kind"></select>
                         </label>
-                        <!-- Cabinet group filter — only visible when cabinet is selected -->
                         <label class="field-label" id="cabinet-filter-label" style="display:none;">Filter by
                             <select id="cabinet-filter">
                                 <option value="all">All members</option>
@@ -63,7 +66,6 @@
                                 <option value="general">General Members</option>
                             </select>
                         </label>
-                        <!-- Search bar — only visible when cabinet is selected -->
                         <label class="field-label" id="cabinet-search-label" style="display:none;">Search
                             <input type="text" id="cabinet-search" placeholder="Search by name..." style="min-width:160px;">
                         </label>
@@ -72,13 +74,10 @@
                 </div>
 
                 <div class="editor-layout">
-                    <!-- Sidebar: list of existing items -->
                     <div>
                         <div id="content-list" class="space-y-3"></div>
                         <button id="content-more" hidden class="secondary-button mt-4 w-full justify-center"><i class="fas fa-chevron-down"></i> Load more</button>
                     </div>
-
-                    <!-- Main: editor form -->
                     <form id="content-form" class="editor-card">
                         <h2 id="editor-title" class="text-xl font-bold">New item</h2>
                         <div id="editor-fields" class="space-y-4"></div>
@@ -89,7 +88,7 @@
                                 <option value="archived">Archived (hidden, recoverable)</option>
                             </select>
                         </label>
-                        <p class="text-sm text-slate-500">Published items appear on the website. Updates can take up to 30 seconds to become visible.</p>
+                        <p class="text-sm text-slate-500">Published items appear on the website within 30 seconds.</p>
                         <div class="flex flex-wrap gap-3">
                             <button type="submit" class="primary-button flex-1"><i class="fas fa-floppy-disk"></i> Save</button>
                             <button type="submit" data-publish="true" class="primary-button flex-1"><i class="fas fa-globe"></i> Publish</button>
@@ -101,54 +100,48 @@
 
             <!-- 2. WEBSITE PHOTOS PANEL -->
             <section id="photos-panel" class="manage-panel" hidden>
+                <div class="panel-header">
+                    <div class="panel-title"><i class="fas fa-image"></i> Photos &amp; Messages</div>
+                    <p class="panel-desc">Update HOD/Convenier photos, biographies, messages, and general website images.</p>
+                </div>
                 <form id="photos-form" class="space-y-6">
-
-                    <!-- Section 0: Current Session -->
                     <div class="editor-card">
                         <div class="section-subhead">Current Cabinet Session</div>
-                        <p class="text-sm text-slate-500 -mt-2">Controls which session's cabinet members appear on the homepage Core Executive Body strip.</p>
+                        <p class="text-sm text-slate-500 -mt-2">Controls which session's cabinet members appear on the website.</p>
                         <label class="field-label">Session (e.g. 2026-2027)
                             <input id="current-session" placeholder="2026-2027" pattern="20[0-9]{2}-20[0-9]{2}" required>
                         </label>
                     </div>
-
-                    <!-- Section 1: HOD Block (photo + text together) -->
                     <div class="editor-card">
                         <div class="section-subhead">HOD Message Block</div>
-                        <p class="text-sm text-slate-500 -mt-2">Photo, name, title and welcome message for the HOD section on the homepage.</p>
+                        <p class="text-sm text-slate-500 -mt-2">Photo, name, title, welcome message, biography and faculty link.</p>
                         <div class="grid md:grid-cols-2 gap-6 items-start">
                             <div id="hod-photo-field"></div>
                             <div id="hod-text-fields" class="space-y-4"></div>
                         </div>
                     </div>
-
-                    <!-- Section 2: Convenier Block (photo + text together) -->
                     <div class="editor-card">
                         <div class="section-subhead">Convenier Message Block</div>
-                        <p class="text-sm text-slate-500 -mt-2">Photo, name, title and message for the Convenier section on the homepage (shown directly under the HOD block).</p>
+                        <p class="text-sm text-slate-500 -mt-2">Photo, name, title, message, biography and faculty link.</p>
                         <div class="grid md:grid-cols-2 gap-6 items-start">
                             <div id="convenier-photo-field"></div>
                             <div id="convenier-text-fields" class="space-y-4"></div>
                         </div>
                     </div>
-
-                    <!-- Section 3: General Website Photos -->
                     <div class="editor-card">
                         <div class="section-subhead">General Website Photos</div>
-                        <p class="text-sm text-slate-500 -mt-2"><i class="fas fa-info-circle mr-1"></i> Homepage banner and About-page photos. Hosted URLs: Unsplash, Pexels, Cloudinary or Firebase Storage. Direct uploads require configured Storage; JPEG, PNG or WebP, up to 10 MB before automatic resizing.</p>
+                        <p class="text-sm text-slate-500 -mt-2"><i class="fas fa-info-circle mr-1"></i> Homepage banner and About-page photos. Unsplash, Pexels, Cloudinary or Firebase Storage.</p>
                         <div id="general-photos" class="photo-editor-grid"></div>
                     </div>
-
-                    <!-- Save button -->
                     <button type="submit" class="primary-button w-full justify-center"><i class="fas fa-floppy-disk"></i> Save all changes</button>
                 </form>
             </section>
 
             <!-- 3. USERS & ROLES PANEL -->
             <section id="users-panel" class="manage-panel" hidden>
-                <div class="mb-4">
-                    <h2 class="text-2xl font-bold">Users &amp; roles</h2>
-                    <p class="text-slate-600 mt-1">Only verified accounts can receive a role. Promoting a user to editor or admin lets them manage content or other users. The user must sign out and sign in again for the change to take effect.</p>
+                <div class="panel-header">
+                    <div class="panel-title"><i class="fas fa-users"></i> Users &amp; Roles</div>
+                    <p class="panel-desc">Manage user roles. Verified accounts only. User must sign out and back in after role change.</p>
                 </div>
                 <button id="users-refresh" class="secondary-button mb-4"><i class="fas fa-rotate"></i> Refresh users</button>
                 <div id="users-list" class="space-y-4"></div>
@@ -157,9 +150,9 @@
 
             <!-- 4. INBOX PANEL -->
             <section id="inbox-panel" class="manage-panel" hidden>
-                <div class="mb-4">
-                    <h2 class="text-2xl font-bold">Private submissions</h2>
-                    <p class="text-slate-600 mt-1">Contact messages are stored here; saving a message does not send an email. Approving an alumni application publishes only its consented profile fields.</p>
+                <div class="panel-header">
+                    <div class="panel-title"><i class="fas fa-inbox"></i> Private Inbox</div>
+                    <p class="panel-desc">Contact messages and suggestions from users. No emails are sent automatically.</p>
                 </div>
                 <button id="inbox-refresh" class="secondary-button mb-4"><i class="fas fa-rotate"></i> Refresh inbox</button>
                 <div id="inbox-list" class="space-y-4"></div>
@@ -168,12 +161,11 @@
 
             <!-- 5. ALUMNI REVIEW PANEL -->
             <section id="alumni-panel" class="manage-panel" hidden>
-                <div class="mb-4">
-                    <h2 class="text-2xl font-bold">Alumni Review</h2>
-                    <p class="text-slate-600 mt-1">Review alumni directory submissions. Approved profiles appear on the public Alumni Directory. Rejected applicants receive an automatic notification email.</p>
+                <div class="panel-header">
+                    <div class="panel-title"><i class="fas fa-user-graduate"></i> Alumni Review</div>
+                    <p class="panel-desc">Review alumni submissions. Approved profiles go public. Rejected applicants receive an email notification.</p>
                 </div>
                 <button id="alumni-refresh" class="secondary-button mb-4"><i class="fas fa-rotate"></i> Refresh</button>
-                <!-- Sub-tabs: Pending / Approved / Rejected -->
                 <div class="flex gap-2 mb-4 flex-wrap">
                     <button id="alumni-tab-pending" class="secondary-button" data-alumni-status="pending" style="background:linear-gradient(135deg,#6366f1 0%,#3b82f6 100%);color:white;border:none;">Pending (<span id="alumni-count-pending">0</span>)</button>
                     <button id="alumni-tab-approved" class="secondary-button" data-alumni-status="approved">Approved (<span id="alumni-count-approved">0</span>)</button>
