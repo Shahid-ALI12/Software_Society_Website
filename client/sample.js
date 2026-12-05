@@ -8,7 +8,7 @@
         const defaultEvents = [
             { id: 1, title: 'NTU Annual Hackathon 2026', type: 'upcoming', date: 'Nov 15, 2026', location: 'Main Auditorium', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=600&q=80', desc: '24-hour coding marathon bringing together student developers to solve real-world industry challenges.' },
             { id: 2, title: 'Cloud Native & DevOps Workshop', type: 'upcoming', date: 'Nov 02, 2026', location: 'Lab 03, CS Block', image: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=600&q=80', desc: 'Hands-on session on Docker containers, Kubernetes orchestration, and GitHub Actions CI/CD.' },
-            { id: 3, title: 'CodeSprint 2025 Speed Programming', type: 'past', date: 'May 12, 2025', location: 'CS Computer Center', image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80', desc: 'Inter-departmental algorithmic programming competition with over 120 participating teams.' }
+            { id: 3, title: 'CodeSprint 2025 Speed Programming', type: 'past', date: 'May 12, 2025', location: 'CS Computer Center', image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80', desc: 'Inter-departmental algorithmic programming competition with over 120 participating teams.', photos: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=600&q=80,https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80,https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80' }
         ];
 
         const cabinetData = {
@@ -56,7 +56,7 @@
 
 
 export const sampleContent = {
- events: defaultEvents.map(e=>({id:String(e.id),data:{title:e.title,date:e.date,location:e.location,image:e.image,alt:e.title,description:e.desc}})),
+ events: defaultEvents.map(e=>({id:String(e.id),data:{title:e.title,date:e.date,location:e.location,image:e.image,alt:e.title,description:e.desc,photos:e.photos||''}})),
  posts: defaultBlogs.map(b=>({id:String(b.id),data:{title:b.title,author:b.author,description:b.snippet,body:b.content}})),
  notices: notices.map(n=>({id:String(n.id),data:{title:n.title,category:n.category,description:n.details}})),
  cabinet: Object.entries(cabinetData).flatMap(([session,data])=>['core','exec'].flatMap(group=>data[group].map((m,i)=>({id:session+group+i,data:{title:m.name,role:m.role,session,group,image:m.img,alt:m.name}})))),

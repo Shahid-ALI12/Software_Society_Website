@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHandler} from '../server/handler.mjs';
 import {createLimiter} from '../server/limits.mjs';
 import {RequestError} from '../server/security/errors.mjs';
-import {validateContent,validateSettings,imageURL,registrationURL,validateAlumni} from '../server/schema.mjs';
+import {validateContent,validateSettings,imageURL,registrationURL,imageList,validateAlumni} from '../server/schema.mjs';
 import {normalizeImage} from '../server/uploads.mjs';
 import sharp from 'sharp';
 const project='softwarewebsite-861b4',token='abc.def.ghi',uid='student-1';
@@ -62,6 +62,12 @@ test('URL validators reject executable, credential-bearing and external-bucket U
  for(const url of ['javascript:alert(1)','http://forms.gle/x','https://user@forms.gle/x','https://forms.gle:8080/x','https://localhost/x'])assert.throws(()=>registrationURL(url));
  assert.equal(registrationURL('https://forms.gle/apply'),'https://forms.gle/apply');
  assert.equal(registrationURL(''),'');
+});
+test('event photo list normalizes comma-separated URLs and rejects unsafe or oversized lists',()=>{
+ assert.equal(imageList(''),'');
+ assert.equal(imageList(' https://images.unsplash.com/a , https://images.unsplash.com/b '),'https://images.unsplash.com/a,https://images.unsplash.com/b');
+ for(const bad of ['javascript:alert(1)','https://images.unsplash.com/a,javascript:alert(1)','https://evil.example/x'])assert.throws(()=>imageList(bad));
+ assert.throws(()=>imageList(Array.from({length:21},(_,i)=>'https://images.unsplash.com/p'+i).join(',')),/up to 20 event photos/);
 });
 test('schemas reject impossible dates, unexpected fields, consent bypass and huge text',()=>{
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31'}}));

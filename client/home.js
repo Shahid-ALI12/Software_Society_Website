@@ -1,5 +1,5 @@
 import './styles.css';
-import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink } from './api.js';
+import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } from './api.js';
 import { sampleContent } from './sample.js';
 import { kinds, featuredGroups } from '../shared/content-schema.js';
 const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',live:false,session:'2025-2026',settings:null};
@@ -84,13 +84,14 @@ function renderEvents(){
  const list=allEvents.filter(e=>state.eventFilter==='all'||(new Date(e.date).getTime()>=new Date(today).getTime()?'upcoming':'past')===state.eventFilter);
  // Render event cards grid — clickable for details
  if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>{
-  const url=safeImage(e.image),apply=safeLink(e.link);
+  const url=safeImage(e.image),apply=safeLink(e.link),photos=safeImageList(e.photos);
   return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
    <div class="p-4 space-y-2">
     <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(e.date)}</p>
     <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
     <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
+    ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
     <div class="flex flex-wrap items-center gap-2 pt-1">
      <p class="text-xs text-blue-600 dark:text-blue-400 font-medium">Click for details &rarr;</p>
      ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
@@ -156,7 +157,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 // Event card click → open event details modal
 document.addEventListener('click',e=>{
- if(e.target.closest('a'))return; // Apply links navigate; don't also open the modal
+ if(e.target.closest('a,[data-photo]'))return; // Apply links navigate and photo thumbs open the lightbox; don't also open this modal
  const card=e.target.closest('[data-event-id]');
  if(card){
   const ev=content('events').find(x=>x.id===card.dataset.eventId);
@@ -165,10 +166,10 @@ document.addEventListener('click',e=>{
 });
 function openEventModal(ev){
  const content2=$('bioModalContent');if(!content2)return;
- const url=safeImage(ev.image),apply=safeLink(ev.link);
+ const url=safeImage(ev.image),apply=safeLink(ev.link),photos=safeImageList(ev.photos);
  content2.innerHTML=`
   <div class="space-y-4">
-   ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full h-56 object-cover rounded-xl">`:''}
+   ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
    <div class="text-center">
     <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(ev.date)}</p>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
@@ -177,6 +178,13 @@ function openEventModal(ev){
    <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
     <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${esc(ev.description||'No description available.')}</p>
    </div>
+   ${photos.length?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+    <p class="text-sm font-bold text-slate-900 dark:text-white mb-2"><i class="fas fa-images mr-1.5 text-indigo-500"></i>Event Photos <span class="text-slate-400 font-medium">(${photos.length})</span></p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+     ${photos.map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo full size" class="aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700"><img src="${esc(p)}" alt="${esc(ev.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover hover:scale-105 transition"></button>`).join('')}
+    </div>
+    <p class="text-xs text-slate-400 mt-2">Tap a photo to view it full size.</p>
+   </div>`:''}
    ${apply?`<div class="text-center pt-2"><a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl shadow transition"><i class="fas fa-user-plus"></i> Apply Now</a></div>`:''}
   </div>
  `;

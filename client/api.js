@@ -13,6 +13,10 @@ export async function api(action,{kind,cursor,method='GET',body,key,authenticate
 export function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 export function safeImage(value){try{const u=new URL(value);return u.protocol==='https:'&&['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function safeLinkedIn(value){try{const u=new URL(value);return u.protocol==='https:'&&['www.linkedin.com','linkedin.com'].includes(u.hostname)&&u.pathname.startsWith('/in/')?u.href:'';}catch{return '';}}
+// Event photo galleries: a stored comma-separated URL string becomes a bounded
+// list of provider-whitelisted image URLs. Anything unsafe is silently dropped
+// so stored content can never render an executable or foreign image source.
+export function safeImageList(value){return String(value??'').split(',').map(s=>safeImage(s.trim())).filter(Boolean).slice(0,20);}
 // Public registration/apply links on events. Mirrors server registrationURL():
 // https-only, no embedded credentials — anything else (javascript:, data:, etc.)
 // is dropped so stored content can never create an executable hyperlink.

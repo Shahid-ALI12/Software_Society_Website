@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { sampleContent } from '../client/sample.js';
 import { fields,kinds,settingFields,settingTextFields,featuredGroups } from '../shared/content-schema.js';
-import { escapeHTML,safeImage,safeLinkedIn,safeLink } from '../client/api.js';
+import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 async function home(api){
  const dom=new JSDOM(readFileSync('index.html','utf8'),{url:'https://society.example'});dom.window.scrollTo=()=>{};
@@ -15,7 +15,7 @@ async function home(api){
  const timers=new Set();
  const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
  try{
-  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','sampleContent','kinds','featuredGroups','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,structuredClone(sampleContent),kinds,featuredGroups,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
  }finally{
   for(const id of timers)clearInterval(id);
  }
@@ -116,5 +116,29 @@ test('event details modal shows the Apply Now button for events with a valid lin
  const apply=d.querySelector('#bioModalContent a[target="_blank"]');
  assert.ok(apply);
  assert.equal(apply.href,'https://www.eventbrite.com/e/test');
+ dom.window.close();
+});
+
+test('event photos render as card thumbnails and a modal gallery; unsafe URLs are dropped',async()=>{
+ const items=[{id:'1',data:{title:'Cyberpulse',date:'2026-12-01',location:'MP Hall',description:'AI in Cybersecurity',image:'https://images.unsplash.com/poster',alt:'Event poster',
+  photos:'https://images.unsplash.com/p1, javascript:alert(1), https://images.unsplash.com/p2, https://images.unsplash.com/p3, https://images.unsplash.com/p4, https://images.unsplash.com/p5'}}];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ // Card: 4 thumbnails (+N chip) from 6 URLs — the javascript: one is dropped (5 safe).
+ const card=d.querySelector('[data-event-id="1"]');
+ const thumbs=card.querySelectorAll('[data-photo]');
+ assert.equal(thumbs.length,4);
+ assert.match(card.textContent,/\+1/); // 5 safe photos − 4 shown
+ // Thumbnail click opens the lightbox, NOT the details modal.
+ thumbs[0].click();
+ assert.ok(!d.getElementById('lightboxModal').classList.contains('hidden'));
+ assert.ok(d.getElementById('bioModal').classList.contains('hidden'));
+ assert.equal(d.getElementById('lightboxImg').src,'https://images.unsplash.com/p1');
+ // Details modal: full gallery with every safe photo.
+ d.getElementById('lightboxModal').querySelector('button').click(); // close lightbox
+ card.click();
+ const gallery=d.querySelectorAll('#bioModalContent [data-photo]');
+ assert.equal(gallery.length,5);
+ assert.ok(d.querySelector('#bioModalContent p')?.textContent.match(/Event Photos/)||d.getElementById('bioModalContent').textContent.includes('Event Photos'));
  dom.window.close();
 });

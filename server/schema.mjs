@@ -36,6 +36,15 @@ export function registrationURL(value) {
  return u.href;
 }
 export function identifier(v){ if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(v))throw invalid();return v; }
+// Optional photo gallery on events: one string of comma-separated image URLs
+// (posters are session photos taken during the event). Each URL must pass the
+// same strict imageURL() gate; the list is capped so the payload stays bounded.
+export function imageList(value) {
+ const v=text(value,4000); if(!v)return '';
+ const urls=v.split(',').map(s=>s.trim()).filter(Boolean);
+ if(urls.length>20)throw invalid('Add up to 20 event photos.');
+ return urls.map(u=>imageURL(u)).join(',');
+}
 export function version(v){if(!Number.isSafeInteger(v)||v<0)throw invalid();return v;}
 // Optional small non-negative integer used for ordering featured people inside a tab.
 function displayOrder(v){if(v===undefined||v===null||v==='')return 0;const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>9999)throw invalid('Display order must be a number between 0 and 9999.');return n;}
@@ -44,7 +53,7 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');

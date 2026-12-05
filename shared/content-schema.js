@@ -1,6 +1,6 @@
 export const kinds = ['events', 'notices', 'posts', 'cabinet', 'gallery', 'alumni', 'featured'];
 export const fields = {
- events: { title: 'Title', date: 'Date (YYYY-MM-DD)', location: 'Location', link: 'Apply / registration link (https://...)', description: 'Description', image: 'Photo URL', alt: 'Photo description' },
+ events: { title: 'Title', date: 'Date (YYYY-MM-DD)', location: 'Location', link: 'Apply / registration link (https://...)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
  notices: { title: 'Title', category: 'Category', description: 'Notice text' },
  posts: { title: 'Title', author: 'Author', description: 'Summary', body: 'Article', image: 'Photo URL', alt: 'Photo description' },
  // displayOrder lets the admin choose who appears first on the homepage

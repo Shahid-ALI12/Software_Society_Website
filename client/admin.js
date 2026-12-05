@@ -8,6 +8,17 @@ let busy=false;
 async function task(fn){if(busy)return;busy=true;document.querySelectorAll('button,input,select,textarea').forEach(b=>b.disabled=true);$('admin-status').textContent='Please wait…';try{await fn();}catch(e){$('admin-status').textContent=e.message||'Request failed. Please try again.';$('admin-status').scrollIntoView?.({block:'center',behavior:'smooth'});}finally{busy=false;document.querySelectorAll('button,input,select,textarea').forEach(b=>b.disabled=b.dataset.unavailable==='true');}}
 function node(tag,text,classes){const e=document.createElement(tag);if(text)e.textContent=text;if(classes)e.className=classes;return e;}
 function input(label,id,multiline=false){const wrap=node('label',label,'field-label');const field=node(multiline?'textarea':'input');field.id=id;field.name=id;if(multiline)field.rows=4;field.maxLength=id.endsWith('body')?12000:id.endsWith('description')?4000:id.endsWith('bio')?4000:2000;wrap.append(field);return wrap;}
+// Shared upload pipeline: resize in-browser to max 1920px WebP, then push to
+// the server. Returns the stored URL. Used by the single photo field and the
+// events multi-photo gallery uploader.
+async function resizeAndUpload(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw new Error('Choose a JPEG, PNG or WebP photo no larger than 10 MB.');
+ const bitmap=await createImageBitmap(file);
+ let blob;try{if(bitmap.width*bitmap.height>24000000)throw new Error('Choose a photo smaller than 24 megapixels.');const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));}finally{bitmap.close();}
+ if(!blob||blob.size>2*1024*1024)throw new Error('This photo is still too large after resizing. Choose a smaller image.');
+ const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
+ return (await api('upload',{method:'POST',authenticated:true,body:{base64}})).url;
+}
 function photo(label,prefix){
  const box=node('div',null,'photo-field'),url=input(label+' URL',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
  const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
@@ -18,18 +29,37 @@ function photo(label,prefix){
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
   const f=file.files[0];if(!f)throw new Error('Choose a photo from your PC first.');
-  if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10*1024*1024)throw new Error('Choose a JPEG, PNG or WebP photo no larger than 10 MB.');
-  const bitmap=await createImageBitmap(f);
-  let blob;try{if(bitmap.width*bitmap.height>24000000)throw new Error('Choose a photo smaller than 24 megapixels.');const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));}finally{bitmap.close();}
-  if(!blob||blob.size>2*1024*1024)throw new Error('This photo is still too large after resizing. Choose a smaller image.');
-  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
-  const result=await api('upload',{method:'POST',authenticated:true,body:{base64}});url.lastChild.value=result.url;if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
+  url.lastChild.value=await resizeAndUpload(f);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
  });
  box.append(preview,url,alt,hint,fileWrap,button);box.refresh=refresh;return box;
 }
 function editor(item){
  state.id=item?.id||null;state.version=item?.version||0;const kind=$('content-kind').value;$('editor-title').textContent=item?'Edit item':'New item';$('editor-fields').replaceChildren();
- for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo');$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else{const wrap=input(label,'field-'+key,['description','body','bio'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date')wrap.lastChild.type='date';if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||'2026-2027';}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder='https://forms.gle/... — registration or apply page (leave empty if not needed)';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
+ for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo');$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
+ // Events gallery: one stored comma-separated URL string, edited via a
+ // multi-file uploader plus a paste-URLs textarea with live thumbnails.
+ const wrap=node('div',null,'photo-field space-y-2');
+ const ta=node('textarea');ta.id='field-'+key;ta.name='field-'+key;ta.rows=3;ta.maxLength=4000;ta.placeholder='Upload event photos below, or paste image URLs separated by commas';ta.value=item?.data[key]||'';
+ const lbl=node('label',label,'field-label');lbl.append(ta);
+ const fileWrap=node('label','Choose event photos (you can select many at once)','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.multiple=true;fileWrap.append(file);
+ const button=node('button','Upload selected photos','secondary-button');button.type='button';
+ for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
+ button.onclick=()=>task(async()=>{
+  if(!file.files.length)throw new Error('Choose event photos first.');
+  if(file.files.length>20)throw new Error('Upload up to 20 photos at a time.');
+  const urls=[];for(const f of file.files)urls.push(await resizeAndUpload(f));
+  const existing=ta.value.split(',').map(s=>s.trim()).filter(Boolean);
+  ta.value=[...existing,...urls].join(',');
+  refresh();file.value='';
+  $('admin-status').textContent=urls.length+' event photo(s) uploaded. Click Publish to make them visible.';
+ });
+ const preview=node('div');preview.className='flex flex-wrap gap-2';preview.hidden=true;
+ const refresh=()=>{const urls=ta.value.split(',').map(s=>s.trim()).filter(Boolean);preview.replaceChildren(...urls.map(u=>{const img=node('img');img.alt='Event photo preview';img.className='photo-preview';const v=safeImage(u);if(v)img.src=v;return img;}));preview.hidden=!urls.length;};
+ ta.addEventListener('input',refresh);
+ const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas.','text-sm text-slate-600');
+ wrap.append(lbl,fileWrap,button,preview,hint);refresh();
+ $('editor-fields').append(wrap);
+}else{const wrap=input(label,'field-'+key,['description','body','bio'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date')wrap.lastChild.type='date';if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||'2026-2027';}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder='https://forms.gle/... — registration or apply page (leave empty if not needed)';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
  $('content-status').value=item?.status||'draft';
  // Show delete buttons only when editing an existing item. Editors see "Archive" (soft
  // delete), admins also see "Delete forever" (permanent). Both ask for confirmation.
