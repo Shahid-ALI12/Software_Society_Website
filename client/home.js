@@ -119,7 +119,11 @@ function renderSlideshow(events){
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
  track.innerHTML=events.map(e=>{
   const url=safeImage(e.image),apply=safeLink(e.link);
-  return `<div class="shrink-0 w-full relative" style="height:340px;background:#0f172a;">
+  // overflow-hidden on EACH slide is required: the blurred cover copy is
+  // scaled 1.15x so its edges stay soft, and without per-slide clipping the
+  // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
+  // e.g. the orange Sufi Night backdrop tinting the edges of the DAI slide.
+  return `<div class="shrink-0 w-full relative overflow-hidden" style="height:340px;background:#0f172a;">
    ${url?`<img src="${esc(url)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(28px) saturate(1.3);transform:scale(1.15);">
    <div class="absolute inset-0" style="background:rgba(2,6,23,.45);"></div>
    <img src="${esc(url)}" alt="${esc(e.alt||e.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain">`:''}

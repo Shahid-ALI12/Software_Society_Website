@@ -104,6 +104,10 @@ test('events with a registration link render safe Apply buttons and full (uncrop
  assert.ok(track.querySelector('img.object-contain'));
  assert.equal(track.querySelectorAll('a[target="_blank"]').length,1);
  assert.equal(track.querySelector('a[target="_blank"]').href,'https://forms.gle/apply');
+ // Every slide must clip its own scaled blurred backdrop: without per-slide
+ // overflow-hidden the 1.15x backdrop bleeds into the neighbouring slide and
+ // paints another event's colors at the band edges.
+ for(const slide of track.children)assert.ok(slide.className.includes('overflow-hidden'));
  dom.window.close();
 });
 
