@@ -51,13 +51,20 @@ test('verification refresh updates visible account status', async () => {
   assert.equal(doc.getElementById('verify').hidden,true);
   assert.equal(doc.getElementById('verified').textContent,'Email verified.');
 });
-test('authentication errors do not reveal account existence', () => {
-  assert.equal(errorMessage({code:'auth/user-not-found'}),errorMessage({code:'auth/email-already-in-use'}));
+test('authentication errors give actionable guidance without raw Firebase codes', () => {
+  // Product decision (commits 40f23d1/aee04e9): a missing account steers the
+  // visitor to signup instead of silently failing — so these messages are
+  // intentionally explicit about what happened.
+  assert.match(errorMessage({code:'auth/user-not-found'}),/Create an account first/);
+  assert.match(errorMessage({code:'auth/email-already-in-use'}),/already exists/);
+  assert.match(errorMessage({code:'auth/invalid-credential'}),/Incorrect email or password/);
   assert.match(errorMessage({code:'auth/popup-closed-by-user'}),/cancelled/);
 });
 test('homepage removes demonstration access and fake submissions', () => {
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.doesNotMatch(html,/1234|promptAdminPin|localStorage|submitted successfully|Message sent to society/);
+  // \b1234\b so the real contact phone URI (+92419230081234) is not a false positive.
+  assert.doesNotMatch(html,/promptAdminPin|localStorage|submitted successfully|Message sent to society/);
+  assert.doesNotMatch(html,/\b1234\b/);
   assert.match(html,/account.html/);
   const dom=new JSDOM(html);
   for(const button of dom.window.document.querySelectorAll('button[type="submit"]')) assert.equal(button.disabled,true);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHandler} from '../server/handler.mjs';
 import {createLimiter} from '../server/limits.mjs';
 import {RequestError} from '../server/security/errors.mjs';
-import {validateContent,validateSettings,imageURL,validateAlumni} from '../server/schema.mjs';
+import {validateContent,validateSettings,imageURL,registrationURL,validateAlumni} from '../server/schema.mjs';
 import {normalizeImage} from '../server/uploads.mjs';
 import sharp from 'sharp';
 const project='softwarewebsite-861b4',token='abc.def.ghi',uid='student-1';
@@ -59,9 +59,14 @@ test('atomic Redis count returns Retry-After when quota is exceeded',async()=>{
 test('URL validators reject executable, credential-bearing and external-bucket URLs',()=>{
  for(const url of ['javascript:alert(1)','data:image/svg+xml,x','https://evil.example/x','https://user@images.unsplash.com/x','https://firebasestorage.googleapis.com/v0/b/other/o/photo'])assert.throws(()=>imageURL(url));
  assert.equal(imageURL('https://images.unsplash.com/photo'), 'https://images.unsplash.com/photo');
+ for(const url of ['javascript:alert(1)','http://forms.gle/x','https://user@forms.gle/x','https://forms.gle:8080/x','https://localhost/x'])assert.throws(()=>registrationURL(url));
+ assert.equal(registrationURL('https://forms.gle/apply'),'https://forms.gle/apply');
+ assert.equal(registrationURL(''),'');
 });
 test('schemas reject impossible dates, unexpected fields, consent bypass and huge text',()=>{
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31'}}));
+ assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31',link:'https://forms.gle/apply'}}));
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',link:'https://forms.gle/apply'}}).data.link,'https://forms.gle/apply');
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',ownerId:'attacker'}}));
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',description:'x'.repeat(4001)}}));
  assert.throws(()=>validateAlumni({name:'A',batch:'2026',role:'Developer',linkedin:'',consent:false}));

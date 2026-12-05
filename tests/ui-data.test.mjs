@@ -4,22 +4,40 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { sampleContent } from '../client/sample.js';
 import { fields,kinds,settingFields,settingTextFields,featuredGroups } from '../shared/content-schema.js';
-import { escapeHTML,safeImage,safeLinkedIn } from '../client/api.js';
+import { escapeHTML,safeImage,safeLinkedIn,safeLink } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 async function home(api){
  const dom=new JSDOM(readFileSync('index.html','utf8'),{url:'https://society.example'});dom.window.scrollTo=()=>{};
  const source=readFileSync('client/home.js','utf8').replace(/^import .*;\n/gm,'');
- await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','sampleContent','kinds','featuredGroups',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,structuredClone(sampleContent),kinds,featuredGroups);
+ // Track timers created by the homepage module (brand-loader timeout, slideshow
+ // auto-rotate interval…) and clear them after the run — otherwise an infinite
+ // slideshow interval keeps the test process's event loop alive forever.
+ const timers=new Set();
+ const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
+ try{
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','sampleContent','kinds','featuredGroups','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,structuredClone(sampleContent),kinds,featuredGroups,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+ }finally{
+  for(const id of timers)clearInterval(id);
+ }
  return dom;
 }
 test('homepage loads API data, enables forms and updates photo slots',async()=>{
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:{currentSession:'2026-2027',photos:{hero:{url:'https://images.unsplash.com/test',alt:'Actual society photo'}}},version:1}:{items:[],nextCursor:null});
- const d=dom.window.document;assert.match(d.getElementById('data-status').textContent,/connected/);assert.equal(d.querySelector('[data-site-photo=hero]').alt,'Actual society photo');assert.equal(d.querySelector('#contactForm button[type=submit]').disabled,false);assert.match(d.getElementById('eventsGrid').textContent,/Nothing published/);
+ const d=dom.window.document;
+ // Connection feedback now lives in the brand loader (fades out once live data is ready).
+ assert.ok(d.getElementById('brand-loader').classList.contains('hidden-loader'));
+ assert.equal(d.querySelector('[data-site-photo=hero]').alt,'Actual society photo');assert.equal(d.querySelector('#contactForm button[type=submit]').disabled,false);assert.match(d.getElementById('eventsGrid').textContent,/Nothing published/);
  dom.window.toggleMobileMenu();assert.equal(d.getElementById('menuToggle').getAttribute('aria-expanded'),'true');dom.window.switchTab('events');assert.equal(d.getElementById('menuToggle').getAttribute('aria-expanded'),'false');assert.ok(d.getElementById('tab-events').classList.contains('active'));dom.window.close();
 });
-test('backend failure labels sample content and keeps all forms disabled',async()=>{
+test('backend failure keeps sample content visible and reports submission failures accurately',async()=>{
  const dom=await home(async()=>{throw new Error('outage');});const d=dom.window.document;
- assert.match(d.getElementById('data-status').textContent,/sample content/);for(const button of d.querySelectorAll('button[type=submit]'))assert.equal(button.disabled,true);dom.window.close();
+ // The brand loader clears even on outage and the sample events stay on screen.
+ assert.ok(d.getElementById('brand-loader').classList.contains('hidden-loader'));
+ assert.match(d.getElementById('eventsGrid').textContent,/NTU Annual Hackathon 2026/);
+ // Forms stay usable; the server remains the authority, so a submit surfaces the API failure.
+ const form=d.getElementById('contactForm');form.querySelector('input[type=text]').value='Member';form.querySelector('input[type=email]').value='member@example.com';form.querySelector('textarea').value='Please share the event details.';
+ await form.onsubmit({preventDefault(){}});assert.equal(form.querySelector('.form-status').textContent,'outage');
+ dom.window.close();
 });
 test('stored content cannot create HTML elements or executable hyperlinks',async()=>{
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:{items:kind==='notices'?[{id:'x',data:{title:'<img src=x onerror=alert(1)>',category:'News',description:'<script>alert(1)</script>'}}]:kind==='alumni'?[{id:'a',data:{title:'Member',linkedin:'javascript:alert(1)'}}]:[],nextCursor:null});
@@ -65,4 +83,38 @@ test('event dates normalize day-first input and reject impossible dates with a c
  const event={kind:'events',status:'published',data:{title:'Workshop',date:'22-09-2026'}};
  assert.equal(validateContent(event).data.date,'2026-09-22');
  assert.throws(()=>validateContent({...event,data:{...event.data,date:'31-02-2026'}}),/valid event date/);
+});
+
+test('events with a registration link render safe Apply buttons and full (uncropped) slideshow photos',async()=>{
+ const items=[
+  {id:'1',data:{title:'Cyberpulse',date:'2026-11-30',location:'MP Hall',description:'AI in Cybersecurity',image:'https://images.unsplash.com/photo-1',alt:'Event poster',link:'https://forms.gle/apply'}},
+  {id:'2',data:{title:'Evil Event',date:'2026-11-30',location:'Lab',description:'x',image:'',alt:'',link:'javascript:alert(1)'}}
+ ];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ // Card grid: exactly one Apply link (the javascript: one is dropped), clicking it must not open the modal.
+ const grid=d.getElementById('eventsGrid');
+ const applyLinks=grid.querySelectorAll('a[target="_blank"]');
+ assert.equal(applyLinks.length,1);
+ assert.equal(applyLinks[0].href,'https://forms.gle/apply');
+ applyLinks[0].click();
+ assert.ok(d.getElementById('bioModal').classList.contains('hidden'));
+ // Slideshow: photo rendered in full with object-contain (no giant crop) plus its Apply link.
+ const track=d.getElementById('slideshowTrack');
+ assert.ok(track.querySelector('img.object-contain'));
+ assert.equal(track.querySelectorAll('a[target="_blank"]').length,1);
+ assert.equal(track.querySelector('a[target="_blank"]').href,'https://forms.gle/apply');
+ dom.window.close();
+});
+
+test('event details modal shows the Apply Now button for events with a valid link',async()=>{
+ const items=[{id:'1',data:{title:'Workshop',date:'2026-11-30',location:'Lab 03',description:'Details',image:'',alt:'',link:'https://www.eventbrite.com/e/test'}}];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ d.querySelector('[data-event-id="1"]').click();
+ assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+ const apply=d.querySelector('#bioModalContent a[target="_blank"]');
+ assert.ok(apply);
+ assert.equal(apply.href,'https://www.eventbrite.com/e/test');
+ dom.window.close();
 });

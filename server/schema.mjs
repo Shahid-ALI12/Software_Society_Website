@@ -26,6 +26,15 @@ export function linkedIn(value) {
  if(!u.pathname.startsWith('/in/') && !u.pathname.startsWith('/company/'))throw invalid('LinkedIn URL must be a personal profile (linkedin.com/in/...) or company page (linkedin.com/company/...).');
  return u.href;
 }
+// Optional registration/apply link on events (Google Forms, Eventbrite, society
+// site — any secure public page). https-only and credential-free so the link can
+// never smuggle a javascript:/data: scheme or embedded credentials into the page.
+export function registrationURL(value) {
+ const v=text(value,500); if(!v)return '';
+ let u;try{u=new URL(v);}catch{throw invalid('Enter a valid registration URL.');}
+ if(u.protocol!=='https:' || u.username || u.password || u.port || !u.hostname.includes('.'))throw invalid('Use a secure https:// registration link, for example https://forms.gle/... or https://www.eventbrite.com/...');
+ return u.href;
+}
 export function identifier(v){ if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(v))throw invalid();return v; }
 export function version(v){if(!Number.isSafeInteger(v)||v<0)throw invalid();return v;}
 // Optional small non-negative integer used for ordering featured people inside a tab.
@@ -35,7 +44,7 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');

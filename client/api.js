@@ -13,3 +13,7 @@ export async function api(action,{kind,cursor,method='GET',body,key,authenticate
 export function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 export function safeImage(value){try{const u=new URL(value);return u.protocol==='https:'&&['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function safeLinkedIn(value){try{const u=new URL(value);return u.protocol==='https:'&&['www.linkedin.com','linkedin.com'].includes(u.hostname)&&u.pathname.startsWith('/in/')?u.href:'';}catch{return '';}}
+// Public registration/apply links on events. Mirrors server registrationURL():
+// https-only, no embedded credentials — anything else (javascript:, data:, etc.)
+// is dropped so stored content can never create an executable hyperlink.
+export function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')?u.href:'';}catch{return '';}}
