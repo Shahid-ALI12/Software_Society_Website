@@ -97,8 +97,6 @@ function renderEvents(){
  }).join('')||empty;
  // Render slideshow with all events that have images
  renderSlideshow(allEvents.filter(e=>safeImage(e.image)));
- // Gallery grid (unchanged)
- if($('galleryGrid'))$('galleryGrid').innerHTML=content('gallery').map(e=>`<button type="button" data-photo="${esc(safeImage(e.image))}" aria-label="View ${esc(e.alt||e.title)}" class="rounded-xl overflow-hidden text-left group">${image(e,'w-full h-48 sm:h-56 md:h-64 object-cover transition duration-300 group-hover:scale-105')}<p class="text-sm sm:text-base p-3">${esc(e.title)}</p></button>`).join('')||empty;
 }
 
 // Slideshow logic
