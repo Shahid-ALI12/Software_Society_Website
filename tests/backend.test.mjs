@@ -73,6 +73,13 @@ test('schemas reject impossible dates, unexpected fields, consent bypass and hug
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31'}}));
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31',link:'https://forms.gle/apply'}}));
  assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',link:'https://forms.gle/apply'}}).data.link,'https://forms.gle/apply');
+ // Event status: admin-set value is stored as-is, anything else is rejected,
+ // and items saved before the field existed default from their event date.
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',status:'past'}}).data.status,'past');
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',status:'upcoming'}}).data.status,'upcoming');
+ assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',status:'finished'}}));
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2020-01-01'}}).data.status,'past');
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01'}}).data.status,'upcoming');
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',ownerId:'attacker'}}));
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',description:'x'.repeat(4001)}}));
  assert.throws(()=>validateAlumni({name:'A',batch:'2026',role:'Developer',linkedin:'',consent:false}));

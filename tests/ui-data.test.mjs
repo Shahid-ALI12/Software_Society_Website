@@ -153,3 +153,26 @@ test('event photos render as card thumbnails and a modal gallery; unsafe URLs ar
  assert.ok(d.getElementById('bioModal').className.includes('z-50'));
  dom.window.close();
 });
+
+test('admin-set event status drives the Upcoming / Past Highlights tabs and card badges',async()=>{
+ const items=[
+  {id:'1',data:{title:'Future but marked past',date:'2027-06-01',status:'past'}},
+  {id:'2',data:{title:'Old but marked upcoming',date:'2024-01-01',status:'upcoming'}},
+  {id:'3',data:{title:'Legacy event derives from date',date:'2024-01-01'}}
+ ];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ const grid=()=>d.getElementById('eventsGrid').textContent;
+ const filter=t=>dom.window.filterEvents(t);
+ // All tab: every event visible, each with its status badge.
+ filter('all');
+ assert.ok(grid().includes('Future but marked past')&&grid().includes('Old but marked upcoming')&&grid().includes('Legacy event derives from date'));
+ assert.ok(grid().includes('Upcoming')&&grid().includes('Past'));
+ // Admin-set status wins over the date on both tabs; events without a status
+ // (saved before the field existed) still derive it from their date.
+ filter('upcoming');
+ assert.ok(grid().includes('Old but marked upcoming')&&!grid().includes('Future but marked past')&&!grid().includes('Legacy event derives from date'));
+ filter('past');
+ assert.ok(grid().includes('Future but marked past')&&grid().includes('Legacy event derives from date')&&!grid().includes('Old but marked upcoming'));
+ dom.window.close();
+});

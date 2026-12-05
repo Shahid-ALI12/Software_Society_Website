@@ -1,6 +1,9 @@
 export const kinds = ['events', 'notices', 'posts', 'cabinet', 'gallery', 'alumni', 'featured'];
 export const fields = {
- events: { title: 'Title', date: 'Date (YYYY-MM-DD)', location: 'Location', link: 'Apply / registration link (https://...)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
+ // `status` is the admin's call on whether an event is still to come or already
+ // happened — the website's "Upcoming" / "Past Highlights" tabs follow it.
+ // Events saved before this field existed fall back to deriving it from `date`.
+ events: { title: 'Title', date: 'Date (YYYY-MM-DD)', status: 'Event status (upcoming = will happen, past = already happened)', location: 'Location', link: 'Apply / registration link (https://...)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
  notices: { title: 'Title', category: 'Category', description: 'Notice text' },
  posts: { title: 'Title', author: 'Author', description: 'Summary', body: 'Article', image: 'Photo URL', alt: 'Photo description' },
  // displayOrder lets the admin choose who appears first on the homepage

@@ -58,6 +58,13 @@ export function validateContent(body){
  if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');
  if(body.kind==='events' && (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date))||new Date(data.date).toISOString().slice(0,10)!==data.date))throw invalid('Choose a valid event date using the date picker.');
+ // status: the admin decides whether the event is upcoming or a past highlight;
+ // the website's Upcoming / Past Highlights tabs follow this choice. Items saved
+ // before the field existed default from their (now validated) event date.
+ if(body.kind==='events'){
+  if(!data.status)data.status=data.date>=new Date().toISOString().slice(0,10)?'upcoming':'past';
+  if(!['upcoming','past'].includes(data.status))throw invalid('Choose the event status: upcoming or past.');
+ }
  if(body.kind==='cabinet' && (!/^20\d{2}-20\d{2}$/.test(data.session)||!['core','exec','general'].includes(data.group)))throw invalid('Choose a cabinet group and enter the session as 2026-2027.');
  // placement: where to show this member. Default to 'both' for old data.
  if(body.kind==='cabinet'){

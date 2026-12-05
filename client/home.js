@@ -78,17 +78,23 @@ function renderHome(){
  if(t.convenierTitle){const el=$('convenier-title');if(el)el.textContent=t.convenierTitle;}
  if(t.convenierMessage){const el=$('convenier-message');if(el){el.textContent='\u201C'+t.convenierMessage+'\u201D';el.classList.add('italic');}}
 }
+// Event classification for the All / Upcoming / Past Highlights tabs. An
+// admin-set status (chosen in the admin panel) always wins; events saved
+// before the status field existed fall back to comparing the date with today.
+function eventStatus(e){return e.status==='upcoming'||e.status==='past'?e.status:(new Date(e.date).getTime()>=new Date(new Date().toISOString().slice(0,10)).getTime()?'upcoming':'past');}
+// Status chip shown on every event card and in the details modal so the
+// website visibly reflects the admin's past/upcoming classification.
+function statusChip(s){return `<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s==='upcoming'?'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Past'}</span>`;}
 function renderEvents(){
- const today=new Date().toISOString().slice(0,10);
  const allEvents=content('events');
- const list=allEvents.filter(e=>state.eventFilter==='all'||(new Date(e.date).getTime()>=new Date(today).getTime()?'upcoming':'past')===state.eventFilter);
+ const list=allEvents.filter(e=>state.eventFilter==='all'||eventStatus(e)===state.eventFilter);
  // Render event cards grid — clickable for details
  if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>{
   const url=safeImage(e.image),apply=safeLink(e.link),photos=safeImageList(e.photos);
   return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
    <div class="p-4 space-y-2">
-    <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(e.date)}</p>
+    <div class="flex items-center justify-between gap-2"><p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
     <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
     <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
     ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
@@ -175,7 +181,7 @@ function openEventModal(ev){
   <div class="space-y-4">
    ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
    <div class="text-center">
-    <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(ev.date)}</p>
+    <div class="flex items-center justify-center gap-2"><p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}</div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
     ${ev.location?`<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>${esc(ev.location)}</p>`:''}
    </div>
