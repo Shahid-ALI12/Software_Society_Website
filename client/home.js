@@ -69,7 +69,7 @@ function renderHome(){
  // Filter by placement: only 'homepage' or 'both' (or missing = old data = both).
  const core=content('cabinet').filter(m=>m.session===state.session&&m.group==='core'&&(m.placement==='homepage'||m.placement==='both'||!m.placement)).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0)).slice(0,3);
  if($('homeExecutiveGrid'))$('homeExecutiveGrid').innerHTML=core.map(m=>`<article class="profile-card rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 mx-auto mb-5">${image(m,'w-full h-full')}</div><h3 class="font-bold text-lg sm:text-xl text-slate-900 dark:text-white">${esc(m.title)}</h3><div class="role-label mt-2">${esc(m.role)}</div></article>`).join('')||empty;
- if($('blogGrid'))$('blogGrid').innerHTML=content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-blue-600 dark:text-blue-400 font-medium">By ${esc(b.author)} &rarr;</p></button>`).join('')||empty;
+ if($('blogGrid'))$('blogGrid').innerHTML=content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-brand-700 dark:text-brand-400 font-medium">By ${esc(b.author)} &rarr;</p></button>`).join('')||empty;
  const t=state.settings?.texts||{};
  if(t.hodName){const el=$('hod-name');if(el)el.textContent=t.hodName;}
  if(t.hodTitle){const el=$('hod-title');if(el)el.textContent=t.hodTitle;}
@@ -84,7 +84,7 @@ function renderHome(){
 function eventStatus(e){return e.status==='upcoming'||e.status==='past'?e.status:(new Date(e.date).getTime()>=new Date(new Date().toISOString().slice(0,10)).getTime()?'upcoming':'past');}
 // Status chip shown on every event card and in the details modal so the
 // website visibly reflects the admin's past/upcoming classification.
-function statusChip(s){return `<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s==='upcoming'?'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Past'}</span>`;}
+function statusChip(s){return `<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Past'}</span>`;}
 function renderEvents(){
  const allEvents=content('events');
  const list=allEvents.filter(e=>state.eventFilter==='all'||eventStatus(e)===state.eventFilter);
@@ -94,13 +94,13 @@ function renderEvents(){
   return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
    <div class="p-4 space-y-2">
-    <div class="flex items-center justify-between gap-2"><p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
+    <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
     <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
     <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
-    ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
+    ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
     <div class="flex flex-wrap items-center gap-2 pt-1">
-     <p class="text-xs text-blue-600 dark:text-blue-400 font-medium">Click for details &rarr;</p>
-     ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
+     <p class="text-xs text-brand-700 dark:text-brand-400 font-medium">Click for details &rarr;</p>
+     ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
     </div>
    </div>
   </div>`;
@@ -135,12 +135,12 @@ function renderSlideshow(events){
    <img src="${esc(url)}" alt="${esc(e.alt||e.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain">`:''}
    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
    <div class="absolute bottom-0 left-0 right-0 p-6 text-white flex flex-wrap items-end justify-between gap-3">
-    <div><p class="text-xs text-blue-300 font-semibold mb-1">${esc(e.date)}</p><h3 class="text-xl font-bold">${esc(e.title)}</h3><p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p></div>
-    ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl shadow-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
+    <div><p class="text-xs text-brand-300 font-semibold mb-1">${esc(e.date)}</p><h3 class="text-xl font-bold">${esc(e.title)}</h3><p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p></div>
+    ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-2 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold rounded-lg shadow-sm transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
    </div>
   </div>`;
  }).join('');
- dots.innerHTML=events.map((_,i)=>`<button type="button" class="rounded-full transition" style="width:${i===0?'24px':'8px'};height:8px;background:${i===0?'#6366f1':'rgba(255,255,255,0.4)'};" data-slide="${i}" aria-label="Slide ${i+1}"></button>`).join('');
+ dots.innerHTML=events.map((_,i)=>`<button type="button" class="rounded-full transition" style="width:${i===0?'24px':'8px'};height:8px;background:${i===0?'#c26a6b':'rgba(255,255,255,0.4)'};" data-slide="${i}" aria-label="Slide ${i+1}"></button>`).join('');
  dots.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>{goToSlide(Number(btn.dataset.slide));resetSlideTimer();});
  updateSlide();
  startSlideTimer();
@@ -151,7 +151,7 @@ function updateSlide(){
  const dots=document.getElementById('slideDots');if(!dots)return;
  dots.querySelectorAll('[data-slide]').forEach((btn,i)=>{
   btn.style.width=i===slideIndex?'24px':'8px';
-  btn.style.background=i===slideIndex?'#6366f1':'rgba(255,255,255,0.4)';
+  btn.style.background=i===slideIndex?'#c26a6b':'rgba(255,255,255,0.4)';
  });
 }
 function goToSlide(i){if(!slideItems.length)return;slideIndex=(i+slideItems.length)%slideItems.length;updateSlide();}
@@ -181,7 +181,7 @@ function openEventModal(ev){
   <div class="space-y-4">
    ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
    <div class="text-center">
-    <div class="flex items-center justify-center gap-2"><p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}</div>
+    <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}</div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
     ${ev.location?`<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>${esc(ev.location)}</p>`:''}
    </div>
@@ -189,18 +189,18 @@ function openEventModal(ev){
     <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${esc(ev.description||'No description available.')}</p>
    </div>
    ${photos.length?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800">
-    <p class="text-sm font-bold text-slate-900 dark:text-white mb-2"><i class="fas fa-images mr-1.5 text-indigo-500"></i>Event Photos <span class="text-slate-400 font-medium">(${photos.length})</span></p>
+    <p class="text-sm font-bold text-slate-900 dark:text-white mb-2"><i class="fas fa-images mr-1.5 text-brand-500"></i>Event Photos <span class="text-slate-400 font-medium">(${photos.length})</span></p>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
      ${photos.map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo full size" class="aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700"><img src="${esc(p)}" alt="${esc(ev.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover hover:scale-105 transition"></button>`).join('')}
     </div>
     <p class="text-xs text-slate-400 mt-2">Tap a photo to view it full size.</p>
    </div>`:''}
-   ${apply?`<div class="text-center pt-2"><a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl shadow transition"><i class="fas fa-user-plus"></i> Apply Now</a></div>`:''}
+   ${apply?`<div class="text-center pt-2"><a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold rounded-lg shadow-sm transition"><i class="fas fa-user-plus"></i> Apply Now</a></div>`:''}
   </div>
  `;
  openModal('bioModal');
 }
-function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><span class="text-xs text-blue-600">${esc(n.category)}</span><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
+function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><span class="text-xs text-brand-700">${esc(n.category)}</span><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
  const sessions=[...new Set(content('cabinet').map(m=>m.session))].sort().reverse();const previous=select.value;
@@ -269,7 +269,7 @@ function renderAlumni(){if(!$('alumniGrid'))return;
    <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(a.title)}</h3>
    <p class="text-xs text-slate-500 dark:text-slate-400">Batch: ${esc(a.batch)}</p>
    <p class="text-sm text-slate-700 dark:text-slate-300">${esc(a.role)}</p>
-   ${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 text-sm font-medium hover:underline"><i class="fab fa-linkedin text-xs"></i> Connect on LinkedIn</a>`:''}
+   ${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"><i class="fab fa-linkedin text-xs"></i> Connect on LinkedIn</a>`:''}
   </article>`;
  }).join('');
 }
@@ -291,7 +291,7 @@ function renderFeatured(){
   const tab=document.createElement('button');tab.type='button';tab.className='featured-tab'+(i===0?' active':'');tab.textContent=featuredGroups[g];tab.dataset.group=g;tab.onclick=()=>{document.querySelectorAll('.featured-tab').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.featured-pane').forEach(p=>p.hidden=p.dataset.group!==g);};
   const pane=document.createElement('div');pane.className='featured-pane'+(i===0?'':' hidden-Pane');pane.dataset.group=g;pane.hidden=i!==0;
   const items=all.filter(p=>p.group===g).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0));
-  pane.innerHTML=items.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${image(p,'w-full h-full')}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-blue-600 dark:text-blue-400 mt-0.5">${esc(p.role)}</p></article>`).join('')||empty;
+  pane.innerHTML=items.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${image(p,'w-full h-full')}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('')||empty;
   tabs.append(tab);panel.append(pane);
  });
 }
@@ -308,7 +308,7 @@ function openBioModal(member){
    <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden shadow-xl">${member.image?`<img src="${esc(safeImage(member.image))}" alt="${esc(member.alt||member.title)}" class="w-full h-full object-cover">`:`<div class="w-full h-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-4xl"><i class="fas fa-user"></i></div>`}</div>
    <div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">${esc(member.title)}</h2>
-    <p class="text-sm text-indigo-600 dark:text-indigo-400 font-semibold mt-1">${esc(member.role)}</p>
+    <p class="text-sm text-brand-700 dark:text-brand-400 font-semibold mt-1">${esc(member.role)}</p>
    </div>
   </div>
   <div class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${member.bio?esc(member.bio):'No biography available yet for this member.'}</div>
@@ -332,11 +332,11 @@ function openSettingsBioModal(who){
    <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden shadow-xl">${member.image?`<img src="${esc(safeImage(member.image))}" alt="${esc(member.alt||member.title)}" class="w-full h-full object-cover">`:`<div class="w-full h-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-4xl"><i class="fas fa-user"></i></div>`}</div>
    <div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">${esc(member.title)}</h2>
-    <p class="text-sm text-indigo-600 dark:text-indigo-400 font-semibold mt-1">${esc(member.role)}</p>
+    <p class="text-sm text-brand-700 dark:text-brand-400 font-semibold mt-1">${esc(member.role)}</p>
    </div>
   </div>
   <div class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${member.bio?esc(member.bio):'No biography available yet for this member.'}</div>
-  ${member.link?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800 text-center"><p class="text-xs text-slate-500 dark:text-slate-400 mb-1">For More Details You can visit at:</p><a href="${esc(member.link)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 text-sm font-semibold hover:underline break-all">${esc(member.link)}</a></div>`:''}
+  ${member.link?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800 text-center"><p class="text-xs text-slate-500 dark:text-slate-400 mb-1">For More Details You can visit at:</p><a href="${esc(member.link)}" target="_blank" rel="noopener noreferrer" class="text-brand-700 dark:text-brand-400 text-sm font-semibold hover:underline break-all">${esc(member.link)}</a></div>`:''}
  `;
  openModal('bioModal');
 }
@@ -408,7 +408,7 @@ render();
     const dropdown=document.getElementById('profile-dropdown');
     if(dropdown)dropdown.classList.add('hidden');
     const emailEl=document.getElementById('profile-email');
-    if(emailEl)emailEl.innerHTML='<a href="/account.html" class="text-indigo-600 hover:underline">Sign in / Create account</a>';
+    if(emailEl)emailEl.innerHTML='<a href="/account.html" class="text-brand-700 hover:underline">Sign in / Create account</a>';
     const roleEl=document.getElementById('profile-role');
     if(roleEl)roleEl.textContent='';
     const so=document.getElementById('profile-signout');

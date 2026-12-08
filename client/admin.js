@@ -132,7 +132,7 @@ async function loadPhotos(){const result=await api('settings-read',{authenticate
  }}
 async function loadUsers(append=false){const result=await api('users',{cursor:append?state.usersCursor:null,authenticated:true});if(!append)$('users-list').replaceChildren();
  for(const u of result.items){const card=node('article',null,'user-card');
-  const emailRow=node('div',null,'user-email');emailRow.append(node('span',null,'fas fa-circle-user text-indigo-500'),node('span',u.email||u.uid));
+  const emailRow=node('div',null,'user-email');emailRow.append(node('span',null,'fas fa-circle-user text-brand-500'),node('span',u.email||u.uid));
   const meta=node('div',null,'user-meta');
   const verified=u.emailVerified?'<i class="fas fa-check-circle text-emerald-500"></i> verified':'<i class="fas fa-exclamation-circle text-amber-500"></i> not verified';
   const status=u.disabled?'disabled':'enabled';
@@ -212,7 +212,7 @@ async function loadAlumniReview(append=false){
    <div class="inbox-row"><span class="label">Name:</span> ${esc(d.name||'')}</div>
    <div class="inbox-row"><span class="label">Batch:</span> ${esc(d.batch||'')}</div>
    <div class="inbox-row"><span class="label">Role:</span> ${esc(d.role||'')}</div>
-   ${d.linkedin?`<div class="inbox-row"><span class="label">LinkedIn:</span> <a href="${esc(d.linkedin)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">${esc(d.linkedin)}</a></div>`:''}
+   ${d.linkedin?`<div class="inbox-row"><span class="label">LinkedIn:</span> <a href="${esc(d.linkedin)}" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">${esc(d.linkedin)}</a></div>`:''}
    ${item.status==='pending'?`<div class="role-controls">
     <button class="role-btn" onclick="document.dispatchEvent(new CustomEvent('alumni-moderate',{detail:{id:'${item.id}',version:${item.version},status:'approved'}}))"><i class="fas fa-check"></i> Approve</button>
     <button class="role-btn" style="color:#dc2626;" onclick="document.dispatchEvent(new CustomEvent('alumni-moderate',{detail:{id:'${item.id}',version:${item.version},status:'rejected'}}))"><i class="fas fa-xmark"></i> Reject</button>
@@ -228,7 +228,7 @@ document.querySelectorAll('[data-alumni-status]').forEach(btn=>{
   document.querySelectorAll('[data-alumni-status]').forEach(b=>{
    b.style.background='';b.style.color='';b.style.border='';
   });
-  btn.style.background='linear-gradient(135deg,#6366f1 0%,#3b82f6 100%)';
+  btn.style.background='#8a2a2e';
   btn.style.color='white';btn.style.border='none';
   loadAlumniReview();
  };

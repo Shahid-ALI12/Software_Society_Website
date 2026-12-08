@@ -17,10 +17,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..800&family=Source+Serif+4:opsz,wght@8..60,600..900&display=swap');
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
             transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Serif display headings — the editorial counterweight to the
+           sans-serif body. Buttons, labels and small UI stay sans. */
+        h1, h2, h3, .font-display {
+            font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
         }
         .tab-content {
             display: none;
@@ -41,113 +46,62 @@
         }
 
         /* ===== Brand logo loader overlay =====
-           Premium entrance: layered glow + conic-gradient ring + shimmer sweep +
-           staggered fade-in. Hides once content is ready or after a safety
+           Quiet loading screen: logo + name on a warm dark surface with a
+           thin progress bar. Hides once content is ready or after a safety
            timeout. Respects prefers-reduced-motion (static final state). */
         #brand-loader {
             position: fixed; inset: 0; z-index: 9999;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 26px;
-            background:
-                radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.35) 0%, transparent 55%),
-                radial-gradient(circle at 50% 50%, #1e3a8a 0%, #0b1220 75%);
-            color: #fff;
-            transition: opacity 0.6s ease, visibility 0.6s ease;
-            animation: loader-bg-in 0.5s ease both;
+            gap: 20px;
+            background: #1c1917;
+            color: #faf9f6;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
         }
         #brand-loader.hidden-loader { opacity: 0; visibility: hidden; pointer-events: none; }
-        @keyframes loader-bg-in { from { opacity: 0; } to { opacity: 1; } }
 
         #brand-loader .loader-stage {
             position: relative;
-            width: 180px; height: 180px;
+            width: 120px; height: 120px;
             display: flex; align-items: center; justify-content: center;
-            animation: loader-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            animation: loader-pop 0.5s ease both;
         }
         @keyframes loader-pop {
-            0% { transform: scale(0.6); opacity: 0; }
+            0% { transform: scale(0.85); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* Outer conic-gradient ring (spinning) */
-        #brand-loader .logo-ring {
-            position: absolute; inset: 0;
-            border-radius: 50%;
-            background: conic-gradient(from 0deg, transparent 0deg, #60a5fa 60deg, #93c5fd 120deg, transparent 200deg, transparent 360deg);
-            -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%);
-                    mask: radial-gradient(circle, transparent 64%, #000 65%);
-            animation: logo-ring 1.4s linear infinite;
-        }
-        @keyframes logo-ring { to { transform: rotate(360deg); } }
-
-        /* Soft glow halo behind the logo */
-        #brand-loader .logo-halo {
-            position: absolute; inset: -20%;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(96, 165, 250, 0.45) 0%, transparent 60%);
-            filter: blur(8px);
-            animation: logo-pulse 1.6s ease-in-out infinite;
-        }
-        @keyframes logo-pulse {
-            0%, 100% { transform: scale(1); opacity: 0.85; }
-            50% { transform: scale(1.08); opacity: 1; }
-        }
-
-        /* Inner logo card — transparent so the logo's own background shows */
         #brand-loader .logo-card {
             position: relative;
-            width: 132px; height: 132px;
-            border-radius: 22px;
-            background: transparent;
+            width: 110px; height: 110px;
             display: flex; align-items: center; justify-content: center;
             overflow: hidden;
-            animation: logo-pulse 1.6s ease-in-out infinite;
-        }
-        #brand-loader .logo-card::after {
-            content: "";
-            position: absolute; top: 0; left: -120%;
-            width: 60%; height: 100%;
-            background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%);
-            transform: skewX(-18deg);
-            animation: logo-shimmer 2.4s ease-in-out infinite;
-        }
-        @keyframes logo-shimmer {
-            0% { left: -120%; }
-            60%, 100% { left: 140%; }
         }
         #brand-loader .logo-card img {
             width: 86%; height: 86%;
             object-fit: contain;
             position: relative; z-index: 2;
-            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
         }
 
         #brand-loader .logo-title {
-            font-size: 13px; letter-spacing: 0.34em; text-transform: uppercase;
-            color: rgba(226, 232, 240, 0.9); font-weight: 700;
-            animation: logo-fade 1.6s ease-in-out infinite;
+            font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase;
+            color: #e7e5e4; font-weight: 700;
             text-align: center;
         }
         #brand-loader .logo-subtitle {
             font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
-            color: rgba(148, 163, 184, 0.7); font-weight: 500;
-            animation: logo-fade 1.6s ease-in-out 0.2s infinite;
-        }
-        @keyframes logo-fade {
-            0%, 100% { opacity: 0.45; }
-            50% { opacity: 1; }
+            color: #a8a29e; font-weight: 500;
         }
 
         /* Bottom progress bar — gives a sense of "loading" */
         #brand-loader .loader-progress {
-            width: 140px; height: 3px;
-            background: rgba(96, 165, 250, 0.18);
+            width: 120px; height: 2px;
+            background: rgba(250, 249, 246, 0.15);
             border-radius: 999px; overflow: hidden;
             margin-top: 4px;
         }
         #brand-loader .loader-progress::after {
             content: ""; display: block; height: 100%; width: 35%;
-            background: linear-gradient(90deg, transparent, #60a5fa, transparent);
+            background: #a83a3f;
             border-radius: 999px;
             animation: loader-progress 1.3s ease-in-out infinite;
         }
@@ -157,24 +111,12 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            #brand-loader,
             #brand-loader .loader-stage,
-            #brand-loader .logo-ring,
-            #brand-loader .logo-halo,
-            #brand-loader .logo-card,
-            #brand-loader .logo-card::after,
-            #brand-loader .logo-title,
-            #brand-loader .logo-subtitle,
             #brand-loader .loader-progress::after { animation: none !important; }
         }
 
-        /* ===== Hero gradient + entrance polish ===== */
+        /* ===== Hero + entrance polish ===== */
         .hero-glow { position: relative; }
-        .hero-glow::after {
-            content: ""; position: absolute; inset: 0; pointer-events: none;
-            background: radial-gradient(circle at 80% 20%, rgba(96, 165, 250, 0.18), transparent 55%);
-            mix-blend-mode: screen;
-        }
         .reveal-up { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
         .reveal-up.is-visible { opacity: 1; transform: translateY(0); }
         @media (prefers-reduced-motion: reduce) {
@@ -194,9 +136,9 @@
             color: #fff; font-size: 18px; transition: transform 0.15s ease, background 0.15s ease;
         }
         #mobile-fab button:active { transform: scale(0.92); }
-        #mobile-fab .fab-menu { background: #1d4ed8; }
-        #mobile-fab .fab-back { background: #334155; }
-        #mobile-fab .fab-top { background: #0f172a; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+        #mobile-fab .fab-menu { background: #8a2a2e; }
+        #mobile-fab .fab-back { background: #44403c; }
+        #mobile-fab .fab-top { background: #1c1917; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
         #mobile-fab .fab-top.is-visible { opacity: 1; pointer-events: auto; }
         @media (min-width: 1280px) { #mobile-fab { display: none !important; } }
         @media (prefers-reduced-motion: reduce) { #mobile-fab button:active { transform: none; } }
@@ -218,8 +160,8 @@
             display: inline-block; margin-top: 4px;
             padding: 2px 8px; border-radius: 999px;
             font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(59, 130, 246, 0.12) 100%);
-            color: #4f46e5;
+            background: #f5e4e2;
+            color: #72242a;
         }
         .cab-photo-wrap { position: relative; cursor: pointer; }
         /* Avatar ring: no coloured border — plain circle, just a soft shadow. */
@@ -230,7 +172,7 @@
             box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
         }
         .cab-photo-wrap .avatar-ring img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; display: block; }
-        .cab-photo-wrap:hover .avatar-ring { transform: scale(1.06); box-shadow: 0 10px 24px -4px rgba(99, 102, 241, 0.3); }
+        .cab-photo-wrap:hover .avatar-ring { transform: scale(1.04); box-shadow: 0 4px 14px -4px rgba(138, 42, 46, 0.3); }
         .cab-photo-wrap:hover .cab-info { opacity: 1; transform: translateY(0); }
 
         /* President — top of chart, biggest photo */
@@ -318,14 +260,14 @@
             display: flex; align-items: center; gap: 10px;
             font-size: 18px; font-weight: 700; color: #0f172a;
             margin-top: 20px; margin-bottom: 16px;
-            padding-top: 16px; border-top: 1px solid #e2e8f0;
+            padding-top: 16px; border-top: 1px solid #e7e5e4;
             width: 100%;
         }
         .cabinet-section-head::before {
             content: ""; width: 4px; height: 20px; border-radius: 2px;
-            background: linear-gradient(180deg, #6366f1 0%, #3b82f6 100%);
+            background: #8a2a2e;
         }
-        .cabinet-section-head i { color: #6366f1; }
+        .cabinet-section-head i { color: #8a2a2e; }
 
         /* Heads grid (exec) */
         .cabinet-heads-grid {
@@ -361,165 +303,82 @@
            homepage cards, sections and buttons. Designed to look polished
            on both light and dark mode without being loud. */
         :root {
-            --se-blue-50: #eff6ff; --se-blue-500: #3b82f6; --se-blue-600: #2563eb;
-            --se-blue-700: #1d4ed8; --se-blue-900: #1e3a8a;
-            --se-shadow-sm: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .04);
-            --se-shadow-md: 0 4px 12px rgba(15, 23, 42, .08), 0 2px 4px rgba(15, 23, 42, .04);
-            --se-shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, .18), 0 8px 16px -8px rgba(15, 23, 42, .08);
-            --se-shadow-blue: 0 10px 25px -8px rgba(37, 99, 235, .35);
-            --se-shadow-amber: 0 10px 25px -8px rgba(217, 119, 6, .30);
-            --se-shadow-emerald: 0 10px 25px -8px rgba(16, 185, 129, .30);
-            --se-gradient-blue: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
-            --se-gradient-amber: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
-            --se-gradient-emerald: linear-gradient(135deg, #10b981 0%, #047857 100%);
+            /* Warm institutional palette: paper surface, stone ink, NTU
+               maroon, muted gold. Flat colours — no gradients, no glow. */
+            --se-blue-50: #faf9f6; --se-blue-500: #a83a3f; --se-blue-600: #8a2a2e;
+            --se-blue-700: #72242a; --se-blue-900: #4b1a1f;
+            --se-shadow-sm: 0 1px 2px rgba(28, 25, 23, .06);
+            --se-shadow-md: 0 2px 6px rgba(28, 25, 23, .08);
+            --se-shadow-lg: 0 12px 28px -12px rgba(28, 25, 23, .16);
+            --se-shadow-blue: 0 6px 16px -8px rgba(138, 42, 46, .35);
+            --se-shadow-amber: 0 6px 16px -8px rgba(161, 98, 7, .30);
+            --se-shadow-emerald: 0 6px 16px -8px rgba(63, 98, 18, .30);
+            --se-gradient-blue: #8a2a2e;
+            --se-gradient-amber: #a16207;
+            --se-gradient-emerald: #3f6212;
         }
 
-        /* ===== Hero section premium polish ===== */
+        /* ===== Hero section — flat editorial card ===== */
         .hero-section {
-            background:
-                radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.25) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.22) 0%, transparent 40%),
-                radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.15) 0%, transparent 60%),
-                linear-gradient(135deg, #0c1445 0%, #1e1b4b 40%, #0f172a 100%);
+            background: #faf9f6;
             position: relative;
         }
-        /* Animated mesh gradient overlay for premium feel */
-        .hero-section::before {
-            content: ""; position: absolute; inset: 0; pointer-events: none;
-            background:
-                radial-gradient(circle at 30% 70%, rgba(96, 165, 250, 0.18) 0%, transparent 30%),
-                radial-gradient(circle at 70% 30%, rgba(167, 139, 250, 0.18) 0%, transparent 30%);
-            animation: hero-mesh 12s ease-in-out infinite alternate;
-        }
-        @keyframes hero-mesh {
-            0% { transform: translate(0, 0) scale(1); }
-            50% { transform: translate(-3%, 2%) scale(1.05); }
-            100% { transform: translate(2%, -2%) scale(1); }
-        }
-        /* Decorative dotted pattern overlay */
-        .hero-section::after {
-            content: ""; position: absolute; inset: 0; pointer-events: none;
-            background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
-            background-size: 24px 24px;
-            mask-image: linear-gradient(135deg, black 0%, transparent 70%);
-            -webkit-mask-image: linear-gradient(135deg, black 0%, transparent 70%);
-        }
+        .dark .hero-section { background: #1e293b; }
         .hero-section .hero-sidebar {
-            background: linear-gradient(160deg, rgba(12, 20, 69, 0.85) 0%, rgba(30, 27, 75, 0.78) 100%);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            background: #fff;
             position: relative;
-            border-right: 1px solid rgba(96, 165, 250, 0.2);
+            border-right: 1px solid #e7e5e4;
         }
-        .hero-section .hero-sidebar::before {
-            content: ""; position: absolute; top: 0; right: 0; width: 3px; height: 100%;
-            background: linear-gradient(to bottom, transparent, #60a5fa, #a78bfa, transparent);
-            pointer-events: none;
-        }
+        .dark .hero-section .hero-sidebar { background: transparent; border-right-color: #334155; }
         .hero-section .hero-headline {
-            background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 50%, #a5b4fc 100%);
-            -webkit-background-clip: text; background-clip: text;
-            -webkit-text-fill-color: transparent; color: transparent;
-            letter-spacing: -0.025em; line-height: 1.05;
-            filter: drop-shadow(0 4px 20px rgba(99, 102, 241, 0.25));
+            color: #1c1917;
+            letter-spacing: -0.02em; line-height: 1.08;
         }
+        .dark .hero-section .hero-headline { color: #fafafa; }
         .hero-section .hero-subtitle {
-            background: linear-gradient(90deg, #93c5fd 0%, #c4b5fd 100%);
-            -webkit-background-clip: text; background-clip: text;
-            -webkit-text-fill-color: transparent; color: transparent;
+            color: #57534e;
         }
         .hero-tag {
             display: inline-flex; align-items: center; gap: 8px;
             padding: 6px 14px; border-radius: 999px;
-            background: linear-gradient(135deg, rgba(96, 165, 250, 0.2) 0%, rgba(167, 139, 250, 0.2) 100%);
-            border: 1px solid rgba(167, 139, 250, 0.4);
-            color: #e0e7ff; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-            backdrop-filter: blur(10px);
+            background: #fff;
+            border: 1px solid #d6d3d1;
+            color: #8a2a2e; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
         }
+        .dark .hero-tag { background: #0f172a; border-color: #334155; color: #d69a99; }
         .hero-tag .pulse {
             width: 8px; height: 8px; border-radius: 50%;
-            background: #a5b4fc; box-shadow: 0 0 0 0 rgba(165, 180, 252, 0.7);
-            animation: hero-pulse 2s infinite;
+            background: #8a2a2e;
         }
-        @keyframes hero-pulse {
-            0% { box-shadow: 0 0 0 0 rgba(165, 180, 252, 0.7); }
-            70% { box-shadow: 0 0 0 8px rgba(165, 180, 252, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(165, 180, 252, 0); }
-        }
+        .dark .hero-tag .pulse { background: #d69a99; }
+        /* Buttons: flat maroon + plain outline, no glow or shimmer */
         .btn-primary-glow {
-            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #2563eb 100%);
-            box-shadow: 0 10px 30px -8px rgba(99, 102, 241, 0.5), inset 0 1px 0 rgba(255,255,255,0.2);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-            position: relative; overflow: hidden;
+            background: #8a2a2e;
+            transition: background 0.2s ease, transform 0.15s ease;
         }
-        .btn-primary-glow::after {
-            content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-            transition: left 0.6s ease;
-        }
-        .btn-primary-glow:hover { transform: translateY(-3px); box-shadow: 0 16px 35px -8px rgba(99, 102, 241, 0.6), inset 0 1px 0 rgba(255,255,255,0.25); }
-        .btn-primary-glow:hover::after { left: 100%; }
-        .btn-primary-glow:active { transform: translateY(-1px); }
+        .btn-primary-glow:hover { background: #72242a; transform: translateY(-1px); }
+        .btn-primary-glow:active { transform: none; }
+        .dark .btn-primary-glow { background: #a83a3f; }
+        .dark .btn-primary-glow:hover { background: #8a2a2e; }
         .btn-glass {
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.25s ease;
+            background: transparent;
+            border: 1px solid #d6d3d1;
+            color: #1c1917;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
         }
-        .btn-glass:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); transform: translateY(-3px); }
-        /* Floating decorative orbs on the photo side */
+        .btn-glass:hover { background: #fff; border-color: #a8a29e; transform: translateY(-1px); }
+        .dark .btn-glass { color: #e7e5e4; border-color: #475569; }
+        .dark .btn-glass:hover { background: rgba(255, 255, 255, 0.06); border-color: #64748b; }
+        /* Photo: gentle zoom on hover, nothing layered on top */
         .hero-photo-wrap { position: relative; overflow: hidden; }
         .hero-photo-wrap img {
-            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
-            will-change: transform;
+            transition: transform 0.6s ease;
         }
-        /* Photo zoom + subtle brighten on hover */
         .hero-photo-wrap:hover img {
-            transform: scale(1.06);
-            filter: brightness(1.08) saturate(1.1);
-        }
-        /* Gradient overlay that fades in on hover — adds depth without
-           hiding the photo (left-to-right, strongest near the sidebar edge). */
-        .hero-photo-wrap::before {
-            content: ""; position: absolute; inset: 0; z-index: 1;
-            background: linear-gradient(90deg, rgba(99, 102, 241, 0.25) 0%, transparent 35%);
-            opacity: 0; transition: opacity 0.5s ease;
-            pointer-events: none;
-        }
-        .hero-photo-wrap:hover::before { opacity: 1; }
-        /* Photo-frame style border that appears on hover */
-        .hero-photo-wrap::after {
-            content: ""; position: absolute; inset: 12px; z-index: 2;
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 16px;
-            opacity: 0; transform: scale(0.96);
-            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-            pointer-events: none;
-        }
-        .hero-photo-wrap:hover::after { opacity: 1; transform: scale(1); }
-        /* Floating decorative orbs (kept) */
-        .hero-photo-wrap .orb-1, .hero-photo-wrap .orb-2 {
-            position: absolute; border-radius: 50%; filter: blur(20px);
-            z-index: 3; pointer-events: none;
-            animation: hero-orb 6s ease-in-out infinite;
-        }
-        .hero-photo-wrap .orb-1 {
-            top: 20px; right: 20px; width: 80px; height: 80px;
-            background: radial-gradient(circle, rgba(167, 139, 250, 0.4), transparent 70%);
-        }
-        .hero-photo-wrap .orb-2 {
-            bottom: 30px; left: 30px; width: 100px; height: 100px;
-            background: radial-gradient(circle, rgba(96, 165, 250, 0.35), transparent 70%);
-            animation: hero-orb 8s ease-in-out infinite reverse;
-        }
-        @keyframes hero-orb {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(15px, -15px); }
+            transform: scale(1.03);
         }
         @media (prefers-reduced-motion: reduce) {
-            .hero-section::before, .hero-photo-wrap .orb-1, .hero-photo-wrap .orb-2,
-            .hero-tag .pulse { animation: none; }
-            .hero-photo-wrap img, .hero-photo-wrap::after { transition: none; }
+            .hero-photo-wrap img { transition: none; }
         }
 
         /* ===== Section heading with decorative accent ===== */
@@ -534,33 +393,32 @@
         /* ===== Message cards (HOD + Convenier) ===== */
         .message-card {
             position: relative;
-            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
-            box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.10), 0 4px 8px -2px rgba(15, 23, 42, 0.05);
-            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            background: #fff;
+            box-shadow: var(--se-shadow-sm);
+            transition: box-shadow 0.25s ease;
             overflow: hidden;
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            border: 1px solid #e7e5e4;
         }
         .dark .message-card {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border-color: rgba(51, 65, 85, 0.6);
+            background: #1e293b;
+            border-color: #334155;
         }
-        /* Always-visible left accent stripe (premium signature) */
+        /* Always-visible left accent stripe */
         .message-card::before {
-            content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 5px;
-            background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 50%, #3b82f6 100%);
+            content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 4px;
+            background: #8a2a2e;
             z-index: 1;
         }
-        .message-card:hover { transform: translateY(-6px); box-shadow: 0 24px 50px -12px rgba(99, 102, 241, 0.22), 0 12px 24px -6px rgba(15, 23, 42, 0.10); border-color: rgba(99, 102, 241, 0.25); }
-        /* Photo frame: bigger, with soft gradient ring */
+        .message-card:hover { box-shadow: var(--se-shadow-md); }
+        /* Photo frame: soft ring, no glow */
         .message-card .photo-frame {
-            position: relative; padding: 5px;
+            position: relative; padding: 4px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 100%);
-            box-shadow: 0 8px 20px -4px rgba(99, 102, 241, 0.25);
-            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            background: #f5e4e2;
+            transition: transform 0.3s ease;
             flex-shrink: 0;
         }
-        .message-card:hover .photo-frame { transform: scale(1.04) rotate(-2deg); box-shadow: 0 12px 28px -4px rgba(99, 102, 241, 0.4); }
+        .message-card:hover .photo-frame { transform: scale(1.02); }
         .message-card .photo-frame img {
             border-radius: 50%; display: block;
             width: 100%; height: 100%; object-fit: cover;
@@ -568,64 +426,53 @@
         .message-card .quote-mark {
             position: absolute; top: 12px; right: 20px;
             font-size: 80px; line-height: 1;
-            color: rgba(99, 102, 241, 0.10);
+            color: rgba(138, 42, 46, 0.10);
             font-family: Georgia, serif; font-weight: 700;
             pointer-events: none;
         }
         .message-card .msg-text {
             font-size: 15px; line-height: 1.7;
-            color: #475569;
+            color: #57534e;
         }
+        .dark .message-card .msg-text { color: #d6d3d1; }
         .message-card .msg-name {
-            font-size: 20px; font-weight: 800;
-            background: linear-gradient(135deg, #1e293b 0%, #4f46e5 100%);
-            -webkit-background-clip: text; background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-size: 20px; font-weight: 700;
+            color: #1c1917;
         }
+        .dark .message-card .msg-name { color: #fafafa; }
         .message-card .msg-title {
-            font-size: 13px; color: #64748b; font-weight: 500;
+            font-size: 13px; color: #78716c; font-weight: 500;
         }
 
         /* ===== Profile cards (Core Executive Body, Cabinet, Featured) ===== */
         .profile-card {
             position: relative;
-            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
-            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            background: #fff;
+            box-shadow: var(--se-shadow-sm);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
             overflow: hidden;
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            border: 1px solid #e7e5e4;
         }
         .dark .profile-card {
-            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-            border-color: rgba(51, 65, 85, 0.6);
-            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+            background: #1e293b;
+            border-color: #334155;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
         }
-        /* Always-visible top gradient stripe (premium accent) */
+        /* Top accent stripe */
         .profile-card::before {
-            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-            background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 50%, #3b82f6 100%);
-            opacity: 0.85;
-            transition: opacity 0.3s ease;
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: #8a2a2e;
         }
-        /* Subtle decorative glow that appears on hover */
-        .profile-card::after {
-            content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
-            background: radial-gradient(circle at center, rgba(99, 102, 241, 0.08) 0%, transparent 50%);
-            opacity: 0; transition: opacity 0.4s ease; pointer-events: none;
-        }
-        .profile-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.25), 0 10px 20px -5px rgba(15, 23, 42, 0.1); border-color: rgba(99, 102, 241, 0.3); }
-        .profile-card:hover::before { opacity: 1; }
-        .profile-card:hover::after { opacity: 1; }
-        /* Avatar with subtle gradient ring */
+        .profile-card:hover { transform: translateY(-3px); box-shadow: var(--se-shadow-md); }
+        /* Avatar with soft ring */
         .profile-card .avatar-ring {
             padding: 3px; border-radius: 50%;
-            background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 100%);
-            box-shadow: 0 4px 10px -2px rgba(99, 102, 241, 0.2);
-            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            background: #f5e4e2;
+            transition: transform 0.3s ease;
             position: relative; z-index: 1;
         }
-        .dark .profile-card .avatar-ring { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
-        .profile-card:hover .avatar-ring { transform: scale(1.06); box-shadow: 0 8px 20px -4px rgba(99, 102, 241, 0.4); }
+        .dark .profile-card .avatar-ring { background: #72242a; }
+        .profile-card:hover .avatar-ring { transform: scale(1.03); }
         .profile-card .avatar-ring img { border-radius: 50%; display: block; width: 100%; height: 100%; object-fit: cover; }
         /* Role label styling */
         .profile-card .role-label {
@@ -633,28 +480,26 @@
             padding: 2px 10px;
             border-radius: 999px;
             font-size: 11px; font-weight: 600;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
-            color: #4f46e5;
+            background: #f5f5f4;
+            color: #72242a;
             margin-top: 4px;
         }
-        .dark .profile-card .role-label { color: #a5b4fc; background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%); }
+        .dark .profile-card .role-label { color: #d69a99; background: rgba(138, 42, 46, 0.18); }
 
         /* ===== Blog card polish (also glass) ===== */
         .blog-card {
             position: relative;
-            background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(248,250,252,0.75) 100%);
-            backdrop-filter: blur(14px) saturate(160%);
-            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            background: #fff;
             box-shadow: var(--se-shadow-sm);
-            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
             overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.5);
+            border: 1px solid #e7e5e4;
         }
         .dark .blog-card {
-            background: linear-gradient(180deg, rgba(30,41,59,0.85) 0%, rgba(15,23,42,0.75) 100%);
-            border-color: rgba(255, 255, 255, 0.06);
+            background: #1e293b;
+            border-color: #334155;
         }
-        .blog-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 25px 50px -12px rgba(15,23,42,.22), 0 12px 24px -8px rgba(15,23,42,.1); }
+        .blog-card:hover { transform: translateY(-3px); box-shadow: var(--se-shadow-md); }
         .blog-card .blog-image { overflow: hidden; border-radius: 12px; }
         .blog-card .blog-image img { transition: transform 0.6s ease; }
         .blog-card:hover .blog-image img { transform: scale(1.08); }
@@ -665,10 +510,10 @@
             padding: 6px 12px; border-radius: 999px;
             font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
         }
-        .pill-badge.amber { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #92400e; box-shadow: 0 2px 8px rgba(217, 119, 6, .15); }
-        .dark .pill-badge.amber { background: linear-gradient(135deg, rgba(120, 53, 15, .6) 0%, rgba(180, 83, 9, .4) 100%); color: #fbbf24; }
-        .pill-badge.emerald { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #065f46; box-shadow: 0 2px 8px rgba(16, 185, 129, .15); }
-        .dark .pill-badge.emerald { background: linear-gradient(135deg, rgba(6, 78, 59, .6) 0%, rgba(4, 120, 87, .4) 100%); color: #34d399; }
+        .pill-badge.amber { background: #fef3c7; color: #92400e; }
+        .dark .pill-badge.amber { background: rgba(120, 53, 15, .5); color: #fbbf24; }
+        .pill-badge.emerald { background: #d1fae5; color: #065f46; }
+        .dark .pill-badge.emerald { background: rgba(6, 78, 59, .5); color: #34d399; }
         .pill-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
         /* ===== Section spacing refinement ===== */
@@ -680,109 +525,74 @@
             .blog-card:hover .blog-image img { transform: none; }
         }
 
-        /* ===== Premium navbar ===== */
+        /* ===== Navbar ===== */
         .premium-nav {
-            background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.7) 100%);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-bottom: 1px solid rgba(99, 102, 241, 0.12);
-            box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.08);
+            background: #faf9f6;
+            border-bottom: 1px solid #e7e5e4;
         }
         .dark .premium-nav {
-            background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.7) 100%);
-            border-bottom-color: rgba(99, 102, 241, 0.2);
-            box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.4);
+            background: #0f172a;
+            border-bottom-color: #1e293b;
         }
-        /* Logo chip with gradient + glow */
-        .nav-logo-chip {
-            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #2563eb 100%);
-            box-shadow: 0 4px 14px -2px rgba(99, 102, 241, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-        .nav-logo-chip:hover { transform: scale(1.05) rotate(-3deg); box-shadow: 0 6px 18px -2px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255,255,255,0.2); }
-        /* Premium nav buttons */
+        /* Nav links */
         .nav-btn-premium {
             position: relative;
             padding: 8px 14px;
-            border-radius: 10px;
+            border-radius: 8px;
             font-size: 14px; font-weight: 600;
-            color: #475569; /* slate-600 */
-            transition: all 0.25s ease;
+            color: #44403c;
+            transition: color 0.2s ease, background 0.2s ease;
             background: transparent;
         }
         .dark .nav-btn-premium { color: #cbd5e1; /* slate-300 */ }
         .nav-btn-premium::before {
             content: ""; position: absolute; inset: 0;
-            border-radius: 10px;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
-            opacity: 0; transition: opacity 0.25s ease;
+            border-radius: 8px;
+            background: rgba(138, 42, 46, 0.08);
+            opacity: 0; transition: opacity 0.2s ease;
         }
-        .nav-btn-premium:hover { color: #4f46e5; transform: translateY(-1px); }
-        .dark .nav-btn-premium:hover { color: #a5b4fc; }
+        .nav-btn-premium:hover { color: #8a2a2e; }
+        .dark .nav-btn-premium:hover { color: #d69a99; }
         .nav-btn-premium:hover::before { opacity: 1; }
         .nav-btn-premium.active {
             color: #fff;
-            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
-            box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.45);
+            background: #8a2a2e;
         }
         .nav-btn-premium.active::before { opacity: 0; }
-        /* Theme toggle premium */
+        /* Theme toggle */
         .nav-theme-btn {
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
-            border: 1px solid rgba(99, 102, 241, 0.2);
-            color: #6366f1;
-            transition: all 0.25s ease;
+            background: #f5f5f4;
+            border: 1px solid #e7e5e4;
+            color: #72242a;
+            transition: background 0.2s ease;
         }
-        .nav-theme-btn:hover { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(59, 130, 246, 0.2) 100%); transform: translateY(-2px); box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.3); }
-        .dark .nav-theme-btn { color: #a5b4fc; border-color: rgba(165, 180, 252, 0.25); }
-        /* NTU badge premium */
+        .nav-theme-btn:hover { background: #e7e5e4; }
+        .dark .nav-theme-btn { color: #d69a99; border-color: #334155; background: #1e293b; }
+        /* NTU badge */
         .nav-ntu-badge {
-            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+            background: #8a2a2e;
             color: #fff;
-            box-shadow: 0 2px 8px -1px rgba(99, 102, 241, 0.35);
             border: none;
         }
 
-        /* ===== Premium page background =====
-           Vibrant layered gradient that matches the hero's indigo/purple theme.
-           More saturated than the previous flat white so the cards pop. */
+        /* ===== Page background =====
+           Flat warm paper in light mode, plain deep slate in dark mode. */
         body, .dark body {
-            background-color: #f8fafc;
+            background-color: #faf9f6;
         }
         body:not(.dark) {
-            background-image:
-                radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.12) 0%, transparent 35%),
-                radial-gradient(circle at 88% 92%, rgba(139, 92, 246, 0.10) 0%, transparent 35%),
-                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.08) 0%, transparent 30%),
-                linear-gradient(180deg, #f8fafc 0%, #eef2ff 40%, #faf5ff 70%, #f8fafc 100%);
-            background-attachment: fixed;
+            background-image: none;
         }
         body.dark {
-            background-image:
-                radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.18) 0%, transparent 35%),
-                radial-gradient(circle at 88% 92%, rgba(139, 92, 246, 0.15) 0%, transparent 35%),
-                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.10) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.12) 0%, transparent 30%),
-                linear-gradient(180deg, #0f172a 0%, #1e1b4b 40%, #2e1065 70%, #0f172a 100%);
+            background-image: none;
             background-color: #0f172a;
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col justify-between selection:bg-blue-500 selection:text-white relative">
-    <!-- Subtle decorative background blobs so the glass cards have something
-         to refract. Fixed position so they don't scroll with content. -->
-    <div aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;">
-        <div style="position:absolute;top:-10%;left:-5%;width:40vw;height:40vw;background:radial-gradient(circle,rgba(59,130,246,0.12) 0%,transparent 60%);filter:blur(60px);"></div>
-        <div style="position:absolute;bottom:-15%;right:-5%;width:45vw;height:45vw;background:radial-gradient(circle,rgba(16,185,129,0.10) 0%,transparent 60%);filter:blur(60px);"></div>
-        <div style="position:absolute;top:40%;right:10%;width:30vw;height:30vw;background:radial-gradient(circle,rgba(245,158,11,0.08) 0%,transparent 60%);filter:blur(50px);"></div>
-    </div>
-
+<body class="bg-[#faf9f6] text-stone-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col justify-between selection:bg-brand-700 selection:text-white relative">
     <!-- Brand logo loader overlay (hidden once content is ready) -->
     <div id="brand-loader" aria-hidden="true">
         <div class="loader-stage">
-            <div class="logo-halo"></div>
-            <div class="logo-ring"></div>
             <div class="logo-card">
                 <img src="/assets/society-logo.png" alt="SE Society logo">
             </div>
@@ -827,12 +637,12 @@
                 <div class="flex items-center space-x-3">
                     <!-- Profile circle — shown when user is signed in -->
                     <div id="profile-circle-wrap" style="display:none;" class="relative">
-                        <button id="profile-circle" type="button" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white font-bold text-sm cursor-pointer transition" style="background:linear-gradient(135deg,#6366f1 0%,#3b82f6 100%);box-shadow:0 4px 10px -2px rgba(99,102,241,0.4);" title="Your account">?</button>
+                        <button id="profile-circle" type="button" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white font-bold text-sm cursor-pointer transition" style="background:#8a2a2e;" title="Your account">?</button>
                         <!-- Dropdown menu -->
                         <div id="profile-dropdown" class="hidden absolute right-0 top-12 bg-white rounded-xl shadow-xl border border-slate-200 p-4 w-64 z-50">
                             <p id="profile-email" class="text-sm font-semibold text-slate-900 break-all mb-1"></p>
                             <p id="profile-role" class="text-xs text-slate-500 mb-3"></p>
-                            <a href="/account.html" class="block text-sm text-indigo-600 hover:underline mb-2">Account settings</a>
+                            <a href="/account.html" class="block text-sm text-brand-700 hover:underline mb-2">Account settings</a>
                             <button id="profile-signout" type="button" class="block text-sm text-red-600 hover:underline">Sign out</button>
                         </div>
                     </div>
@@ -864,16 +674,16 @@
         <div id="tab-home" class="tab-content active space-y-12">
             
             <!-- Hero Section -->
-            <section class="hero-glow hero-section relative min-h-[28rem] sm:min-h-[34rem] flex flex-col md:flex-row rounded-3xl overflow-hidden text-white shadow-2xl border border-indigo-900/30">
+            <section class="hero-glow hero-section relative min-h-[28rem] sm:min-h-[34rem] flex flex-col md:flex-row rounded-2xl overflow-hidden shadow-sm border border-stone-200 dark:border-slate-800">
                 <!-- Left: solid text sidebar. No overlay on the photo, so the
                      people in the meeting photo stay fully visible. -->
-                <div class="hero-sidebar relative z-10 w-full md:w-[46%] lg:w-[42%] p-7 sm:p-10 md:p-12 flex flex-col justify-center space-y-5 border-b md:border-b-0 border-white/10">
+                <div class="hero-sidebar relative z-10 w-full md:w-[46%] lg:w-[42%] p-7 sm:p-10 md:p-12 flex flex-col justify-center space-y-5 border-b md:border-b-0 border-stone-200 dark:border-slate-800">
                     <span class="hero-tag"><span class="pulse"></span>SE Society · NTU Faisalabad</span>
                     <h1 class="hero-headline text-3xl sm:text-4xl lg:text-5xl font-black">Empowering Engineers, Innovating Tomorrow.</h1>
-                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">The Software Engineering Society (SE Society) at National Textile University Faisalabad fosters technical excellence, leadership, and collaborative learning through hackathons, workshops, and industry expos.</p>
+                    <p class="text-stone-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">The Software Engineering Society (SE Society) at National Textile University Faisalabad fosters technical excellence, leadership, and collaborative learning through hackathons, workshops, and industry expos.</p>
                     <div class="flex flex-wrap gap-3 pt-2">
                         <button onclick="switchTab('events')" class="btn-primary-glow px-6 py-3 rounded-xl font-semibold text-white flex items-center gap-2"><i class="fas fa-rocket text-sm"></i> Explore Events</button>
-                        <button onclick="switchTab('about')" class="btn-glass px-6 py-3 rounded-xl font-semibold text-white flex items-center gap-2"><i class="fas fa-info-circle text-sm"></i> About Society</button>
+                        <button onclick="switchTab('about')" class="btn-glass px-6 py-3 rounded-xl font-semibold flex items-center gap-2"><i class="fas fa-info-circle text-sm"></i> About Society</button>
                     </div>
                 </div>
                 <!-- Right: full-bright meeting photo, no overlay, no tint.
@@ -885,8 +695,6 @@
                         <source srcset="/assets/society-meeting.webp" type="image/webp">
                         <img data-site-photo="hero" src="/assets/society-meeting.jpg" alt="SE Society members at an official meeting" class="absolute inset-0 w-full h-full object-cover" loading="eager" decoding="async" fetchpriority="high">
                     </picture>
-                    <div class="orb-1" aria-hidden="true"></div>
-                    <div class="orb-2" aria-hidden="true"></div>
                 </div>
             </section>
 
@@ -989,7 +797,7 @@
                     <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Department Notice Board</h1>
                     <p class="text-sm text-slate-500 dark:text-slate-400">Official announcements, exam schedules, and workshop invites.</p>
                 </div>
-                <input type="text" id="noticeSearch" onkeyup="searchNotices()" placeholder="Search notices..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="noticeSearch" onkeyup="searchNotices()" placeholder="Search notices..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
             </div>
 
             <div class="space-y-4" id="noticeContainer">
@@ -1031,7 +839,7 @@
                     <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Alumni Directory</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Our proud graduates working in top global tech organizations.</p>
                 </div>
-                <button onclick="openModal('alumniSubmitModal')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md transition flex items-center space-x-2">
+                <button onclick="openModal('alumniSubmitModal')" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs shadow-md transition flex items-center space-x-2">
                     <i class="fas fa-user-plus text-xs"></i>
                     <span>Join Alumni</span>
                 </button>
@@ -1056,7 +864,7 @@
             <!-- Vision & Mission Grid -->
             <div class="grid md:grid-cols-2 gap-8">
                 <div class="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl font-bold">
+                    <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xl font-bold">
                         <i class="fas fa-eye"></i>
                     </div>
                     <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Our Vision</h2>
@@ -1064,7 +872,7 @@
                 </div>
 
                 <div class="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-bold">
+                    <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-400 flex items-center justify-center text-xl font-bold">
                         <i class="fas fa-bullseye"></i>
                     </div>
                     <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Our Mission</h2>
@@ -1114,7 +922,7 @@
                 <form id="suggestionForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Category</label>
-                        <select id="sugCategory" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="sugCategory" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="general">General Feedback</option>
                             <option value="event">Event Suggestion</option>
                             <option value="website">Website Feedback</option>
@@ -1125,21 +933,21 @@
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Your Name (optional)</label>
-                    <input type="text" id="sugName" placeholder="Anonymous or Full Name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="text" id="sugName" placeholder="Anonymous or Full Name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Email Address <span class="text-red-500">*</span></label>
-                    <input type="email" id="sugEmail" placeholder="you@example.com" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="email" id="sugEmail" placeholder="you@example.com" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <p class="text-xs text-slate-400 mt-1">Required — we use this to respond to your suggestion.</p>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Detailed Feedback</label>
-                    <textarea id="sugMessage" rows="5" placeholder="Share your suggestions, feature requests, or queries..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+                    <textarea id="sugMessage" rows="5" placeholder="Share your suggestions, feature requests, or queries..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
                 </div>
 
-                <p class="text-xs text-slate-500">A verified account is required. <a class="text-blue-600 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-white shadow-md transition">Submit</button>
+                <p class="text-xs text-slate-500">A verified account is required. <a class="text-brand-700 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
             </form>
             </div>
         </div>
@@ -1156,7 +964,7 @@
                 <div class="space-y-6">
                     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
                         <div class="flex items-center space-x-4">
-                            <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-400 flex items-center justify-center">
                                 <i class="fas fa-map-marker-alt"></i>
                             </div>
                             <div>
@@ -1171,17 +979,17 @@
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 dark:text-white">Email Address</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400"><a href="mailto:se.society.ntu@gmail.com" class="hover:text-indigo-600 hover:underline">se.society.ntu@gmail.com</a></p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400"><a href="mailto:se.society.ntu@gmail.com" class="hover:text-brand-700 hover:underline">se.society.ntu@gmail.com</a></p>
                             </div>
                         </div>
 
                         <div class="flex items-center space-x-4">
-                            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-400 flex items-center justify-center">
                                 <i class="fas fa-phone-alt"></i>
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 dark:text-white">Contact Helpline</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400"><a href="tel:+92419230081234" class="hover:text-indigo-600 hover:underline">+92-41-9230081-82 Ext: 237</a></p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400"><a href="tel:+92419230081234" class="hover:text-brand-700 hover:underline">+92-41-9230081-82 Ext: 237</a></p>
                             </div>
                         </div>
                     </div>
@@ -1191,9 +999,9 @@
                         <h3 class="font-bold text-slate-900 dark:text-white text-sm">Follow Official Handles</h3>
                         <div class="flex space-x-3">
                             <a href="https://www.instagram.com/ntusose" target="_blank" rel="noopener noreferrer" title="Instagram" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-pink-600 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition"><i class="fab fa-instagram"></i></a>
-                            <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" title="LinkedIn" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-700 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition"><i class="fab fa-linkedin-in"></i></a>
+                            <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" title="LinkedIn" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-800 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition"><i class="fab fa-linkedin-in"></i></a>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">Instagram: <a href="https://www.instagram.com/ntusose" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">@ntusose</a> · LinkedIn: <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">SE Society NTU</a></p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">Instagram: <a href="https://www.instagram.com/ntusose" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">@ntusose</a> · LinkedIn: <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">SE Society NTU</a></p>
                     </div>
                 </div>
 
@@ -1201,17 +1009,17 @@
                 <form id="contactForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Full Name</label>
-                        <input type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <input type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required>
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Email Address</label>
-                        <input type="email" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <input type="email" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required>
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Message</label>
-                        <textarea rows="4" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+                        <textarea rows="4" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
                     </div>
-                    <p class="text-xs text-slate-500">A verified account is required. <a class="text-blue-600 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-white shadow-md transition">Submit</button>
+                    <p class="text-xs text-slate-500">A verified account is required. <a class="text-brand-700 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
                 </form>
             </div>
         </div>
@@ -1254,7 +1062,7 @@
 
     <!-- 1. Custom Toast Notice Modal -->
     <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-slate-700">
-        <i id="toastIcon" class="fas fa-info-circle text-blue-400"></i>
+        <i id="toastIcon" class="fas fa-info-circle text-brand-400"></i>
         <span id="toastMsg" class="text-sm font-medium">Notification message</span>
     </div>
 
@@ -1292,7 +1100,7 @@
                 <input type="text" id="almBatch" placeholder="Batch / Session (e.g. 2020-2024)" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
                 <input type="text" id="almRole" placeholder="Current Role & Company (e.g. Software Engineer @ Systems Ltd)" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
                 <input type="url" id="almLinkedIn" placeholder="LinkedIn Profile URL" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
-                <label class="flex items-start gap-3 text-sm"><input id="alumniConsent" type="checkbox" required class="mt-1 shrink-0">I consent to publishing my name, batch, role and LinkedIn profile in the public alumni directory after approval.</label><p class="text-xs text-slate-500">A verified account is required. <a class="text-blue-600 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-sm transition">Submit</button>
+                <label class="flex items-start gap-3 text-sm"><input id="alumniConsent" type="checkbox" required class="mt-1 shrink-0">I consent to publishing my name, batch, role and LinkedIn profile in the public alumni directory after approval.</label><p class="text-xs text-slate-500">A verified account is required. <a class="text-brand-700 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-sm transition">Submit</button>
             </form>
         </div>
     </div>
