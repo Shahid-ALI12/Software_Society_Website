@@ -67,9 +67,19 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
     return Response.json(result,{headers:{'Cache-Control':'public, max-age=0, s-maxage=10'}});
    }
    const kind=url.searchParams.get('kind');
-   const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit',alumni:'alumni:apply'}[kind]:actions[action];
-   const user=await createAuthorizer({auth,projectId:'softwarewebsite-861b4'})(request,permission);
-   await limit('user:'+user.uid+':'+action,action==='submission'?5:action==='upload'?10:60,action==='submission'?600:60);
+   // Alumni applications are open to everyone (no account needed). They are
+   // protected by a per-IP limit and a honeypot instead, and still wait in the
+   // admin approval queue.
+   const anonymousAlumni=action==='submission'&&kind==='alumni';
+   let user;
+   if(anonymousAlumni){
+    await limit('alumni-ip:'+ip,3,3600);
+    user=Object.freeze({uid:'anonymous',role:'anonymous'});
+   }else{
+    const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit'}[kind]:actions[action];
+    user=await createAuthorizer({auth,projectId:'softwarewebsite-861b4'})(request,permission);
+    await limit('user:'+user.uid+':'+action,action==='submission'?5:action==='upload'?10:60,action==='submission'?600:60);
+   }
    let result;
    if(action==='settings-read')result=await repo.settings();
    else if(action==='me')result={uid:user.uid,role:user.role,uploadsEnabled};
@@ -94,8 +104,12 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
      exact(body,['version','data']);result=await repo.saveSettings(user.uid,{version:version(body.version),data:validateSettings(body.data)});
     }else if(action==='submission'){
      const key=request.headers.get('idempotency-key');if(!key||!/^[a-zA-Z0-9_-]{16,80}$/.test(key))throw invalid();
-     const data=kind==='contact'?validateContact(body):kind==='suggestion'?validateSuggestion(body):validateAlumni(body);
-     result=await repo.submit(user.uid,kind,data,key);
+     if(kind==='alumni'&&typeof body.website==='string'&&body.website.trim()!==''){result={id:'ok'};}
+     else{
+      if(kind==='alumni')delete body.website;
+      const data=kind==='contact'?validateContact(body):kind==='suggestion'?validateSuggestion(body):validateAlumni(body);
+      result=await repo.submit(user.uid,kind,data,key);
+     }
     }else if(action==='moderate'){
      exact(body,['id','status','version']);if(!['approved','rejected','reviewed'].includes(body.status))throw invalid();
      result=await repo.moderate(user.uid,identifier(body.id),body.status,version(body.version));
@@ -103,10 +117,10 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
      // approved or rejected. Uses Resend API (https://resend.com).
      // If RESEND_API_KEY is not set, the email is silently skipped — the
      // moderation itself still succeeds.
-     if(result.submitterUid && (body.status==='approved'||body.status==='rejected') && process.env.RESEND_API_KEY){
+     if((result.submitterUid||result.submitterEmail) && (body.status==='approved'||body.status==='rejected') && process.env.RESEND_API_KEY){
       try{
-       const submitter=await auth.getUser(result.submitterUid);
-       const emailAddr=submitter.email;
+       let emailAddr=result.submitterEmail||'';
+       if(!emailAddr&&result.submitterUid&&result.submitterUid!=='anonymous'){emailAddr=(await auth.getUser(result.submitterUid)).email;}
        if(emailAddr){
         const subject=body.status==='approved'?'Your alumni application has been approved':'Your alumni application has been rejected';
         const html=body.status==='approved'

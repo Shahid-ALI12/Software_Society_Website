@@ -93,6 +93,8 @@ export function validateSettings(body){
  return {photos,currentSession,texts};
 }
 export function validateAlumni(b){
- exact(b,['name','batch','role','linkedin','consent']);if(b.consent!==true)throw invalid();
- return {name:text(b.name,120,1),batch:text(b.batch,40,1),role:text(b.role,200,1),linkedin:linkedIn(b.linkedin),consent:true};
+ exact(b,['name','batch','role','linkedin','email','consent']);if(b.consent!==true)throw invalid();
+ // Email is private: only used to tell the applicant the decision. It is never copied to the public directory.
+ const email=text(b.email,254,3);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))throw invalid();
+ return {name:text(b.name,120,1),batch:text(b.batch,40,1),role:text(b.role,200,1),linkedin:linkedIn(b.linkedin),email,consent:true};
 }

@@ -1130,14 +1130,16 @@
                 <i class="fas fa-times"></i>
             </button>
             <h2 class="text-xl font-bold text-slate-900 dark:text-white">Alumni Directory Submission</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Submit your profile for verification by society admins. Sign in with a verified email first.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Submit your profile for review by society admins. No account is needed.</p>
             
             <form id="alumniForm" class="space-y-3">
                 <input type="text" id="almName" placeholder="Full Name" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
                 <input type="text" id="almBatch" placeholder="Batch / Session (e.g. 2020-2024)" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
                 <input type="text" id="almRole" placeholder="Current Role & Company (e.g. Software Engineer @ Systems Ltd)" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
                 <input type="url" id="almLinkedIn" placeholder="LinkedIn Profile URL" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
-                <label class="flex items-start gap-3 text-sm"><input id="alumniConsent" type="checkbox" required class="mt-1 shrink-0">I consent to publishing my name, batch, role and LinkedIn profile in the public alumni directory after approval.</label><p class="text-xs text-slate-500">A verified account is required. <a class="text-brand-700 underline" href="/account.html">Sign in / Account</a></p><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-sm transition">Submit</button>
+                <input type="email" id="almEmail" placeholder="Your email (private, only used to tell you the decision)" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" required>
+                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="almWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+                <label class="flex items-start gap-3 text-sm"><input id="alumniConsent" type="checkbox" required class="mt-1 shrink-0">I consent to publishing my name, batch, role and LinkedIn profile in the public alumni directory after approval.</label><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-sm transition">Submit</button>
             </form>
         </div>
     </div>
