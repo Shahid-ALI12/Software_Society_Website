@@ -270,3 +270,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Shared typography: Public Sans body, serif display headings. */
 body { font-family: 'Public Sans', system-ui, -apple-system, sans-serif; }
 h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; letter-spacing: -0.01em; }
+
+/* =====================================================================
+   Panel identity — replaces the generic "rounded-2xl + soft grey shadow"
+   card kit used identically for hero, messages, forms and modals. This
+   site now reads as a single, deliberate system: one crisp corner + one
+   drafted corner per panel (a nod to blueprint/drafting marks, fitting
+   an engineering society), a hairline rule instead of an ambient blur,
+   and a maroon corner tick instead of decorative gradient washes.
+   `.no-corner-mark` opts an element out (used on photo/media wrappers
+   where a drawn mark would sit awkwardly on top of imagery). */
+.rounded-2xl {
+    border-radius: 3px 28px 3px 3px !important;
+    box-shadow: 0 1px 0 rgba(28, 25, 23, 0.06) !important;
+    position: relative;
+}
+.dark .rounded-2xl { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3) !important; }
+.rounded-2xl:not(.no-corner-mark)::after {
+    content: "";
+    position: absolute; top: 9px; left: 9px;
+    width: 13px; height: 13px;
+    border-top: 2px solid rgba(138, 42, 46, 0.55);
+    border-left: 2px solid rgba(138, 42, 46, 0.55);
+    pointer-events: none;
+}
+.dark .rounded-2xl:not(.no-corner-mark)::after { border-color: rgba(214, 154, 153, 0.6); }
+/* Modals sit above a backdrop and need real depth — keep a crisp, close
+   shadow rather than the ambient haze, and skip the corner mark (a
+   close [X] already occupies that corner). */
+#alumniSubmitModal .rounded-2xl,
+#lightboxModal .rounded-2xl,
+.fixed .rounded-2xl {
+    box-shadow: 0 20px 44px -16px rgba(15, 13, 12, 0.45) !important;
+}
+.fixed .rounded-2xl::after { display: none; }
+/* Photo/media frames: keep the asymmetric silhouette, skip the mark. */
+#eventSlideshow.rounded-2xl::after,
+.hero-section.rounded-2xl::after,
+.group.relative.rounded-2xl::after { display: none; }
+
+/* Smaller controls (buttons, inputs, chips) get a tighter, consistent
+   radius instead of Tailwind's default xl scale — crisper, not pill-like. */
+.rounded-xl { border-radius: 7px !important; }
