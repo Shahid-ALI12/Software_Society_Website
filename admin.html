@@ -112,6 +112,8 @@
                         <label class="field-label">Session (e.g. 2026-2027)
                             <input id="current-session" placeholder="2026-2027" pattern="20[0-9]{2}-20[0-9]{2}" required>
                         </label>
+                        <button type="button" id="new-session-btn" class="secondary-button"><i class="fas fa-plus"></i> Start a new session</button>
+                        <p class="text-sm text-slate-500">Old sessions are never deleted. They stay viewable on the Cabinet page as archives.</p>
                     </div>
                     <div class="editor-card">
                         <div class="section-subhead">HOD Message Block</div>
@@ -130,8 +132,13 @@
                         </div>
                     </div>
                     <div class="editor-card">
+                        <div class="section-subhead">About Page Text</div>
+                        <p class="text-sm text-slate-500 -mt-2">Introduction, vision and mission. Empty fields keep the default text.</p>
+                        <div id="about-text-fields" class="space-y-4"></div>
+                    </div>
+                    <div class="editor-card">
                         <div class="section-subhead">General Website Photos</div>
-                        <p class="text-sm text-slate-500 -mt-2"><i class="fas fa-info-circle mr-1"></i> Homepage banner and About-page photos. Unsplash, Pexels, Cloudinary or Firebase Storage.</p>
+                        <p class="text-sm text-slate-500 -mt-2"><i class="fas fa-info-circle mr-1"></i> Homepage banner, About-page photos and logos (NTU, SE Society, department). The About photos and the NTU and department logos stay hidden until you upload them. Unsplash, Pexels, Cloudinary or Firebase Storage.</p>
                         <div id="general-photos" class="photo-editor-grid"></div>
                     </div>
                     <button type="submit" class="primary-button w-full justify-center"><i class="fas fa-floppy-disk"></i> Save all changes</button>

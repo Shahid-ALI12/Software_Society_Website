@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
-import { fields,kinds,settingFields,settingTextFields,featuredGroups } from '../shared/content-schema.js';
+import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id),state={id:null,version:0,settingsVersion:0,contentCursor:null,inboxCursor:null,usersCursor:null,uploadsEnabled:false};
@@ -11,15 +11,15 @@ function input(label,id,multiline=false){const wrap=node('label',label,'field-la
 // Shared upload pipeline: resize in-browser to max 1920px WebP, then push to
 // the server. Returns the stored URL. Used by the single photo field and the
 // events multi-photo gallery uploader.
-async function resizeAndUpload(file){
+async function resizeAndUpload(file,max){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw new Error('Choose a JPEG, PNG or WebP photo no larger than 10 MB.');
  const bitmap=await createImageBitmap(file);
- let blob;try{if(bitmap.width*bitmap.height>24000000)throw new Error('Choose a photo smaller than 24 megapixels.');const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));}finally{bitmap.close();}
+ let blob;try{if(bitmap.width*bitmap.height>24000000)throw new Error('Choose a photo smaller than 24 megapixels.');const scale=Math.min(1,(max||1920)/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));}finally{bitmap.close();}
  if(!blob||blob.size>2*1024*1024)throw new Error('This photo is still too large after resizing. Choose a smaller image.');
  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
  return (await api('upload',{method:'POST',authenticated:true,body:{base64}})).url;
 }
-function photo(label,prefix){
+function photo(label,prefix,max){
  const box=node('div',null,'photo-field'),url=input(label+' URL',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
  const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
  const refresh=()=>{const v=safeImage(url.lastChild.value);preview.hidden=!v;if(v)preview.src=v;};url.lastChild.addEventListener('input',refresh);
@@ -29,13 +29,13 @@ function photo(label,prefix){
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
   const f=file.files[0];if(!f)throw new Error('Choose a photo from your PC first.');
-  url.lastChild.value=await resizeAndUpload(f);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
+  url.lastChild.value=await resizeAndUpload(f,max);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
  });
  box.append(preview,url,alt,hint,fileWrap,button);box.refresh=refresh;return box;
 }
 function editor(item){
  state.id=item?.id||null;state.version=item?.version||0;const kind=$('content-kind').value;$('editor-title').textContent=item?'Edit item':'New item';$('editor-fields').replaceChildren();
- for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo');$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
+ for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo',['cabinet','alumni','featured'].includes(kind)?640:undefined);$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
  // Events gallery: one stored comma-separated URL string, edited via a
  // multi-file uploader plus a paste-URLs textarea with live thumbnails.
  const wrap=node('div',null,'photo-field space-y-2');
@@ -64,7 +64,8 @@ function editor(item){
 // "Past Highlights" on the website. Defaults to whatever the event's date
 // implies so editing an old event does not silently move it between tabs.
 if(key==='status'){const select=node('select');select.id='field-status';const options=[['upcoming','Upcoming — event is yet to happen (shows under Upcoming)'],['past','Past highlight — event already happened (shows under Past Highlights)']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}const today=new Date().toISOString().slice(0,10);const derived=!item?'upcoming':(item.data.date&&/^\d{4}-\d{2}-\d{2}$/.test(item.data.date)&&new Date(item.data.date)>=new Date(today)?'upcoming':'past');select.value=['upcoming','past'].includes(item?.data.status)?item.data.status:derived;wrap.replaceChild(select,wrap.lastChild);}
-if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||'2026-2027';}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder='https://forms.gle/... — registration or apply page (leave empty if not needed)';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
+if((key==='category'&&kind==='events')||(key==='gender'&&kind==='cabinet')){const select=node('select');select.id='field-'+key;for(const [value,label]of Object.entries(key==='category'?eventCategories:cabinetGenders)){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||(key==='category'?'other':'');wrap.replaceChild(select,wrap.lastChild);}
+if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||($('current-session')?.value||'2026-2027');}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder='https://forms.gle/... — registration or apply page (leave empty if not needed)';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
  $('content-status').value=item?.status||'draft';
  // Show delete buttons only when editing an existing item. Editors see "Archive" (soft
  // delete), admins also see "Delete forever" (permanent). Both ask for confirmation.
@@ -115,18 +116,20 @@ async function loadPhotos(){const result=await api('settings-read',{authenticate
  // General website photos (hero, campus, lab, society) -> general grid
  const genWrap=$('general-photos');if(genWrap){genWrap.replaceChildren();for(const [key,label]of Object.entries(settingFields)){if(key==='hod'||key==='convenier')continue;const p=photo(label,'site-'+key);genWrap.append(p);$('site-'+key+'-url').value=result.data?.photos?.[key]?.url||'';$('site-'+key+'-alt').value=result.data?.photos?.[key]?.alt||'';p.refresh();}}
  // Text fields (HOD + Convenier) — each rendered into its matching container.
- const textContainers={hodName:'hod-text-fields',hodTitle:'hod-text-fields',hodMessage:'hod-text-fields',hodBio:'hod-text-fields',hodLink:'hod-text-fields',convenierName:'convenier-text-fields',convenierTitle:'convenier-text-fields',convenierMessage:'convenier-text-fields',convenierBio:'convenier-text-fields',convenierLink:'convenier-text-fields'};
+ const textContainers={hodName:'hod-text-fields',hodTitle:'hod-text-fields',hodMessage:'hod-text-fields',hodBio:'hod-text-fields',hodLink:'hod-text-fields',convenierName:'convenier-text-fields',convenierTitle:'convenier-text-fields',convenierMessage:'convenier-text-fields',convenierBio:'convenier-text-fields',convenierLink:'convenier-text-fields',aboutIntro:'about-text-fields',aboutVision:'about-text-fields',aboutMission:'about-text-fields'};
  for(const containerId of [...new Set(Object.values(textContainers))]){$(containerId)?.replaceChildren?.();}
  for(const [key,label]of Object.entries(settingTextFields)){
   const containerId=textContainers[key];const wrap=$(containerId);if(!wrap)continue;
   const isMessage=key==='hodMessage'||key==='convenierMessage';
   const isBio=key==='hodBio'||key==='convenierBio';
   const isLink=key==='hodLink'||key==='convenierLink';
-  const multiline=isMessage||isBio;
+  const isAbout=key.startsWith('about');
+  const multiline=isMessage||isBio||isAbout;
   const fieldWrap=input(label,'text-'+key,multiline);
   const ta=fieldWrap.lastChild;ta.value=result.data?.texts?.[key]||'';
   if(isMessage){ta.rows=4;ta.maxLength=4000;ta.placeholder='Welcome message shown beside the portrait on the homepage.';}
   if(isBio){ta.rows=5;ta.maxLength=4000;ta.placeholder='Full biography shown when the visitor clicks the photo on the homepage.';}
+  if(isAbout){ta.rows=3;ta.maxLength=2000;ta.placeholder='Leave empty to keep the default text on the About page.';}
   if(isLink){ta.type='url';ta.maxLength=500;ta.placeholder='https://ntu.edu.pk/faculty/...';}
   wrap.append(fieldWrap);
  }}
@@ -182,7 +185,8 @@ $('content-more').onclick=()=>task(()=>loadContent(true));
 $('content-form').onsubmit=e=>{e.preventDefault();if(e.submitter?.dataset.publish==='true')$('content-status').value='published';task(async()=>{const data={};for(const key of Object.keys(fields[$('content-kind').value]))data[key]=$(key==='image'?'item-photo-url':key==='alt'?'item-photo-alt':'field-'+key).value;if(data.image&&!data.alt)data.alt=data.title;const result=await api('content',{method:'POST',authenticated:true,body:{id:state.id,version:state.version,content:{kind:$('content-kind').value,status:$('content-status').value,data}}});state.id=result.id;state.version=result.version;$('editor-title').textContent='Edit item';const visibility=$('content-status').value;const confirmation=visibility==='published'?'Published and saved to the database. Refresh the website after 30 seconds.':visibility==='draft'?'Draft saved to the database. Click Publish to show it on the website.':'Archived and saved to the database. It will no longer appear publicly.';try{await loadContent();$('admin-status').textContent=confirmation;}catch{$('admin-status').textContent=confirmation+' The item list could not refresh; reopen this page.';}});};
 $('photos-form').onsubmit=e=>{e.preventDefault();task(async()=>{const photos={};for(const key of Object.keys(settingFields))photos[key]={url:$('site-'+key+'-url').value,alt:$('site-'+key+'-alt').value||($('site-'+key+'-url').value?settingFields[key]:'')};
  const texts={};for(const key of Object.keys(settingTextFields))texts[key]=$('text-'+key).value;
- const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos,currentSession:$('current-session').value,texts}}});state.settingsVersion=result.version;$('admin-status').textContent='Website photos and HOD/Convenier text saved. Changes appear within 30 seconds.';});};
+ const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos,currentSession:$('current-session').value,texts}}});state.settingsVersion=result.version;$('admin-status').textContent='Website photos, logos, About text and HOD/Convenier text saved. Changes appear within 30 seconds.';});};
+$('new-session-btn').onclick=()=>{const m=/^(20\d{2})-(20\d{2})$/.exec($('current-session').value.trim());if(!m){$('admin-status').textContent='Enter the current session like 2026-2027 first.';return;}const next=m[2]+'-'+(Number(m[2])+1);confirmAction('Start session '+next+'? The website will show an empty cabinet for '+next+' until you add members. Session '+m[0]+' stays saved and visitors can still view it from the session menu on the Cabinet page.',()=>{$('current-session').value=next;$('photos-form').requestSubmit();});};
 $('inbox-refresh').onclick=()=>task(()=>inbox());$('inbox-more').onclick=()=>task(()=>inbox(true));
 // Alumni Review panel
 let alumniReviewCursor=null,alumniReviewStatus='pending',alumniReviewItems=[];

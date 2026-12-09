@@ -1,5 +1,5 @@
 import { RequestError } from './security/errors.mjs';
-import { fields, kinds, settingFields, settingTextFields, featuredGroups } from '../shared/content-schema.js';
+import { fields, kinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders } from '../shared/content-schema.js';
 export const invalid = (message='Check the submitted fields.') => new RequestError(400, 'invalid_input', message);
 function field(label, fn){try{return fn();}catch(e){if(e instanceof RequestError)throw invalid(label+': '+e.message);throw e;}}
 export function exact(value, keys) {
@@ -62,10 +62,13 @@ export function validateContent(body){
  // the website's Upcoming / Past Highlights tabs follow this choice. Items saved
  // before the field existed default from their (now validated) event date.
  if(body.kind==='events'){
+  if(!data.category)data.category='other';
+  if(!Object.keys(eventCategories).includes(data.category))throw invalid('Choose a valid event category.');
   if(!data.status)data.status=data.date>=new Date().toISOString().slice(0,10)?'upcoming':'past';
   if(!['upcoming','past'].includes(data.status))throw invalid('Choose the event status: upcoming or past.');
  }
  if(body.kind==='cabinet' && (!/^20\d{2}-20\d{2}$/.test(data.session)||!['core','exec','general'].includes(data.group)))throw invalid('Choose a cabinet group and enter the session as 2026-2027.');
+ if(body.kind==='cabinet'&&!Object.keys(cabinetGenders).includes(data.gender))throw invalid('Choose male, female or leave gender unset.');
  // placement: where to show this member. Default to 'both' for old data.
  if(body.kind==='cabinet'){
   if(!data.placement) data.placement='both';
@@ -89,7 +92,7 @@ export function validateSettings(body){
  // HOD text fields are optional but, if present, must be sane strings so the homepage
  // block is never fed control characters or a multi-megabyte paste.
  exact(body.texts,Object.keys(settingTextFields));
- const texts={};for(const key of Object.keys(settingTextFields)){const limit=key==='hodMessage'||key==='convenierMessage'||key==='hodBio'||key==='convenierBio'?4000:key==='hodLink'||key==='convenierLink'?500:200;texts[key]=text(body.texts[key],limit);}
+ const texts={};for(const key of Object.keys(settingTextFields)){const limit=key==='hodMessage'||key==='convenierMessage'||key==='hodBio'||key==='convenierBio'?4000:key.startsWith('about')?2000:key==='hodLink'||key==='convenierLink'?500:200;texts[key]=text(body.texts[key],limit);}
  return {photos,currentSession,texts};
 }
 export function validateAlumni(b){

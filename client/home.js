@@ -1,8 +1,8 @@
 import './styles.css';
 import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } from './api.js';
 import { sampleContent } from './sample.js';
-import { kinds, featuredGroups } from '../shared/content-schema.js';
-const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',live:false,session:'2025-2026',settings:null};
+import { kinds, featuredGroups, eventCategories } from '../shared/content-schema.js';
+const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',live:false,session:'2025-2026',settings:null};
 // Brand loader: fade out once the homepage has either loaded its content or
 // fallen back to sample data. Also has a hard safety timeout (8s) so the
 // overlay never strands a visitor if a script error blocks the ready path.
@@ -48,6 +48,20 @@ function initRevealOnScroll(){
 const empty='<p class="empty-state">Nothing published here yet.</p>';
 const card='bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm';
 function image(data,classes='w-full h-56 sm:h-64 object-cover'){const url=safeImage(data.image);return url?`<img src="${esc(url)}" alt="${esc(data.alt||data.title)}" loading="lazy" decoding="async" class="${classes}">`:'';}
+// Default avatar when a member has no photo: a plain silhouette in the brand
+// colours, differing by gender so it never looks like a broken image.
+function avatar(m){
+ if(safeImage(m.image))return image(m,'w-full h-full');
+ const hair=m.gender==='female'?'<path d="M27 44c0-19 9-30 23-30s23 11 23 30v24c0 4-7 6-11 3V48H38v23c-4 3-11 1-11-3z" fill="#72242a"/>':m.gender==='male'?'<path d="M32 38c0-13 8-21 18-21s18 8 18 21c-5-6-11-9-18-9s-13 3-18 9z" fill="#72242a"/>':'';
+ const face=m.gender==='female'?'<circle cx="50" cy="44" r="15" fill="#c98f8c"/>':'<circle cx="50" cy="40" r="16" fill="#c98f8c"/>';
+ return `<svg viewBox="0 0 100 100" class="w-full h-full" role="img" aria-label="Default photo"><rect width="100" height="100" fill="#f5e4e2"/>${m.gender==='female'?hair:''}<path d="M14 100c0-23 16-34 36-34s36 11 36 34z" fill="#8a2a2e"/>${face}${m.gender==='male'?hair:''}</svg>`;
+}
+function blogFill(n,html){
+ const pitch='<button type="button" class="blog-pitch" onclick="switchTab(\'suggestion\')">Pitch a story</button>';
+ if(!n)return `<div class="blog-empty rounded-2xl md:col-span-3 grid md:grid-cols-2 gap-6 items-center"><div class="space-y-3"><h3 class="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">The first stories are being written</h3><p class="text-sm text-slate-600 dark:text-slate-300">Event recaps, student projects and practical guides from society members will appear here. Have something worth sharing? Send it through the suggestion box and the team will help you publish it.</p>${pitch}</div><ul class="blog-topics"><li><i class="fas fa-calendar-check"></i><span><strong>Event recaps</strong>What happened, what was built, who won.</span></li><li><i class="fas fa-code"></i><span><strong>Student projects</strong>Final-year and side projects, explained.</span></li><li><i class="fas fa-book-open"></i><span><strong>Guides</strong>Interview prep, tools and career advice.</span></li></ul></div>`;
+ if(n>=3)return html;
+ return html+`<div class="blog-empty rounded-2xl ${n===1?'md:col-span-2':''} flex flex-col justify-center space-y-3"><h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white">More stories are coming</h3><p class="text-sm text-slate-600 dark:text-slate-300">Want to see your event, project or advice here? Tell us about it.</p>${pitch}</div>`;
+}
 function content(kind){return state.content[kind].map(item=>({...item.data,id:item.id}));}
 function render(){renderHome();renderEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
@@ -68,9 +82,10 @@ function renderHome(){
  // Show only 3 members on the homepage Core Executive Body strip.
  // Filter by placement: only 'homepage' or 'both' (or missing = old data = both).
  const core=content('cabinet').filter(m=>m.session===state.session&&m.group==='core'&&(m.placement==='homepage'||m.placement==='both'||!m.placement)).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0)).slice(0,3);
- if($('homeExecutiveGrid'))$('homeExecutiveGrid').innerHTML=core.map(m=>`<article class="profile-card rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 mx-auto mb-5">${image(m,'w-full h-full')}</div><h3 class="font-bold text-lg sm:text-xl text-slate-900 dark:text-white">${esc(m.title)}</h3><div class="role-label mt-2">${esc(m.role)}</div></article>`).join('')||empty;
- if($('blogGrid'))$('blogGrid').innerHTML=content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-brand-700 dark:text-brand-400 font-medium">By ${esc(b.author)} &rarr;</p></button>`).join('')||empty;
+ if($('homeExecutiveGrid'))$('homeExecutiveGrid').innerHTML=core.map(m=>`<article class="profile-card rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 mx-auto mb-5">${avatar(m)}</div><h3 class="font-bold text-lg sm:text-xl text-slate-900 dark:text-white">${esc(m.title)}</h3><div class="role-label mt-2">${esc(m.role)}</div></article>`).join('')||empty;
+ if($('blogGrid'))$('blogGrid').innerHTML=blogFill(content('posts').length,content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-brand-700 dark:text-brand-400 font-medium">By ${esc(b.author)}</p></button>`).join(''));
  const t=state.settings?.texts||{};
+ for(const [id,key]of [['about-intro','aboutIntro'],['about-vision','aboutVision'],['about-mission','aboutMission']]){if(t[key]&&$(id))$(id).textContent=t[key];}
  if(t.hodName){const el=$('hod-name');if(el)el.textContent=t.hodName;}
  if(t.hodTitle){const el=$('hod-title');if(el)el.textContent=t.hodTitle;}
  if(t.hodMessage){const el=$('hod-message');if(el){el.textContent='\u201C'+t.hodMessage+'\u201D';el.classList.add('italic');}}
@@ -81,30 +96,37 @@ function renderHome(){
 // Event classification for the All / Upcoming / Past Highlights tabs. An
 // admin-set status (chosen in the admin panel) always wins; events saved
 // before the status field existed fall back to comparing the date with today.
-function eventStatus(e){return e.status==='upcoming'||e.status==='past'?e.status:(new Date(e.date).getTime()>=new Date(new Date().toISOString().slice(0,10)).getTime()?'upcoming':'past');}
+function eventStatus(e){const today=new Date().toISOString().slice(0,10);if(e.status==='past'||(/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&e.date<today))return 'past';return 'upcoming';}
 // Status chip shown on every event card and in the details modal so the
 // website visibly reflects the admin's past/upcoming classification.
-function statusChip(s){return `<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Past'}</span>`;}
+function statusChip(s){return `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Ended'}</span>`;}
+const catLabel=e=>eventCategories[e.category]||'';
+function renderEventChips(all){const wrap=$('eventCategoryChips');if(!wrap)return;const present=Object.keys(eventCategories).filter(k=>all.some(e=>(e.category||'other')===k));wrap.hidden=present.length<2;wrap.replaceChildren(...[['all','All categories'],...present.map(k=>[k,eventCategories[k]])].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.dataset.cat=k;b.textContent=label;b.setAttribute('aria-pressed',String(state.eventCategory===k));b.onclick=()=>filterEventCategory(k);return b;}));}
+function filterEventCategory(k){state.eventCategory=k;renderEvents();}
 function renderEvents(){
  const allEvents=content('events');
- const list=allEvents.filter(e=>state.eventFilter==='all'||eventStatus(e)===state.eventFilter);
+ renderEventChips(allEvents);
+ if(state.eventCategory!=='all'&&!allEvents.some(e=>(e.category||'other')===state.eventCategory))state.eventCategory='all';
+ const list=allEvents.filter(e=>(state.eventFilter==='all'||eventStatus(e)===state.eventFilter)&&(state.eventCategory==='all'||(e.category||'other')===state.eventCategory));
+ if($('eventsHeading'))$('eventsHeading').textContent={all:'All Events',upcoming:'Upcoming Events',past:'Past Highlights'}[state.eventFilter]||'All Events';
  // Render event cards grid — clickable for details
  if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>{
   const url=safeImage(e.image),apply=safeLink(e.link),photos=safeImageList(e.photos);
-  return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
+  return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
    <div class="p-4 space-y-2">
     <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
     <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
+    ${catLabel(e)?`<p class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(e))}</p>`:''}
     <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
     ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
     <div class="flex flex-wrap items-center gap-2 pt-1">
-     <p class="text-xs text-brand-700 dark:text-brand-400 font-medium">Click for details &rarr;</p>
+     <p class="text-xs text-brand-700 dark:text-brand-400 font-medium">View details</p>
      ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
     </div>
    </div>
   </div>`;
- }).join('')||empty;
+ }).join('')||(allEvents.length?'<p class="empty-state" style="grid-column:1/-1;">No events match these filters.</p>':empty);
  // Render slideshow with all events that have images
  renderSlideshow(allEvents.filter(e=>safeImage(e.image)));
 }
@@ -181,7 +203,7 @@ function openEventModal(ev){
   <div class="space-y-4">
    ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
    <div class="text-center">
-    <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}</div>
+    <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}${catLabel(ev)?`<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(ev))}</span>`:''}</div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
     ${ev.location?`<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>${esc(ev.location)}</p>`:''}
    </div>
@@ -204,7 +226,7 @@ function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.t
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
  const sessions=[...new Set(content('cabinet').map(m=>m.session))].sort().reverse();const previous=select.value;
- select.replaceChildren(...sessions.map(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;return o;}));select.value=sessions.includes(previous)?previous:sessions.includes(state.session)?state.session:sessions[0]||'';
+ select.replaceChildren(...sessions.map(s=>{const o=document.createElement('option');o.value=s;o.textContent=s===state.session?s+' (current)':s+' (archive)';return o;}));select.value=sessions.includes(previous)?previous:sessions.includes(state.session)?state.session:sessions[0]||'';
 
  // Filter by session + placement (cabinet or both or missing=old data).
  const allMembers=content('cabinet').filter(m=>m.session===select.value&&(m.placement==='cabinet'||m.placement==='both'||!m.placement));
@@ -247,7 +269,7 @@ function loadCabinet(){
   const rowDiv=document.createElement('div');
   rowDiv.className='cabinet-row';
   rowDiv.dataset.row=String(rowNum);
-  rowDiv.innerHTML=members.map(m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}" style="cursor:pointer;" title="Click to view biography"><div class="avatar-ring">${image(m,'w-full h-full')}</div><div class="cab-info"><div class="name">${esc(m.title)}</div><div class="role-label">${esc(m.role)}</div></div></div>`).join('');
+  rowDiv.innerHTML=members.map(m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}" style="cursor:pointer;" title="Click to view biography"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${esc(m.title)}</div><div class="role-label">${esc(m.role)}</div></div></div>`).join('');
   rowsWrap.append(rowDiv);
  });
  // Add click listeners to all cabinet photos — opens the bio modal.
@@ -291,7 +313,7 @@ function renderFeatured(){
   const tab=document.createElement('button');tab.type='button';tab.className='featured-tab'+(i===0?' active':'');tab.textContent=featuredGroups[g];tab.dataset.group=g;tab.onclick=()=>{document.querySelectorAll('.featured-tab').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.featured-pane').forEach(p=>p.hidden=p.dataset.group!==g);};
   const pane=document.createElement('div');pane.className='featured-pane'+(i===0?'':' hidden-Pane');pane.dataset.group=g;pane.hidden=i!==0;
   const items=all.filter(p=>p.group===g).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0));
-  pane.innerHTML=items.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${image(p,'w-full h-full')}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('')||empty;
+  pane.innerHTML=items.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('')||empty;
   tabs.append(tab);panel.append(pane);
  });
 }
@@ -305,7 +327,7 @@ function openBioModal(member){
  const content=$('bioModalContent');if(!content)return;
  content.innerHTML=`
   <div class="flex flex-col items-center text-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-   <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden shadow-xl">${member.image?`<img src="${esc(safeImage(member.image))}" alt="${esc(member.alt||member.title)}" class="w-full h-full object-cover">`:`<div class="w-full h-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-4xl"><i class="fas fa-user"></i></div>`}</div>
+   <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden shadow-xl">${avatar(member)}</div>
    <div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">${esc(member.title)}</h2>
     <p class="text-sm text-brand-700 dark:text-brand-400 font-semibold mt-1">${esc(member.role)}</p>
@@ -357,8 +379,8 @@ function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 window.addEventListener('popstate',(e)=>{const tab=e.state?.tab||'home';document.querySelectorAll('.tab-content').forEach(el=>el.classList.toggle('active',el.id==='tab-'+tab));document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});window.scrollTo({top:0,behavior:'smooth'});});
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
-function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'}))$(id).setAttribute('aria-pressed',String(type===name));}
-Object.assign(window,{switchTab,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
+function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}
+Object.assign(window,{filterEventCategory,switchTab,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));
@@ -448,7 +470,9 @@ try{
  const [settingsResult,...kindResults]=await Promise.all([settingsReq,...kindReqs]);
  if(settingsResult){
   const settings=settingsResult.data;state.session=settings?.currentSession||'2026-2027';state.settings=settings;
-  document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){img.src=photo.url;img.alt=photo.alt;}});
+  document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
+  const infra=$('aboutInfra');if(infra)infra.hidden=!infra.querySelector('[data-photo-tile]:not([hidden])');
+  const logos=$('aboutLogos');if(logos)logos.hidden=!logos.querySelector('figure:not([hidden])');
  }
  kinds.forEach((kind,i)=>{const result=kindResults[i];if(result&&Array.isArray(result.items)){state.content[kind]=result.items;state.cursors[kind]=result.nextCursor;$('more-'+kind).hidden=!result.nextCursor;}});
  // Auto-load ALL cabinet pages so all 25+ members show at once (no "Load more" button).

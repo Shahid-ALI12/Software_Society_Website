@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { sampleContent } from '../client/sample.js';
-import { fields,kinds,settingFields,settingTextFields,featuredGroups } from '../shared/content-schema.js';
+import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 async function home(api){
@@ -15,7 +15,7 @@ async function home(api){
  const timers=new Set();
  const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
  try{
-  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
  }finally{
   for(const id of timers)clearInterval(id);
  }
@@ -52,14 +52,14 @@ test('admin photo editor saves all photo slots, HOD and Convenier text, and serv
  const dom=new JSDOM(readFileSync('admin.html','utf8'));const d=dom.window.document;let save;
  const api=async(action,options)=>{if(action==='me')return {role:'admin'};if(action==='settings-read')return {data:null,version:3};if(action==='settings'){save=options.body;return {version:4};}return {items:[],nextCursor:null};};
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
- await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','settingTextFields','featuredGroups',source)(d,api,safeImage,fields,kinds,settingFields,settingTextFields,featuredGroups);
+ await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','settingTextFields','featuredGroups','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('admin-panel').hidden,false);await d.querySelector('[data-panel=photos-panel]').onclick();
  d.getElementById('site-hero-url').value='https://images.unsplash.com/actual';d.getElementById('site-hero-alt').value='Society team';
  // HOD + Convenier text fields exist alongside the photos and must be filled before submit.
  d.getElementById('text-hodName').value='Dr. Test';d.getElementById('text-hodTitle').value='HOD';d.getElementById('text-hodMessage').value='Welcome';
  d.getElementById('text-convenierName').value='Mr. Conv';d.getElementById('text-convenierTitle').value='Convenier';d.getElementById('text-convenierMessage').value='Hi all';
  d.getElementById('photos-form').onsubmit({preventDefault(){}});await new Promise(setImmediate);
- assert.equal(save.version,3);assert.equal(save.data.photos.hero.alt,'Society team');assert.equal(Object.keys(save.data.photos).length,6);
+ assert.equal(save.version,3);assert.equal(save.data.photos.hero.alt,'Society team');assert.equal(Object.keys(save.data.photos).length,Object.keys(settingFields).length);
  assert.equal(save.data.texts.hodName,'Dr. Test');assert.equal(save.data.texts.hodTitle,'HOD');
  assert.equal(save.data.texts.convenierName,'Mr. Conv');assert.equal(save.data.texts.convenierTitle,'Convenier');
  assert.match(d.getElementById('admin-status').textContent,/saved/);dom.window.close();
@@ -69,7 +69,7 @@ test('admin date picker and explicit publish save public visibility with useful 
  const dom=new JSDOM(readFileSync('admin.html','utf8'));const d=dom.window.document;let saved;
  const api=async(action,options)=>{if(action==='me')return {role:'admin',uploadsEnabled:false};if(action==='content'){saved=options.body;return {id:'saved',version:1};}return {items:[],nextCursor:null};};
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
- await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields',source)(d,api,safeImage,fields,kinds,settingFields);
+ await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('field-date').type,'date');
  d.getElementById('field-title').value='Society workshop';d.getElementById('field-date').value='2026-10-20';
  d.getElementById('content-form').onsubmit({preventDefault(){},submitter:d.querySelector('[data-publish]')});await new Promise(setImmediate);
@@ -154,25 +154,60 @@ test('event photos render as card thumbnails and a modal gallery; unsafe URLs ar
  dom.window.close();
 });
 
-test('admin-set event status drives the Upcoming / Past Highlights tabs and card badges',async()=>{
+test('event tabs: admin "past" wins, and an expired date always moves an event to Past',async()=>{
  const items=[
-  {id:'1',data:{title:'Future but marked past',date:'2027-06-01',status:'past'}},
-  {id:'2',data:{title:'Old but marked upcoming',date:'2024-01-01',status:'upcoming'}},
-  {id:'3',data:{title:'Legacy event derives from date',date:'2024-01-01'}}
+  {id:'1',data:{title:'Future but marked past',date:'2999-06-01',status:'past',category:'workshop'}},
+  {id:'2',data:{title:'Expired but marked upcoming',date:'2024-01-01',status:'upcoming',category:'hackathon'}},
+  {id:'3',data:{title:'Legacy event derives from date',date:'2024-01-01'}},
+  {id:'4',data:{title:'Still to come',date:'2999-01-01',status:'upcoming',category:'workshop'}}
  ];
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
  const d=dom.window.document;
  const grid=()=>d.getElementById('eventsGrid').textContent;
  const filter=t=>dom.window.filterEvents(t);
- // All tab: every event visible, each with its status badge.
  filter('all');
- assert.ok(grid().includes('Future but marked past')&&grid().includes('Old but marked upcoming')&&grid().includes('Legacy event derives from date'));
- assert.ok(grid().includes('Upcoming')&&grid().includes('Past'));
- // Admin-set status wins over the date on both tabs; events without a status
- // (saved before the field existed) still derive it from their date.
+ assert.ok(['Future but marked past','Expired but marked upcoming','Legacy event derives from date','Still to come'].every(t=>grid().includes(t)));
+ assert.ok(grid().includes('Upcoming')&&grid().includes('Ended'));
  filter('upcoming');
- assert.ok(grid().includes('Old but marked upcoming')&&!grid().includes('Future but marked past')&&!grid().includes('Legacy event derives from date'));
+ assert.ok(grid().includes('Still to come')&&!grid().includes('Future but marked past')&&!grid().includes('Expired but marked upcoming')&&!grid().includes('Legacy event derives from date'));
+ assert.equal(d.getElementById('btnEvtUpcoming').getAttribute('aria-pressed'),'true');
  filter('past');
- assert.ok(grid().includes('Future but marked past')&&grid().includes('Legacy event derives from date')&&!grid().includes('Old but marked upcoming'));
+ assert.ok(['Future but marked past','Expired but marked upcoming','Legacy event derives from date'].every(t=>grid().includes(t))&&!grid().includes('Still to come'));
+ // Category chips filter the grid on top of the tab.
+ filter('all');
+ const chips=[...d.querySelectorAll('#eventCategoryChips .event-chip')].map(b=>b.dataset.cat);
+ assert.deepEqual(chips,['all','workshop','hackathon','other']);
+ dom.window.filterEventCategory('workshop');
+ assert.ok(grid().includes('Still to come')&&grid().includes('Future but marked past')&&!grid().includes('Expired but marked upcoming'));
  dom.window.close();
+});
+
+test('cabinet members without a photo get a gender-specific default avatar and a visible name',async()=>{
+ const items=[
+  {id:'m',data:{title:'Male Member',role:'President',session:'2026-2027',group:'core',gender:'male',row:1}},
+  {id:'f',data:{title:'Female Member',role:'Vice President',session:'2026-2027',group:'core',gender:'female',row:2}}
+ ];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:{currentSession:'2026-2027',photos:{},texts:{}},version:1}:kind==='cabinet'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ const rows=d.getElementById('cabinetRows');
+ assert.equal(rows.querySelectorAll('svg[aria-label="Default photo"]').length,2);
+ assert.notEqual(rows.querySelectorAll('svg')[0].innerHTML,rows.querySelectorAll('svg')[1].innerHTML);
+ assert.match(rows.textContent,/Male Member/);assert.match(rows.textContent,/Female Member/);
+ dom.window.close();
+});
+
+test('server accepts valid event category and cabinet gender, rejects invalid ones, defaults safely',async()=>{
+ const { validateContent,validateAlumni }=await import('../server/schema.mjs');
+ const ev=(data)=>({kind:'events',status:'published',data:{title:'T',date:'2026-09-22',...data}});
+ assert.equal(validateContent(ev({category:'hackathon'})).data.category,'hackathon');
+ assert.equal(validateContent(ev({})).data.category,'other');
+ assert.throws(()=>validateContent(ev({category:'party'})),/category/);
+ const cab=(g)=>({kind:'cabinet',status:'published',data:{title:'A',session:'2026-2027',group:'core',gender:g}});
+ assert.equal(validateContent(cab('female')).data.gender,'female');
+ assert.equal(validateContent(cab('')).data.gender,'');
+ assert.throws(()=>validateContent(cab('other')),/gender/);
+ const a={name:'Ali',batch:'2020-2024',role:'Engineer',linkedin:'https://www.linkedin.com/in/ali',email:'ali@example.com',consent:true};
+ assert.equal(validateAlumni(a).email,'ali@example.com');
+ assert.throws(()=>validateAlumni({...a,email:'nope'}));
+ assert.throws(()=>validateAlumni({...a,consent:false}));
 });

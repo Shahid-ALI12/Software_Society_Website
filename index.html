@@ -185,16 +185,16 @@
 
         /* Shared hover-reveal info block */
         .cab-info {
-            margin-top: 10px; text-align: center;
-            opacity: 0; transform: translateY(-6px);
-            transition: opacity 0.3s ease, transform 0.3s ease;
-            pointer-events: none;
+            margin-top: 12px; text-align: center;
+            max-width: 100%; word-break: break-word;
         }
-        .cab-info .name { font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.2; }
+        .cab-info .name { font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.25; }
+        .dark .cab-info .name { color: #f1f5f9; }
+        .dark .cab-info .role-label { background: rgba(138, 42, 46, 0.35); color: #f2d6d4; }
         .cab-info .role-label {
             display: inline-block; margin-top: 4px;
-            padding: 2px 8px; border-radius: 999px;
-            font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+            padding: 2px 8px; border-radius: 3px;
+            font-size: 11px; font-weight: 600;
             background: #f5e4e2;
             color: #72242a;
         }
@@ -208,8 +208,7 @@
         }
         .cab-photo-wrap .avatar-ring img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; display: block; }
         .cab-photo-wrap:hover .avatar-ring { transform: scale(1.04); box-shadow: 0 4px 14px -4px rgba(138, 42, 46, 0.3); }
-        .cab-photo-wrap:hover .cab-info { opacity: 1; transform: translateY(0); }
-
+        
         /* President — top of chart, biggest photo */
         .cabinet-president {
             display: flex; flex-direction: column; align-items: center;
@@ -239,25 +238,26 @@
            same row appear side-by-side. Photo size scales down for higher
            row numbers so the president (row 1) is biggest, row 2 is medium,
            row 3+ is smaller. */
-        .cabinet-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 28px; }
+        .cabinet-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 32px 24px; }
+        .cabinet-row .cab-photo-wrap { width: 168px; max-width: 44vw; }
         .cabinet-row .cab-photo-wrap { display: flex; flex-direction: column; align-items: center; }
         /* Row 1 = biggest (president-level) — lifted up with minimal margin */
         .cabinet-row[data-row="1"] { margin-top: 0; margin-bottom: 24px; }
-        .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 260px; height: 260px; }
+        .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 200px; height: 200px; }
         .cabinet-row[data-row="1"] .cab-info .name { font-size: 18px; }
         .cabinet-row[data-row="1"] .cab-info .role-label { font-size: 12px; padding: 4px 14px; }
         /* Row 2 = medium (VP / Co-P / Chairman / GenSec level) */
         .cabinet-row[data-row="2"] { margin-bottom: 24px; }
-        .cabinet-row[data-row="2"] .cab-photo-wrap .avatar-ring { width: 190px; height: 190px; }
+        .cabinet-row[data-row="2"] .cab-photo-wrap .avatar-ring { width: 150px; height: 150px; }
         .cabinet-row[data-row="2"] .cab-info .name { font-size: 15px; }
         /* Row 3 = heads level — same size as row 4+ so ALL heads/general are identical */
         .cabinet-row[data-row="3"] { margin-bottom: 24px; }
-        .cabinet-row[data-row="3"] .cab-photo-wrap .avatar-ring { width: 130px; height: 130px; }
+        .cabinet-row[data-row="3"] .cab-photo-wrap .avatar-ring { width: 112px; height: 112px; }
         .cabinet-row[data-row="3"] .cab-info .name { font-size: 13px; }
         /* Row 4+ = general body level — same size as row 3 */
         .cabinet-row[data-row="4"] .cab-photo-wrap .avatar-ring,
         .cabinet-row[data-row="5"] .cab-photo-wrap .avatar-ring,
-        .cabinet-row[data-row="6"] .cab-photo-wrap .avatar-ring { width: 130px; height: 130px; }
+        .cabinet-row[data-row="6"] .cab-photo-wrap .avatar-ring { width: 104px; height: 104px; }
         .cabinet-row[data-row="4"] .cab-info .name,
         .cabinet-row[data-row="5"] .cab-info .name,
         .cabinet-row[data-row="6"] .cab-info .name { font-size: 13px; }
@@ -649,7 +649,8 @@
                 
                 <!-- Logo & Branding -->
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
-                    <img src="/assets/society-logo.png" alt="SE Society logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-contain p-0.5">
+                    <img data-site-photo="ntuLogo" hidden alt="National Textile University logo" class="w-9 h-9 sm:w-10 sm:h-10 object-contain">
+                    <img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-contain p-0.5">
                     <div>
                         <div class="flex items-center space-x-2">
                             <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">SE SOCIETY</span>
@@ -821,7 +822,8 @@
 
             <!-- Event Cards Grid (click for details) -->
             <div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">All Events</h2>
+                <h2 id="eventsHeading" class="text-lg font-bold text-slate-900 dark:text-white mb-3">All Events</h2>
+                <div id="eventCategoryChips" class="event-chips mb-4" role="group" aria-label="Filter events by category" hidden></div>
                 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="eventsGrid">
                     <!-- Events populated dynamically -->
                 </div>
@@ -896,7 +898,14 @@
         <div id="tab-about" class="tab-content space-y-12">
             <div class="text-center max-w-3xl mx-auto space-y-4">
                 <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">About SE Society NTU</h1>
-                <p class="text-slate-600 dark:text-slate-300 text-base leading-relaxed">The Software Engineering Society is the premier technical student body at National Textile University, Faisalabad. We prepare students for industry standards, open-source contributions, and research excellence.</p>
+                <p id="about-intro" class="text-slate-600 dark:text-slate-300 text-base leading-relaxed">The Software Engineering Society is the premier technical student body at National Textile University, Faisalabad. We prepare students for industry standards, open-source contributions, and research excellence.</p>
+            </div>
+
+            <!-- Logos: the NTU and department logos appear once the admin uploads them -->
+            <div id="aboutLogos" class="about-logos">
+                <figure hidden><img data-site-photo="ntuLogo" hidden alt="National Textile University logo" loading="lazy"><figcaption>National Textile University</figcaption></figure>
+                <figure><img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" loading="lazy"><figcaption>SE Society</figcaption></figure>
+                <figure hidden><img data-site-photo="daiLogo" hidden alt="Department logo" loading="lazy"><figcaption>Our department</figcaption></figure>
             </div>
 
             <!-- Vision & Mission Grid -->
@@ -906,7 +915,7 @@
                         <i class="fas fa-eye"></i>
                     </div>
                     <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Our Vision</h2>
-                    <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">To become a center of excellence in software engineering education by producing technological leaders, innovators, and problem-solvers capable of shaping global digital transformation.</p>
+                    <p id="about-vision" class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">To become a center of excellence in software engineering education by producing technological leaders, innovators, and problem-solvers capable of shaping global digital transformation.</p>
                 </div>
 
                 <div class="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
@@ -914,32 +923,32 @@
                         <i class="fas fa-bullseye"></i>
                     </div>
                     <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Our Mission</h2>
-                    <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">To organize technical bootcamps, competitive programming contests, soft-skill mentorship programs, and industry networking sessions that prepare graduates for top-tier careers.</p>
+                    <p id="about-mission" class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">To organize technical bootcamps, competitive programming contests, soft-skill mentorship programs, and industry networking sessions that prepare graduates for top-tier careers.</p>
                 </div>
             </div>
 
             <!-- Campus & Lab Facilities Gallery -->
-            <div class="space-y-6">
+            <div id="aboutInfra" class="space-y-6" hidden>
                 <h2 class="text-2xl font-bold text-slate-900 dark:text-white text-center sm:text-left">Campus & Software Engineering Infrastructure</h2>
                 <div class="grid sm:grid-cols-3 gap-6">
-                    <div class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
-                        <img data-site-photo="campus" src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=85" alt="NTU Main Campus Building" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
+                    <div data-photo-tile hidden class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
+                        <img data-site-photo="campus" hidden loading="lazy" alt="NTU Main Campus Building" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-4 flex flex-col justify-end">
                             <span class="text-white font-bold text-sm">NTU Main Academic Block</span>
                             <span class="text-slate-300 text-xs">Faisalabad Campus</span>
                         </div>
                     </div>
 
-                    <div class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
-                        <img data-site-photo="lab" src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=85" alt="Advanced Software Development Lab" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
+                    <div data-photo-tile hidden class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
+                        <img data-site-photo="lab" hidden loading="lazy" alt="Advanced Software Development Lab" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-4 flex flex-col justify-end">
                             <span class="text-white font-bold text-sm">Software Engineering Lab</span>
                             <span class="text-slate-300 text-xs">Advanced Workstations</span>
                         </div>
                     </div>
 
-                    <div class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
-                        <img data-site-photo="society" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=85" alt="SE Society Events Space" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
+                    <div data-photo-tile hidden class="group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800">
+                        <img data-site-photo="society" hidden loading="lazy" alt="SE Society Events Space" class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-4 flex flex-col justify-end">
                             <span class="text-white font-bold text-sm">Society Events Space</span>
                             <span class="text-slate-300 text-xs">Hackathons &amp; Workshops</span>
