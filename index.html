@@ -52,8 +52,10 @@
         #brand-loader {
             position: fixed; inset: 0; z-index: 9999;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 20px;
-            background: #1c1917;
+            gap: 22px;
+            background:
+                radial-gradient(circle at 50% 42%, rgba(168,58,63,0.22), transparent 60%),
+                linear-gradient(160deg, #241f1d 0%, #1c1917 55%, #171412 100%);
             color: #faf9f6;
             transition: opacity 0.5s ease, visibility 0.5s ease;
         }
@@ -61,58 +63,91 @@
 
         #brand-loader .loader-stage {
             position: relative;
-            width: 120px; height: 120px;
+            width: 128px; height: 128px;
             display: flex; align-items: center; justify-content: center;
-            animation: loader-pop 0.5s ease both;
+            animation: loader-pop 0.6s cubic-bezier(.2,.9,.3,1.2) both;
         }
         @keyframes loader-pop {
-            0% { transform: scale(0.85); opacity: 0; }
+            0% { transform: scale(0.8); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Pulsing rings behind the logo so the screen feels alive rather than a static frame */
+        #brand-loader .loader-ring {
+            position: absolute; inset: 0; border-radius: 9999px;
+            border: 1.5px solid rgba(168,58,63,0.55);
+            animation: loader-ring-pulse 2.2s ease-out infinite;
+        }
+        #brand-loader .loader-ring.ring-2 { animation-delay: 0.7s; }
+        #brand-loader .loader-ring.ring-3 { animation-delay: 1.4s; }
+        @keyframes loader-ring-pulse {
+            0% { transform: scale(0.72); opacity: 0.7; }
+            100% { transform: scale(1.35); opacity: 0; }
         }
 
         #brand-loader .logo-card {
             position: relative;
-            width: 110px; height: 110px;
+            width: 104px; height: 104px;
             display: flex; align-items: center; justify-content: center;
             overflow: hidden;
+            border-radius: 9999px;
+            background: rgba(250,249,246,0.04);
+            box-shadow: 0 0 0 1px rgba(250,249,246,0.08), 0 18px 40px -12px rgba(0,0,0,0.6);
         }
         #brand-loader .logo-card img {
-            width: 86%; height: 86%;
+            width: 82%; height: 82%;
             object-fit: contain;
             position: relative; z-index: 2;
+            animation: loader-breathe 2.4s ease-in-out infinite;
+        }
+        @keyframes loader-breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
         }
 
         #brand-loader .logo-title {
-            font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase;
-            color: #e7e5e4; font-weight: 700;
+            font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase;
+            color: #f5f4f2; font-weight: 800;
             text-align: center;
+            animation: loader-fade-in 0.6s ease 0.15s both;
         }
         #brand-loader .logo-subtitle {
-            font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
-            color: #a8a29e; font-weight: 500;
+            font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
+            color: #b9b2ab; font-weight: 500;
+            animation: loader-fade-in 0.6s ease 0.3s both;
+        }
+        @keyframes loader-fade-in {
+            0% { opacity: 0; transform: translateY(6px); }
+            100% { opacity: 1; transform: translateY(0); }
         }
 
         /* Bottom progress bar — gives a sense of "loading" */
         #brand-loader .loader-progress {
-            width: 120px; height: 2px;
-            background: rgba(250, 249, 246, 0.15);
+            width: 140px; height: 3px;
+            background: rgba(250, 249, 246, 0.14);
             border-radius: 999px; overflow: hidden;
-            margin-top: 4px;
+            margin-top: 6px;
+            animation: loader-fade-in 0.6s ease 0.4s both;
         }
         #brand-loader .loader-progress::after {
-            content: ""; display: block; height: 100%; width: 35%;
-            background: #a83a3f;
+            content: ""; display: block; height: 100%; width: 32%;
+            background: linear-gradient(90deg, #a83a3f, #d8666b);
             border-radius: 999px;
-            animation: loader-progress 1.3s ease-in-out infinite;
+            animation: loader-progress 1.1s ease-in-out infinite;
         }
         @keyframes loader-progress {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(380%); }
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(420%); }
         }
 
         @media (prefers-reduced-motion: reduce) {
             #brand-loader .loader-stage,
-            #brand-loader .loader-progress::after { animation: none !important; }
+            #brand-loader .loader-ring,
+            #brand-loader .logo-card img,
+            #brand-loader .logo-title,
+            #brand-loader .logo-subtitle,
+            #brand-loader .loader-progress,
+            #brand-loader .loader-progress::after { animation: none !important; opacity: 1 !important; transform: none !important; }
         }
 
         /* ===== Hero + entrance polish ===== */
@@ -593,6 +628,9 @@
     <!-- Brand logo loader overlay (hidden once content is ready) -->
     <div id="brand-loader" aria-hidden="true">
         <div class="loader-stage">
+            <div class="loader-ring ring-1"></div>
+            <div class="loader-ring ring-2"></div>
+            <div class="loader-ring ring-3"></div>
             <div class="logo-card">
                 <img src="/assets/society-logo.png" alt="SE Society logo">
             </div>
@@ -1037,7 +1075,6 @@
             <div class="flex flex-wrap items-center gap-4">
                 <button onclick="switchTab('about')" class="hover:underline">About</button>
                 <button onclick="switchTab('contact')" class="hover:underline">Contact</button>
-                <a href="/admin.html" class="hover:underline">Manage website</a>
             </div>
         </div>
     </footer>
