@@ -27,9 +27,16 @@ test('members cannot write editorial content or read private inbox',async()=>{
 test('editors cannot change global settings or review private submissions',async()=>{
  const{handle}=setup({role:'editor'});assert.equal((await handle(request('settings-read'))).status,403);assert.equal((await handle(request('inbox'))).status,403);
 });
-test('anonymous and unverified users cannot submit',async()=>{
- assert.equal((await setup().handle(request('submission',{kind:'contact',method:'POST',auth:false,body:{}}))).status,401);
- assert.equal((await setup({verified:false}).handle(request('submission',{kind:'contact',method:'POST',body:{}}))).status,403);
+test('public forms need no account, but empty or bot submissions are not saved',async()=>{
+ const empty=setup();
+ assert.equal((await empty.handle(request('submission',{kind:'contact',method:'POST',auth:false,body:{}}))).status,400);
+ assert.equal(empty.calls.length,0);
+ const bot=setup();
+ const botResponse=await bot.handle(request('submission',{kind:'contact',method:'POST',auth:false,body:{name:'Bot',email:'bot@example.com',message:'Buy my stuff please now',website:'http://spam.example'}}));
+ assert.equal(botResponse.status,200);assert.equal(bot.calls.length,0);
+ const human=setup();
+ const ok=await human.handle(request('submission',{kind:'contact',method:'POST',auth:false,body:{name:'Sara',email:'sara@example.com',message:'Hello, I have a question about events.',website:''}}));
+ assert.equal(ok.status,200);assert.equal(human.calls[0].args[0],'anonymous');
 });
 test('writes reject foreign origins, wrong methods and role injection',async()=>{
  const{handle,calls}=setup({role:'admin'});
@@ -38,9 +45,9 @@ test('writes reject foreign origins, wrong methods and role injection',async()=>
  const body={category:'general',message:'This is useful feedback.',role:'admin'};
  assert.equal((await handle(request('submission',{method:'POST',kind:'suggestion',body}))).status,400);assert.equal(calls.length,0);
 });
-test('valid submission forwards trusted UID and key only after validation',async()=>{
+test('valid submission is saved as anonymous with the key, only after validation',async()=>{
  const{handle,calls}=setup();const response=await handle(request('submission',{method:'POST',kind:'suggestion',body:{category:'general',email:'member@example.com',message:'This is useful feedback.'}}));
- assert.equal(response.status,200);assert.equal(calls[0].args[0],uid);assert.equal(calls[0].args[3],'1234567890abcdef');assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.equal(response.status,200);assert.equal(calls[0].args[0],'anonymous');assert.equal(calls[0].args[3],'1234567890abcdef');assert.match(response.headers.get('cache-control'),/no-store/);
 });
 test('limiter outages fail closed before database or auth work',async()=>{
  let reached=false;const handle=createHandler({getServices:()=>{reached=true;},limit:async()=>{throw new RequestError(503,'limiter_unavailable','Unavailable');}});

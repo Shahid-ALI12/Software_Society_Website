@@ -1,31 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your account | NTU Software Engineering Society</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | NTU Software Engineering Society</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..800&family=Source+Serif+4:opsz,wght@8..60,600..900&display=swap">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-<header class="max-w-6xl mx-auto px-6 py-8 flex justify-between gap-6"><a href="/" class="font-bold">NTU / Software Engineering Society</a><a href="/" class="text-brand-300">Back to society</a></header>
-<main class="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 px-6 py-12">
-<section class="space-y-6 md:pt-12"><p class="text-brand-300 uppercase tracking-widest text-sm">Connect. Learn. Build.</p><h1 class="text-4xl md:text-6xl font-bold leading-tight">Your society.<br>Your community.</h1><p class="text-slate-300 max-w-md text-lg">Join the Software Engineering Society community at National Textile University, Faisalabad.</p><p class="text-slate-400 max-w-md">Create an account to submit alumni applications, suggestions and contact messages. Only verified emails can access the management panel — admins grant roles separately.</p></section>
-<section class="bg-white text-slate-900 rounded-3xl p-6 md:p-9 shadow-xl self-start" aria-label="Account">
+<body class="bg-[#faf9f6] text-slate-900 min-h-screen">
+<main class="max-w-md mx-auto px-6 py-16">
+<p class="mb-8"><a href="/" class="text-brand-800 font-semibold">Back to the society website</a></p>
+<section class="bg-white border border-slate-200 p-6 md:p-8 shadow-sm" aria-label="Admin sign in">
+<h1 id="title" class="text-2xl font-bold mb-1">Admin sign in</h1>
+<p class="text-sm text-slate-600 mb-6">For society administrators only. Visitors do not need an account.</p>
 <p id="status" role="status" aria-live="polite" class="mb-5 text-sm text-brand-800">Loading secure sign-in…</p>
 <div id="guest" hidden>
-<h2 id="title" class="text-2xl font-bold mb-6">Welcome back</h2>
 <form id="form" class="space-y-5">
-<label class="block font-medium" for="email">Email<input id="email" name="email" type="email" autocomplete="email" required maxlength="254" class="block w-full mt-2 border border-slate-300 rounded-xl p-3"></label>
+<label class="block font-medium" for="email">Email<input id="email" name="email" type="email" autocomplete="email" required maxlength="254" class="block w-full mt-2 border border-slate-300 rounded-lg p-3"></label>
 <div id="password-row" class="block font-medium relative">
 <label for="password" class="block">Password</label>
-<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="4096" class="block w-full mt-2 border border-slate-300 rounded-xl p-3 pr-12">
+<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="4096" class="block w-full mt-2 border border-slate-300 rounded-lg p-3 pr-12">
 <button id="toggle-password" type="button" aria-label="Show password" class="absolute right-3 top-9 text-slate-400 hover:text-slate-700 transition" style="background:none;border:none;cursor:pointer;padding:4px;"><i id="eye-icon" class="fas fa-eye"></i></button>
 </div>
-<p id="policy" hidden class="text-sm text-slate-600">Use a passphrase of at least 15 characters.</p>
-<button id="submit" type="submit" class="bg-brand-800 text-white font-semibold w-full rounded-xl p-3">Sign in</button>
+<button id="submit" type="submit" class="bg-brand-800 text-white font-semibold w-full rounded-lg p-3">Sign in</button>
 </form>
-<button id="google" type="button" class="border border-slate-300 font-semibold w-full rounded-xl p-3 mt-4">Continue with Google</button>
-<div class="flex flex-wrap justify-between gap-4 mt-6 text-brand-800 text-sm"><button id="toggle" type="button">Create an account</button><button id="reset" type="button">Forgot password?</button></div>
-<p class="text-xs text-slate-400 mt-4">Don't have an account? Click <strong>Create an account</strong> above. After creating your account, verify your email to submit alumni applications and suggestions.</p>
+<div class="flex justify-between gap-4 mt-6 text-brand-800 text-sm"><button id="reset" type="button">Forgot password?</button><button id="back" type="button" hidden>Back to sign in</button></div>
 </div>
-<div id="member" hidden class="space-y-5"><h2 class="text-2xl font-bold">Your account</h2><p id="identity" class="break-all"></p><p id="verified"></p><button id="verify" type="button" class="bg-brand-800 text-white rounded-xl p-3">Send verification email</button><button id="refresh" type="button" class="border rounded-xl p-3">I have verified my email</button><button id="logout" type="button" class="block text-brand-800">Sign out</button></div>
+<div id="member" hidden class="space-y-5"><p id="identity" class="break-all font-medium"></p><a href="/admin.html" class="block bg-brand-800 text-white font-semibold text-center rounded-lg p-3">Open admin panel</a><button id="logout" type="button" class="block text-brand-800">Sign out</button></div>
 <noscript><p>Enable JavaScript to sign in.</p></noscript>
 </section></main><script type="module" src="/client/account.js"></script></body></html>

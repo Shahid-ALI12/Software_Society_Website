@@ -350,3 +350,14 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 #mobileMenu .mm-close { width: 44px; height: 44px; font-size: 22px; color: #1c1917; border-radius: 3px 10px 3px 3px; background: #f1ede9; }
 #mobileMenu button:not(.mm-close) { display: block; width: 100%; text-align: left; padding: 16px 4px; font-size: 19px; font-weight: 600; color: #1c1917; border-bottom: 1px solid #e7e2dd; border-radius: 0; background: transparent; }
 #mobileMenu button:not(.mm-close):active { background: #f1ede9; color: #8a2a2e; }
+
+/* ===== About: logo rows (logo and text swap sides on wider screens) ===== */
+.about-row { display: grid; gap: 20px; align-items: center; padding: 22px; grid-template-columns: 1fr; }
+.about-row .about-logo { display: flex; justify-content: center; }
+.about-row .about-logo img { height: 120px; width: auto; max-width: 100%; object-fit: contain; }
+@media (min-width: 768px) {
+  .about-row { grid-template-columns: 200px 1fr; gap: 32px; padding: 26px 30px; }
+  .about-row.flip { grid-template-columns: 1fr 200px; }
+  .about-row.flip .about-logo { order: 2; }
+  .about-row .about-logo img { height: 140px; }
+}

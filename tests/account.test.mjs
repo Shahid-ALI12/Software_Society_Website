@@ -37,26 +37,15 @@ test('double submission cannot duplicate an authentication request', async () =>
   const {submit}=setup({login:async()=>{calls++;await pending;}});
   const first=submit(); await submit(); assert.equal(calls,1); resolve(); await first;
 });
-test('partial signup success is explained', async () => {
-  const {doc,submit}=setup({signup:async()=>false});
-  doc.getElementById('toggle').click();
-  doc.getElementById('password').value='another long passphrase';
-  await submit();
-  assert.match(doc.getElementById('status').textContent,/Account created, but/);
-});
-test('verification refresh updates visible account status', async () => {
-  const {doc,emit}=setup({refresh:async()=>({email:'member@example.com',emailVerified:true})});
-  emit({email:'member@example.com',emailVerified:false});
-  await doc.getElementById('refresh').onclick();
-  assert.equal(doc.getElementById('verify').hidden,true);
-  assert.equal(doc.getElementById('verified').textContent,'Email verified.');
+test('account page offers sign-in only: no sign-up, Google or verification controls',() => {
+  const html=readFileSync(new URL('../account.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/Create an account|Continue with Google|id="toggle"|id="google"|id="verify"/);
 });
 test('authentication errors give actionable guidance without raw Firebase codes', () => {
   // Product decision (commits 40f23d1/aee04e9): a missing account steers the
   // visitor to signup instead of silently failing — so these messages are
   // intentionally explicit about what happened.
-  assert.match(errorMessage({code:'auth/user-not-found'}),/Create an account first/);
-  assert.match(errorMessage({code:'auth/email-already-in-use'}),/already exists/);
+  assert.match(errorMessage({code:'auth/user-not-found'}),/Incorrect email or password/);
   assert.match(errorMessage({code:'auth/invalid-credential'}),/Incorrect email or password/);
   assert.match(errorMessage({code:'auth/popup-closed-by-user'}),/cancelled/);
 });
@@ -65,7 +54,7 @@ test('homepage removes demonstration access and fake submissions', () => {
   // \b1234\b so the real contact phone URI (+92419230081234) is not a false positive.
   assert.doesNotMatch(html,/promptAdminPin|localStorage|submitted successfully|Message sent to society/);
   assert.doesNotMatch(html,/\b1234\b/);
-  assert.match(html,/account.html/);
+  assert.doesNotMatch(html,/account\.html|profile-circle/);
   const dom=new JSDOM(html);
   for(const button of dom.window.document.querySelectorAll('button[type="submit"]')) assert.equal(button.disabled,true);
 });

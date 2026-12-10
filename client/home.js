@@ -85,7 +85,7 @@ function renderHome(){
  if($('homeExecutiveGrid'))$('homeExecutiveGrid').innerHTML=core.map(m=>`<article class="profile-card rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 mx-auto mb-5">${avatar(m)}</div><h3 class="font-bold text-lg sm:text-xl text-slate-900 dark:text-white">${esc(m.title)}</h3><div class="role-label mt-2">${esc(m.role)}</div></article>`).join('')||empty;
  if($('blogGrid'))$('blogGrid').innerHTML=blogFill(content('posts').length,content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-brand-700 dark:text-brand-400 font-medium">By ${esc(b.author)}</p></button>`).join(''));
  const t=state.settings?.texts||{};
- for(const [id,key]of [['about-intro','aboutIntro'],['about-vision','aboutVision'],['about-mission','aboutMission']]){if(t[key]&&$(id))$(id).textContent=t[key];}
+ for(const [id,key]of [['about-intro','aboutIntro'],['about-vision','aboutVision'],['about-mission','aboutMission'],['about-ntu','aboutNtu'],['about-dai','aboutDai'],['about-society','aboutSociety']]){if(t[key]&&$(id))$(id).textContent=t[key];}
  if(t.hodName){const el=$('hod-name');if(el)el.textContent=t.hodName;}
  if(t.hodTitle){const el=$('hod-title');if(el)el.textContent=t.hodTitle;}
  if(t.hodMessage){const el=$('hod-message');if(el){el.textContent='\u201C'+t.hodMessage+'\u201D';el.classList.add('italic');}}
@@ -393,63 +393,12 @@ document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAl
 const containers={events:'eventsGrid',posts:'blogGrid',notices:'noticeContainer',cabinet:'generalBodyGrid',gallery:'galleryGrid',alumni:'alumniGrid',featured:'featuredPanel'};
 for(const kind of kinds){const button=document.createElement('button');button.className='secondary-button load-more';button.textContent='Load more '+kind;button.hidden=true;button.id='more-'+kind;const fallback=$(containers[kind])||$('featuredPanel');if(fallback)fallback.after(button);button.onclick=async()=>{button.disabled=true;try{const page=await api('public',{kind,cursor:state.cursors[kind]});const known=new Set(state.content[kind].map(i=>i.id));state.content[kind].push(...page.items.filter(i=>!known.has(i.id)));state.cursors[kind]=page.nextCursor;button.hidden=!page.nextCursor;render();}catch(e){showToast(e.message);}finally{button.disabled=false;}};}
 function wireForm(id,kind,body){const form=$(id);if(!form)return;/* form may be absent on this page — skip wiring instead of crashing */
-let pending=false,key=null;form.addEventListener('input',()=>{if(!pending)key=null;});form.onsubmit=async e=>{e.preventDefault();if(pending||!state.live)return;pending=true;key||=crypto.randomUUID();const button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');if(button)button.disabled=true;if(status)status.textContent='Saving…';try{await api('submission',{kind,method:'POST',authenticated:kind!=='alumni',body:body(form),key});form.reset();key=null;if(status)status.textContent=kind==='alumni'?'Application saved for review. Your profile is not public until approved.':'Saved to the society inbox. Thank you.';}catch(error){if(status)status.textContent=error.message;}finally{pending=false;if(button)button.disabled=false;}};}
-wireForm('suggestionForm','suggestion',()=>{const cat=$('sugCategory');return {category:cat?cat.value:'general',name:$('sugName')?.value||'',email:$('sugEmail')?.value||'',message:$('sugMessage')?.value||''};});
-wireForm('contactForm','contact',form=>({name:form.querySelector('input[type="text"]').value,email:form.querySelector('input[type="email"]').value,message:form.querySelector('textarea').value}));
+let pending=false,key=null;form.addEventListener('input',()=>{if(!pending)key=null;});form.onsubmit=async e=>{e.preventDefault();if(pending||!state.live)return;pending=true;key||=crypto.randomUUID();const button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');if(button)button.disabled=true;if(status)status.textContent='Saving…';try{await api('submission',{kind,method:'POST',authenticated:false,body:body(form),key});form.reset();key=null;if(status)status.textContent=kind==='alumni'?'Application saved for review. Your profile is not public until approved.':'Saved to the society inbox. Thank you.';}catch(error){if(status)status.textContent=error.message;}finally{pending=false;if(button)button.disabled=false;}};}
+wireForm('suggestionForm','suggestion',()=>{const cat=$('sugCategory');return {category:cat?cat.value:'general',name:$('sugName')?.value||'',email:$('sugEmail')?.value||'',message:$('sugMessage')?.value||'',website:$('sugWebsite')?.value||''};});
+wireForm('contactForm','contact',form=>({name:form.querySelector('input[type="text"]').value,email:form.querySelector('input[type="email"]').value,message:form.querySelector('textarea').value,website:$('contactWebsite')?.value||''}));
 wireForm('alumniForm','alumni',()=>({name:$('almName').value,batch:$('almBatch').value,role:$('almRole').value,linkedin:$('almLinkedIn').value,email:$('almEmail').value,website:$('almWebsite').value,consent:$('alumniConsent').checked}));
 render();
-// Check auth state and show profile circle if signed in.
-(async()=>{
- try{
-  const [{auth},{ready}]=await Promise.all([import('./firebase.js'),import('./auth-service.js')]);
-  await ready;await auth.authStateReady();
-  const updateProfileCircle=async()=>{
-   const wrap=document.getElementById('profile-circle-wrap');
-   if(!wrap)return;
-   if(auth.currentUser){
-    const email=auth.currentUser.email||'';
-    const firstLetter=email.charAt(0).toUpperCase()||'?';
-    const circle=document.getElementById('profile-circle');
-    if(circle)circle.textContent=firstLetter;
-    const emailEl=document.getElementById('profile-email');
-    if(emailEl)emailEl.textContent=email;
-    try{
-     const me=await api('me',{authenticated:true});
-     const roleEl=document.getElementById('profile-role');
-     if(roleEl)roleEl.textContent='Role: '+me.role;
-    }catch{/* not signed in or no role */}
-    wrap.style.display='';
-   }else{
-    wrap.style.display='';
-    const circle=document.getElementById('profile-circle');
-    if(circle){
-     circle.innerHTML='<i class="fas fa-user" style="font-size:11px;"></i>';
-     circle.title='Sign in';
-     circle.onclick=()=>{window.location.href='/account.html';};
-    }
-    const dropdown=document.getElementById('profile-dropdown');
-    if(dropdown)dropdown.classList.add('hidden');
-    const emailEl=document.getElementById('profile-email');
-    if(emailEl)emailEl.innerHTML='<a href="/account.html" class="text-brand-700 hover:underline">Sign in / Create account</a>';
-    const roleEl=document.getElementById('profile-role');
-    if(roleEl)roleEl.textContent='';
-    const so=document.getElementById('profile-signout');
-    if(so)so.style.display='none';
-   }
-  };
-  await updateProfileCircle();
-  const circleBtn=document.getElementById('profile-circle');
-  const dropdown=document.getElementById('profile-dropdown');
-  if(circleBtn&&dropdown){
-   circleBtn.addEventListener('click',(e)=>{e.stopPropagation();dropdown.classList.toggle('hidden');});
-   document.addEventListener('click',(e)=>{if(!dropdown.contains(e.target)&&!circleBtn.contains(e.target))dropdown.classList.add('hidden');});
-  }
-  const signoutBtn=document.getElementById('profile-signout');
-  if(signoutBtn){
-   signoutBtn.addEventListener('click',async()=>{try{await import('./auth-service.js').then(s=>s.service.logout());}catch{}window.location.href='/';});
-  }
- }catch{/* auth not available */}
-})();
+
 // so a single failing endpoint doesn't block the others. IMPORTANT: if a
 // request fails we keep the existing sample content for that kind instead of
 // wiping it to an empty array — otherwise visitors see "Nothing published

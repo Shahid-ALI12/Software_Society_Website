@@ -20,12 +20,12 @@ export const fields = {
  // `group` controls which tab the person appears under; `displayOrder` sorts within a tab.
  featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' }
 };
-export const settingFields = {hero:'Homepage banner',hod:'HOD portrait',convenier:'Convenier portrait',campus:'Campus photo',lab:'Lab photo',society:'Society photo',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
+export const settingFields = {hero:'Homepage banner',hod:'HOD portrait',convenier:'Convenier portrait',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
 // Editable text fields stored alongside the photo settings so the HOD and
 // Convenier blocks on the homepage are data-driven instead of being hardcoded
 // into index.html. Each person gets a name, title, message AND a longer
 // biography shown in a modal when their photo is clicked.
-export const settingTextFields = {hodName:'HOD name',hodTitle:'HOD title',hodMessage:'HOD welcome message',hodBio:'HOD biography (shown when photo is clicked)',hodLink:'HOD faculty page URL (shown as "For More Details" link)',convenierName:'Convenier name',convenierTitle:'Convenier title',convenierMessage:'Convenier message',convenierBio:'Convenier biography (shown when photo is clicked)',convenierLink:'Convenier faculty page URL (shown as "For More Details" link)',aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission'};
+export const settingTextFields = {hodName:'HOD name',hodTitle:'HOD title',hodMessage:'HOD welcome message',hodBio:'HOD biography (shown when photo is clicked)',hodLink:'HOD faculty page URL (shown as "For More Details" link)',convenierName:'Convenier name',convenierTitle:'Convenier title',convenierMessage:'Convenier message',convenierBio:'Convenier biography (shown when photo is clicked)',convenierLink:'Convenier faculty page URL (shown as "For More Details" link)',aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
 export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office'};

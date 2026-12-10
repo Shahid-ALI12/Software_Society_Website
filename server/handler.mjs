@@ -70,10 +70,10 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
    // Alumni applications are open to everyone (no account needed). They are
    // protected by a per-IP limit and a honeypot instead, and still wait in the
    // admin approval queue.
-   const anonymousAlumni=action==='submission'&&kind==='alumni';
+   const anonymousAlumni=action==='submission'&&['alumni','contact','suggestion'].includes(kind);
    let user;
    if(anonymousAlumni){
-    await limit('alumni-ip:'+ip,3,3600);
+    await limit('submit-ip:'+kind+':'+ip,kind==='alumni'?3:5,3600);
     user=Object.freeze({uid:'anonymous',role:'anonymous'});
    }else{
     const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit'}[kind]:actions[action];
@@ -104,9 +104,9 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
      exact(body,['version','data']);result=await repo.saveSettings(user.uid,{version:version(body.version),data:validateSettings(body.data)});
     }else if(action==='submission'){
      const key=request.headers.get('idempotency-key');if(!key||!/^[a-zA-Z0-9_-]{16,80}$/.test(key))throw invalid();
-     if(kind==='alumni'&&typeof body.website==='string'&&body.website.trim()!==''){result={id:'ok'};}
+     if(typeof body.website==='string'&&body.website.trim()!==''){result={id:'ok'};}
      else{
-      if(kind==='alumni')delete body.website;
+      delete body.website;
       const data=kind==='contact'?validateContact(body):kind==='suggestion'?validateSuggestion(body):validateAlumni(body);
       result=await repo.submit(user.uid,kind,data,key);
      }
