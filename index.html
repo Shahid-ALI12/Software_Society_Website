@@ -87,19 +87,18 @@
         /* ===== Mobile floating buttons (Back + Menu + Top) =====
            Shown only on phone-width screens. Lets users navigate without
            scrolling back to the top header. */
-        #mobile-fab { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: none; flex-direction: column; gap: 10px; }
+        #mobile-fab { position: fixed; right: 14px; bottom: 14px; z-index: 50; display: none; flex-direction: column; gap: 10px; }
         @media (max-width: 1279px) { #mobile-fab { display: flex; } }
         #mobile-fab button {
-            width: 52px; height: 52px; border-radius: 50%;
+            width: 40px; height: 40px; border-radius: 3px 14px 3px 3px;
             display: flex; align-items: center; justify-content: center;
-            border: 1px solid rgba(255,255,255,0.18); cursor: pointer;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
-            color: #fff; font-size: 18px; transition: transform 0.15s ease, background 0.15s ease;
+            border: 1px solid #e7e2dd; cursor: pointer;
+            background: rgba(255,255,255,0.94); color: #8a2a2e;
+            box-shadow: 0 2px 8px rgba(28,25,23,0.14);
+            font-size: 14px; transition: transform 0.15s ease, opacity 0.25s ease;
         }
         #mobile-fab button:active { transform: scale(0.92); }
-        #mobile-fab .fab-menu { background: #8a2a2e; }
-        #mobile-fab .fab-back { background: #44403c; }
-        #mobile-fab .fab-top { background: #1c1917; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+        #mobile-fab .fab-top { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
         #mobile-fab .fab-top.is-visible { opacity: 1; pointer-events: auto; }
         @media (min-width: 1280px) { #mobile-fab { display: none !important; } }
         @media (prefers-reduced-motion: reduce) { #mobile-fab button:active { transform: none; } }
@@ -563,15 +562,15 @@
     <!-- TOP NAVIGATION BAR -->
     <header class="premium-nav sticky top-0 z-40 transition-colors">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-12 sm:h-14">
+            <div class="flex items-center justify-between h-14 sm:h-16">
                 
                 <!-- Logo & Branding -->
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
-                    <img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-contain p-0.5">
+                    <img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" class="w-11 h-11 sm:w-12 sm:h-12 object-contain">
                     <div>
                         <div class="flex items-center space-x-2">
                             <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">SE SOCIETY</span>
-                            <span class="nav-ntu-badge text-xs px-2 py-0.5 rounded-full font-semibold">NTU</span>
+                            
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:block">National Textile University, Faisalabad</p>
                     </div>
@@ -1034,9 +1033,6 @@
     <div id="mobile-fab" aria-hidden="false">
         <button class="fab-top" type="button" aria-label="Scroll to top" title="Scroll to top" onclick="scrollToTop()">
             <i class="fas fa-arrow-up"></i>
-        </button>
-        <button class="fab-back" type="button" aria-label="Go back" title="Go back" onclick="goBack()">
-            <i class="fas fa-arrow-left"></i>
         </button>
     </div>
 
