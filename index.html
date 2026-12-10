@@ -53,17 +53,18 @@
             position: fixed; inset: 0; z-index: 9999;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 22px;
+            color-scheme: light;
             background:
-                radial-gradient(circle at 50% 42%, rgba(168,58,63,0.22), transparent 60%),
-                linear-gradient(160deg, #241f1d 0%, #1c1917 55%, #171412 100%);
-            color: #faf9f6;
+                radial-gradient(circle at 50% 42%, rgba(138,42,46,0.10), transparent 60%),
+                #faf9f6;
+            color: #1c1917;
             transition: opacity 0.5s ease, visibility 0.5s ease;
         }
         #brand-loader.hidden-loader { opacity: 0; visibility: hidden; pointer-events: none; }
 
         #brand-loader .loader-stage {
             position: relative;
-            width: 128px; height: 128px;
+            width: 112px; height: 112px;
             display: flex; align-items: center; justify-content: center;
             animation: loader-pop 0.6s cubic-bezier(.2,.9,.3,1.2) both;
         }
@@ -74,28 +75,27 @@
 
         /* Pulsing rings behind the logo so the screen feels alive rather than a static frame */
         #brand-loader .loader-ring {
-            position: absolute; inset: 0; border-radius: 9999px;
-            border: 1.5px solid rgba(168,58,63,0.55);
+            position: absolute; inset: 0; border-radius: 3px 28px 3px 3px;
+            border: 1.5px solid #8a2a2e;
             animation: loader-ring-pulse 2.2s ease-out infinite;
         }
         #brand-loader .loader-ring.ring-2 { animation-delay: 0.7s; }
         #brand-loader .loader-ring.ring-3 { animation-delay: 1.4s; }
         @keyframes loader-ring-pulse {
-            0% { transform: scale(0.72); opacity: 0.7; }
-            100% { transform: scale(1.35); opacity: 0; }
+            0% { transform: scale(1); opacity: 0.55; }
+            100% { transform: scale(1.5); opacity: 0; }
         }
 
         #brand-loader .logo-card {
             position: relative;
-            width: 104px; height: 104px;
+            width: 112px; height: 112px;
             display: flex; align-items: center; justify-content: center;
-            overflow: hidden;
-            border-radius: 9999px;
-            background: rgba(250,249,246,0.04);
-            box-shadow: 0 0 0 1px rgba(250,249,246,0.08), 0 18px 40px -12px rgba(0,0,0,0.6);
+            border-radius: 3px 28px 3px 3px;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px #e7e2dd, 0 14px 30px -14px rgba(28,25,23,0.35);
         }
         #brand-loader .logo-card img {
-            width: 82%; height: 82%;
+            width: 88%; height: 88%;
             object-fit: contain;
             position: relative; z-index: 2;
             animation: loader-breathe 2.4s ease-in-out infinite;
@@ -107,13 +107,13 @@
 
         #brand-loader .logo-title {
             font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase;
-            color: #f5f4f2; font-weight: 800;
+            color: #1c1917; font-weight: 800;
             text-align: center;
             animation: loader-fade-in 0.6s ease 0.15s both;
         }
         #brand-loader .logo-subtitle {
             font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
-            color: #b9b2ab; font-weight: 500;
+            color: #78716c; font-weight: 600;
             animation: loader-fade-in 0.6s ease 0.3s both;
         }
         @keyframes loader-fade-in {
@@ -124,7 +124,7 @@
         /* Bottom progress bar — gives a sense of "loading" */
         #brand-loader .loader-progress {
             width: 140px; height: 3px;
-            background: rgba(250, 249, 246, 0.14);
+            background: rgba(28, 25, 23, 0.10);
             border-radius: 999px; overflow: hidden;
             margin-top: 6px;
             animation: loader-fade-in 0.6s ease 0.4s both;
@@ -649,7 +649,7 @@
                 
                 <!-- Logo & Branding -->
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
-                    <img data-site-photo="ntuLogo" hidden alt="National Textile University logo" class="w-9 h-9 sm:w-10 sm:h-10 object-contain">
+                    <img data-site-photo="ntuLogo" src="/assets/ntu-logo.png" alt="National Textile University logo" class="w-8 h-9 sm:w-9 sm:h-10 object-contain">
                     <img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-contain p-0.5">
                     <div>
                         <div class="flex items-center space-x-2">
@@ -693,8 +693,11 @@
             </div>
         </div>
 
-        <!-- Mobile Drawer Menu -->
-        <div id="mobileMenu" class="hidden xl:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+    </header>
+
+    <!-- Full-page navigation (phones and tablets) -->
+        <div id="mobileMenu" class="hidden" role="dialog" aria-modal="true" aria-label="Site navigation">
+            <div class="mm-head"><span>Menu</span><button type="button" class="mm-close" aria-label="Close menu" onclick="toggleMobileMenu()"><i class="fas fa-xmark"></i></button></div>
             <button onclick="switchTab('home')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Home</button>
             <button onclick="switchTab('events')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Events & Gallery</button>
             <button onclick="switchTab('notices')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Notices</button>
@@ -704,7 +707,6 @@
             <button onclick="switchTab('suggestion')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Suggestion Box</button>
             <button onclick="switchTab('contact')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Contact Us</button>
         </div>
-    </header>
 
     <!-- MAIN CONTENT CONTAINER -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full relative" style="z-index:1;">
@@ -901,11 +903,12 @@
                 <p id="about-intro" class="text-slate-600 dark:text-slate-300 text-base leading-relaxed">The Software Engineering Society is the premier technical student body at National Textile University, Faisalabad. We prepare students for industry standards, open-source contributions, and research excellence.</p>
             </div>
 
-            <!-- Logos: the NTU and department logos appear once the admin uploads them -->
+            <!-- Logos: defaults ship in /assets; the admin can replace them -->
             <div id="aboutLogos" class="about-logos">
-                <figure hidden><img data-site-photo="ntuLogo" hidden alt="National Textile University logo" loading="lazy"><figcaption>National Textile University</figcaption></figure>
+                <figure><img data-site-photo="ntuLogo" src="/assets/ntu-logo.png" alt="National Textile University logo" loading="lazy"><figcaption>National Textile University</figcaption></figure>
+                <figure><img data-site-photo="daiLogo" src="/assets/dai-logo.png" alt="Department of AI logo" loading="lazy"><figcaption>Department of AI</figcaption></figure>
                 <figure><img data-site-photo="societyLogo" src="/assets/society-logo.png" alt="SE Society logo" loading="lazy"><figcaption>SE Society</figcaption></figure>
-                <figure hidden><img data-site-photo="daiLogo" hidden alt="Department logo" loading="lazy"><figcaption>Our department</figcaption></figure>
+                
             </div>
 
             <!-- Vision & Mission Grid -->
@@ -1088,7 +1091,7 @@
         </div>
     </footer>
 
-    <!-- ===== Mobile floating action buttons (Back / Menu / Top) =====
+    <!-- ===== Mobile floating action buttons (Back / Top) =====
          Only visible on phone-width screens (<=1279px). Back uses the
          browser's history API so the phone's native back button also works.
          Top appears after scrolling down 400px and scrolls back to header. -->
@@ -1098,9 +1101,6 @@
         </button>
         <button class="fab-back" type="button" aria-label="Go back" title="Go back" onclick="goBack()">
             <i class="fas fa-arrow-left"></i>
-        </button>
-        <button class="fab-menu" type="button" aria-label="Open menu" title="Open menu" onclick="toggleMobileMenu()">
-            <i class="fas fa-bars"></i>
         </button>
     </div>
 

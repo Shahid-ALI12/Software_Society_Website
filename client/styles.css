@@ -341,3 +341,12 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 .about-logos img { height: 72px; width: auto; max-width: 150px; object-fit: contain; margin: 0 auto 8px; }
 .about-logos figcaption { font-size: 13px; font-weight: 600; color: #57534e; }
 .dark .about-logos figcaption { color: #d6d3d1; }
+
+/* ===== Full-page mobile navigation ===== */
+#mobileMenu { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #faf9f6; overflow-y: auto; padding: 0 20px 32px; }
+#mobileMenu.hidden { display: none; }
+@media (min-width: 1280px) { #mobileMenu { display: none !important; } }
+#mobileMenu .mm-head { display: flex; align-items: center; justify-content: space-between; height: 56px; border-bottom: 2px solid #8a2a2e; margin-bottom: 8px; font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 700; color: #1c1917; }
+#mobileMenu .mm-close { width: 44px; height: 44px; font-size: 22px; color: #1c1917; border-radius: 3px 10px 3px 3px; background: #f1ede9; }
+#mobileMenu button:not(.mm-close) { display: block; width: 100%; text-align: left; padding: 16px 4px; font-size: 19px; font-weight: 600; color: #1c1917; border-bottom: 1px solid #e7e2dd; border-radius: 0; background: transparent; }
+#mobileMenu button:not(.mm-close):active { background: #f1ede9; color: #8a2a2e; }

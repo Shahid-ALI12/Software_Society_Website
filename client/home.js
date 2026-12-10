@@ -362,12 +362,12 @@ function openSettingsBioModal(who){
  `;
  openModal('bioModal');
 }
-function switchTab(tab){document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});$('mobileMenu').classList.add('hidden');$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
+function switchTab(tab){document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});$('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
  // Push tab changes to history so the phone's native back button (and our
  // floating Back FAB) can navigate between tabs the way users expect.
  if(history.state?.tab!==tab){history.pushState({tab},'','/#'+tab);}
 }
-function toggleMobileMenu(){const menu=$('mobileMenu');menu.classList.toggle('hidden');$('menuToggle').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')));}
+function toggleMobileMenu(){const menu=$('mobileMenu');menu.classList.toggle('hidden');const open=!menu.classList.contains('hidden');$('menuToggle').setAttribute('aria-expanded',String(open));document.body.style.overflow=open?'hidden':'';}
 // Dark mode toggle removed per owner request — site always stays in light mode.
 // Mobile floating-action buttons: Back (uses history), Top (scrolls up).
 // Back falls back to Home tab if there's no tab history (e.g. deep-linked).
