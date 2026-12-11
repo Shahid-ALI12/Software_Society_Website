@@ -29,7 +29,7 @@ async function assignRole(auth,uid,role,actorUid){
  try{await auth.revokeRefreshTokens(uid);}catch(e){/* best-effort — role was set */}
  return {uid,role,actor:actorUid};
 }
-export function createHandler({getServices,limit,siteOrigin,production=false,uploadsEnabled=false}){
+export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],production=false,uploadsEnabled=false}){
  return async request=>{
   try{
    const url=new URL(request.url),action=url.searchParams.get('action');
@@ -44,15 +44,11 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
    if(request.method==='POST'){
     const origin=request.headers.get('origin');
     if(origin){
-     let allowed=false;
-     // Exact match
-     if(origin===siteOrigin)allowed=true;
-     // Match without trailing slash
-     if(origin.replace(/\/$/,'')===siteOrigin.replace(/\/$/,''))allowed=true;
-     // Allow any Vercel deployment for this project (softwarewebsite-*.vercel.app)
-     try{const o=new URL(origin);if(o.hostname.endsWith('.vercel.app')&&o.hostname.startsWith('softwarewebsite'))allowed=true;}catch{}
-     // Allow localhost for development
-     try{const o=new URL(origin);if(o.hostname==='localhost'||o.hostname==='127.0.0.1')allowed=true;}catch{}
+     // Exact match only: the configured site, this deployment's own address (Vercel previews), and
+     // localhost outside production. A look-alike *.vercel.app project can no longer pass.
+     const trimmed=origin.replace(/\/$/,'');
+     let allowed=[siteOrigin,...extraOrigins].some(o=>o&&trimmed===String(o).replace(/\/$/,''));
+     if(!allowed&&!production){try{const o=new URL(origin);allowed=o.hostname==='localhost'||o.hostname==='127.0.0.1';}catch{}}
      if(!allowed)throw new RequestError(403,'origin_not_allowed','This origin cannot submit requests. Origin: '+origin);
     }
    }
@@ -78,7 +74,7 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
    }else{
     const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit'}[kind]:actions[action];
     user=await createAuthorizer({auth,projectId:'softwarewebsite-861b4'})(request,permission);
-    await limit('user:'+user.uid+':'+action,action==='submission'?5:action==='upload'?10:60,action==='submission'?600:60);
+    await limit('user:'+user.uid+':'+action,action==='submission'?5:action==='upload'?10:['assign-role','delete','submission-delete','moderate','settings'].includes(action)?20:60,action==='submission'?600:60);
    }
    let result;
    if(action==='settings-read')result=await repo.settings();

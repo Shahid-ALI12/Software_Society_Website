@@ -479,11 +479,13 @@ function openSettingsBioModal(who){
 const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','feedback','contact','others'];
 // Others has two sub-pages: /others (Projects, the default) and /others/credits.
 const othersSubs=['projects','credits'];
-function pathForTab(tab,sub){return tab==='home'?'/':tab==='others'&&sub==='credits'?'/others/credits':'/'+tab;}
+function pathForTab(tab,sub){return tab==='home'?'/':tab==='others'?'/others/'+(sub==='credits'?'credits':'projects'):'/'+tab;}
 function applyOthers(sub){
  if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
  if($('othersProjects'))$('othersProjects').hidden=sub!=='projects';if($('othersCredits'))$('othersCredits').hidden=sub!=='credits';
- document.querySelectorAll('#othersTabs [data-others]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.others===sub)));
+ document.querySelectorAll('[data-others-item]').forEach(b=>{if(b.dataset.othersItem===sub)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+ if($('othersTitle'))$('othersTitle').textContent=sub==='credits'?'Credits':'Projects';
+ if($('othersSubtitle'))$('othersSubtitle').textContent=sub==='credits'?'The people who designed, built and maintain this website.':'What our members have built.';
 }
 function applyTab(tab,sub){
  if(tab==='others')applyOthers(sub);
@@ -523,7 +525,11 @@ window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pa
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
 function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}
-Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
+// Others dropdown: click toggles it (hover and keyboard focus also open it through CSS); clicking elsewhere or Escape closes it.
+function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
+function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
+document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
+Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));
@@ -532,7 +538,7 @@ document.addEventListener('click',e=>{
  if(blog){const b=content('posts').find(b=>b.id===blog.dataset.blog);$('blogModalContent').innerHTML=`<h2 class="text-2xl font-bold pr-8">${esc(b.title)}</h2><p class="text-sm my-4">By ${esc(b.author)}</p><p class="whitespace-pre-wrap">${esc(b.body)}</p>`;openModal('blogModal');}
  if(photo&&photo.dataset.photo){$('lightboxImg').src=photo.dataset.photo;openModal('lightboxModal');}
 });
-document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));if(e.key==='Escape'){if(modal)closeModal(modal.id);$('mobileMenu').classList.add('hidden');$('menuToggle').setAttribute('aria-expanded','false');}if(e.key==='Tab'&&modal){const elements=[...modal.querySelectorAll('button,a,input,select,textarea')].filter(n=>!n.disabled),first=elements[0],last=elements.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));if(e.key==='Escape'){closeOthersMenu();if(modal)closeModal(modal.id);$('mobileMenu').classList.add('hidden');$('menuToggle').setAttribute('aria-expanded','false');}if(e.key==='Tab'&&modal){const elements=[...modal.querySelectorAll('button,a,input,select,textarea')].filter(n=>!n.disabled),first=elements[0],last=elements.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 const containers={events:'eventsGrid',posts:'blogGrid',notices:'noticeContainer',cabinet:'generalBodyGrid',gallery:'galleryGrid',alumni:'alumniGrid',featured:'featuredPanel',projects:'projectsGrid',credits:'creditsList',feedback:'feedbackGrid'};
 for(const kind of kinds){const button=document.createElement('button');button.className='secondary-button load-more';button.textContent='Load more '+kind;button.hidden=true;button.id='more-'+kind;const fallback=$(containers[kind])||$('featuredPanel');if(fallback)fallback.after(button);button.onclick=async()=>{button.disabled=true;try{const page=await api('public',{kind,cursor:state.cursors[kind]});const known=new Set(state.content[kind].map(i=>i.id));state.content[kind].push(...page.items.filter(i=>!known.has(i.id)));state.cursors[kind]=page.nextCursor;button.hidden=!page.nextCursor;render();}catch(e){showToast(e.message);}finally{button.disabled=false;}};}
 function wireForm(id,kind,body){const form=$(id);if(!form)return;/* form may be absent on this page — skip wiring instead of crashing */

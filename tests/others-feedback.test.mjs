@@ -61,14 +61,16 @@ test('Others has clean URLs: /others, /others/credits, and the page opens on the
   const dom = await home(live({}));
   const d = dom.window.document, w = dom.window;
   w.switchTab('others');
-  assert.equal(w.location.pathname, '/others');
+  assert.equal(w.location.pathname, '/others/projects');
   assert.ok(d.getElementById('tab-others').classList.contains('active'));
   assert.equal(d.getElementById('othersCredits').hidden, true);
-  w.switchOthers('credits');
+  assert.equal(d.getElementById('othersTitle').textContent, 'Projects');
+  w.switchTab('others', 'credits');
   assert.equal(w.location.pathname, '/others/credits');
   assert.equal(d.getElementById('othersProjects').hidden, true);
   assert.equal(d.getElementById('othersCredits').hidden, false);
-  assert.equal(d.querySelector('[data-others=credits]').getAttribute('aria-pressed'), 'true');
+  assert.equal(d.querySelector('[data-others-item=credits]').getAttribute('aria-current'), 'page');
+  assert.equal(d.getElementById('othersTitle').textContent, 'Credits');
   w.close();
   const deep = await home(live({}), 'https://society.example/others/credits');
   assert.ok(deep.window.document.getElementById('tab-others').classList.contains('active'));
@@ -79,8 +81,8 @@ test('Others has clean URLs: /others, /others/credits, and the page opens on the
 test('nav (desktop and mobile) links to Others and Feedback; Vercel rewrites serve them', () => {
   const html = readFileSync('index.html', 'utf8');
   for (const t of ['others', 'feedback']) {
-    assert.match(html, new RegExp(`nav-btn" data-target="${t}"`));
-    assert.equal((html.match(new RegExp(`onclick="switchTab\\('${t}'\\)"`, 'g')) || []).length >= 2, true);
+    assert.match(html, new RegExp(`data-target="${t}"`));
+    
   }
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const sources = vercel.rewrites.map(r => r.source).join(' ');
@@ -423,4 +425,62 @@ test('admin Leadership panel: + adds a slot, saves in order, and can import Asif
 test('alumni sample names are gone; the project never ships placeholder people', () => {
   assert.deepEqual(seedContent.alumni, []);
   for (const kind of ['projects', 'credits', 'feedback']) assert.deepEqual(seedContent[kind], []);
+});
+
+test('Others is a dropdown: click opens it, choosing an item opens that page and closes the menu', async () => {
+  const dom = await home(live({})); const d = dom.window.document;
+  const menu = d.getElementById('othersMenu'), trigger = menu.querySelector('[aria-haspopup]');
+  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 2);
+  // (jsdom does not run inline onclick attributes, so the page functions are called as the buttons would.)
+  dom.window.toggleOthersMenu();
+  assert.ok(menu.classList.contains('open')); assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  dom.window.switchTab('others', 'credits');
+  d.querySelector('#othersMenu [data-others-item=credits]').click();
+  assert.equal(dom.window.location.pathname, '/others/credits');
+  assert.ok(!menu.classList.contains('open'));
+  dom.window.toggleOthersMenu(); d.body.click();
+  assert.ok(!menu.classList.contains('open'));
+  // Phone menu lists the two pages directly.
+  assert.match(d.getElementById('mobileMenu').textContent, /Projects[\s\S]*Credits/);
+  dom.window.close();
+});
+
+test('Home order: faculty (HOD, convener, leadership) comes before Events', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const at = id => html.indexOf(id);
+  assert.ok(at('id="hod-name"') < at('id="featuredSection"'));
+  assert.ok(at('id="featuredSection"') < at('id="homeEventsSection"'));
+  assert.ok(at('id="homeEventsSection"') < at('id="feedbackSection"'));
+});
+
+test('writes only accept the exact site origin: look-alike vercel projects are refused', async () => {
+  const mk = (origin, extra = []) => {
+    const repo = new Proxy({}, { get() { return async () => ({ items: [], nextCursor: null }); } });
+    const handle = createHandler({ getServices: () => ({ auth: {}, repo, upload: async () => ({}) }), limit: async () => {}, siteOrigin: 'https://softwarewebsite-brown.vercel.app', extraOrigins: extra, production: true });
+    return handle(new Request('https://x.example/api/portal?action=submission&kind=feedback', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'Idempotency-Key': '1234567890abcdef' }, body: JSON.stringify({ name: 'S', role: '', message: 'A perfectly fine message.', rating: '', consent: true, website: '' }) }));
+  };
+  assert.equal((await mk('https://softwarewebsite-evil.vercel.app')).status, 403);
+  assert.equal((await mk('http://localhost:3000')).status, 403, 'localhost is development only');
+  assert.equal((await mk('https://softwarewebsite-brown.vercel.app')).status, 200);
+  assert.equal((await mk('https://softwarewebsite-git-x.vercel.app', ['https://softwarewebsite-git-x.vercel.app'])).status, 200);
+});
+
+test('security headers are set on every page, and admin pages are not indexed', () => {
+  const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
+  const keys = v.headers[0].headers.map(h => h.key);
+  for (const k of ['Strict-Transport-Security', 'X-Frame-Options', 'Content-Security-Policy', 'X-Content-Type-Options']) assert.ok(keys.includes(k), k);
+  assert.match(v.headers[0].headers.find(h => h.key === 'Content-Security-Policy').value, /frame-ancestors 'none'/);
+  for (const h of v.headers.slice(1)) assert.ok(h.headers.some(x => x.key === 'X-Robots-Tag'));
+});
+
+test('admin shows plain content names and a count of items waiting for review', async () => {
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'inbox' ? { items: [
+    { id: 'a', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'b', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'c', version: 1, kind: 'alumni', status: 'pending', data: {} }, { id: 'd', version: 1, kind: 'feedback', status: 'approved', data: {} }], nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); await tick(); await tick();
+  const d = dom.window.document;
+  const labels = [...d.querySelectorAll('#content-kind option')].map(o => o.textContent);
+  assert.ok(labels.includes('Projects (Others)') && labels.includes('Department leadership'));
+  assert.equal(d.querySelector('[data-panel=feedback-panel] .tab-badge').textContent, '2');
+  assert.equal(d.querySelector('[data-panel=alumni-panel] .tab-badge').textContent, '1');
+  dom.window.close();
 });

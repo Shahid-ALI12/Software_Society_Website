@@ -175,7 +175,9 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
   $('inbox-list').append(card);}
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No submissions yet. New contact messages, suggestions and alumni applications will appear here.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
-for(const kind of kinds){const o=node('option',kind);o.value=kind;$('content-kind').append(o);}
+// Plain names in the picker; the stored kind names stay the same.
+const kindLabels={events:'Events',notices:'Notices',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
+for(const kind of kinds){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
  // Show cabinet filter + search only when cabinet is selected
  const isCabinet=$('content-kind').value==='cabinet';
@@ -264,10 +266,22 @@ $('alumni-review-more')?.addEventListener('click',()=>task(()=>loadAlumniReview(
 // content rows of kind "feedback", which is where Home visibility and order live.
 let fbStatus='pending',fbSubs=[],fbLive=[];
 async function pageAll(fetchPage){const out=[];let cursor=null,pages=0;do{const r=await fetchPage(cursor);out.push(...r.items);cursor=r.nextCursor;pages++;}while(cursor&&pages<10);return out;}
+// Red counters on the Feedback and Alumni tabs show how many items are waiting for a decision.
+async function refreshBadges(){
+ if(state.role!=='admin')return;
+ try{
+  const r=await api('inbox',{authenticated:true}),count=k=>r.items.filter(i=>i.kind===k&&i.status==='pending').length;
+  for(const [panel,n]of [['feedback-panel',count('feedback')],['alumni-panel',count('alumni')],['inbox-panel',r.items.filter(i=>['contact','suggestion'].includes(i.kind)&&i.status==='pending').length]]){
+   const btn=document.querySelector('.admin-tabs button[data-panel="'+panel+'"]');if(!btn)continue;
+   let b=btn.querySelector('.tab-badge');if(!n){b?.remove();continue;}
+   if(!b){b=node('span',null,'tab-badge');btn.append(b);}b.textContent=String(n);b.setAttribute('aria-label',n+' waiting');
+  }
+ }catch{/* badges are a convenience; never block the panel */}
+}
 async function loadFeedbackPanel(){
  fbSubs=(await pageAll(cursor=>api('inbox',{cursor,authenticated:true}))).filter(i=>i.kind==='feedback');
  fbLive=(await pageAll(cursor=>api('list',{kind:'feedback',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
- renderFeedbackPanel();
+ renderFeedbackPanel();refreshBadges();
 }
 function fbButton(label,icon,onClick,{danger=false,disabled=false,adminOnly=false}={}){
  const b=node('button',null,danger?'danger-button':'role-btn');b.type='button';b.innerHTML='<i class="fas '+icon+'"></i> ';b.append(label);
@@ -361,4 +375,4 @@ $('users-refresh').onclick=()=>task(()=>loadUsers());$('users-more').onclick=()=
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>task(async()=>{document.querySelectorAll('.manage-panel').forEach(p=>p.hidden=p.id!==b.dataset.panel);document.querySelectorAll('.admin-tabs button').forEach(btn=>btn.classList.toggle('active',btn===b));if(b.dataset.panel==='photos-panel')await loadPhotos();if(b.dataset.panel==='inbox-panel')await inbox();if(b.dataset.panel==='users-panel')await loadUsers();if(b.dataset.panel==='alumni-panel')await loadAlumniReview();if(b.dataset.panel==='feedback-panel')await loadFeedbackPanel();if(b.dataset.panel==='leadership-panel')await loadLeadership();$('admin-status').textContent='Ready.';}));
 // Mark the Content tab as active on initial load.
 document.querySelector('.admin-tabs button[data-panel="content-panel"]')?.classList.add('active');
-await task(async()=>{const user=await api('me',{authenticated:true});if(!['admin','editor'].includes(user.role))throw new Error('Your account has no management role. Ask the society owner to grant access.');state.role=user.role;state.uploadsEnabled=user.uploadsEnabled===true;$('admin-panel').hidden=false;document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=user.role!=='admin');editor();await loadContent();$('admin-status').textContent='Signed in as '+user.role+'.';});
+await task(async()=>{const user=await api('me',{authenticated:true});if(!['admin','editor'].includes(user.role))throw new Error('Your account has no management role. Ask the society owner to grant access.');state.role=user.role;state.uploadsEnabled=user.uploadsEnabled===true;$('admin-panel').hidden=false;document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=user.role!=='admin');editor();await loadContent();refreshBadges();$('admin-status').textContent='Signed in as '+user.role+'.';});
