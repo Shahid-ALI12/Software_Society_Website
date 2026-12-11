@@ -630,26 +630,19 @@
                 </div>
             </section>
 
-            <!-- Explore Events Section (home preview — mirrors the Events & Gallery tab) -->
-            <section class="reveal-up space-y-6" id="homeEventsSection">
-                <div class="section-head flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                    <div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Explore Events</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Upcoming workshops, hackathons and recent highlights.</p>
-                    </div>
-                    <button onclick="switchTab('events')" class="btn-glass px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 self-start sm:self-auto shrink-0"><i class="fas fa-calendar-alt text-xs"></i> View All Events</button>
+            <!-- Explore Events Section (home preview — compact, just the slideshow) -->
+            <section class="reveal-up space-y-4" id="homeEventsSection">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Explore Events</h2>
+                    <button onclick="switchTab('events')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 shrink-0"><i class="fas fa-calendar-alt text-xs"></i> View All</button>
                 </div>
 
-                <!-- Event Slideshow (auto-rotating) -->
-                <div id="homeEventSlideshow" class="relative rounded-2xl overflow-hidden shadow-xl" style="min-height:280px;max-height:400px;">
+                <!-- Event Slideshow (auto-rotating) — compact preview, same slideshow as the Events tab -->
+                <div id="homeEventSlideshow" class="relative rounded-2xl overflow-hidden shadow-lg" style="min-height:180px;max-height:240px;">
                     <div id="homeSlideshowTrack" class="flex transition-transform duration-700 ease-in-out" style="height:100%;"></div>
-                    <button id="homeSlidePrev" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
-                    <button id="homeSlideNext" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
-                    <div id="homeSlideDots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10"></div>
-                </div>
-
-                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="homeEventsGrid">
-                    <!-- Upcoming events preview populated dynamically -->
+                    <button id="homeSlidePrev" type="button" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button id="homeSlideNext" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                    <div id="homeSlideDots" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10"></div>
                 </div>
             </section>
 

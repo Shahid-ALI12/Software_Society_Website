@@ -132,13 +132,15 @@ const catLabel=e=>eventCategories[e.category]||'';
 const applyVariants={
  card:'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition',
  slide:'shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-lg shadow-sm transition',
+ slideCompact:'shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-md shadow-sm transition',
  modal:'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-lg shadow-sm transition'
 };
 function applyButtonHTML(e,variant){
  const base=applyVariants[variant]||applyVariants.card;
+ const compact=variant==='slideCompact';
  if(eventStatus(e)==='past')return `<span class="${base} bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400 cursor-not-allowed" aria-disabled="true" title="This event has ended"><i class="fas fa-check"></i> Done</span>`;
  const apply=applyLink(e);
- return apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="${base} bg-brand-700 hover:bg-brand-800 text-white"><i class="fas fa-user-plus"></i> Apply Now</a>`:'';
+ return apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="${base} bg-brand-700 hover:bg-brand-800 text-white"><i class="fas fa-user-plus"></i> ${compact?'Apply':'Apply Now'}</a>`:'';
 }
 // Event card markup — shared by the Events & Gallery grid and the homepage
 // "Explore Events" preview grid.
@@ -181,23 +183,20 @@ function renderEvents(){
  // Render slideshow with all events that have images
  renderSlideshowInto('events',allEvents.filter(e=>safeImage(e.image)));
 }
-// Homepage "Explore Events" preview: the same auto-rotating slideshow as the
-// Events & Gallery tab, plus a short list of the next few upcoming events.
+// Homepage "Explore Events" preview: just the same auto-rotating slideshow
+// as the Events & Gallery tab, shown small — the full grid of events stays
+// on the Events tab only.
 function renderHomeEvents(){
- const allEvents=content('events');
- renderSlideshowInto('home',allEvents.filter(e=>safeImage(e.image)));
- const grid=$('homeEventsGrid');if(!grid)return;
- const upcoming=allEvents.filter(e=>eventStatus(e)==='upcoming').sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3);
- if(!upcoming.length){grid.innerHTML=allEvents.length?'<p class="empty-state" style="grid-column:1/-1;">No upcoming events right now — check out the past highlights.</p>':empty;return;}
- grid.innerHTML=upcoming.map(eventCardHTML).join('');
+ renderSlideshowInto('home',content('events').filter(e=>safeImage(e.image)));
 }
 
 // Slideshow logic — the same auto-rotating slideshow is used on both the
 // homepage ("Explore Events") and the Events & Gallery tab, each with its
-// own DOM ids and its own rotation state so the two run independently.
+// own DOM ids, its own slide height and its own rotation state so the two
+// run independently (the home version is a smaller, compact preview).
 const slideIds={
- events:{wrap:'eventSlideshow',track:'slideshowTrack',dots:'slideDots',prev:'slidePrev',next:'slideNext'},
- home:{wrap:'homeEventSlideshow',track:'homeSlideshowTrack',dots:'homeSlideDots',prev:'homeSlidePrev',next:'homeSlideNext'}
+ events:{wrap:'eventSlideshow',track:'slideshowTrack',dots:'slideDots',prev:'slidePrev',next:'slideNext',height:340},
+ home:{wrap:'homeEventSlideshow',track:'homeSlideshowTrack',dots:'homeSlideDots',prev:'homeSlidePrev',next:'homeSlideNext',height:200}
 };
 const slideStates={};
 function renderSlideshowInto(key,events){
@@ -214,20 +213,21 @@ function renderSlideshowInto(key,events){
  // object-cover fill zooms portrait photos into a giant cropped slice.
  // Instead the photo is shown in full (object-contain, centred) over a
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
+ const compact=ids.height<300;
  track.innerHTML=events.map(e=>{
   const url=safeImage(e.image);
   // overflow-hidden on EACH slide is required: the blurred cover copy is
   // scaled 1.15x so its edges stay soft, and without per-slide clipping the
   // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
   // e.g. the orange Sufi Night backdrop tinting the edges of the DAI slide.
-  return `<div class="shrink-0 w-full relative overflow-hidden" style="height:340px;background:#0f172a;">
+  return `<div class="shrink-0 w-full relative overflow-hidden" style="height:${ids.height}px;background:#0f172a;">
    ${url?`<img src="${esc(url)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(28px) saturate(1.3);transform:scale(1.15);">
    <div class="absolute inset-0" style="background:rgba(2,6,23,.45);"></div>
    <img src="${esc(url)}" alt="${esc(e.alt||e.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain">`:''}
    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
-   <div class="absolute bottom-0 left-0 right-0 p-6 text-white flex flex-wrap items-end justify-between gap-3">
-    <div><p class="text-xs text-brand-300 font-semibold mb-1">${esc(e.date)}</p><h3 class="text-xl font-bold">${esc(e.title)}</h3><p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p></div>
-    ${applyButtonHTML(e,'slide')}
+   <div class="absolute bottom-0 left-0 right-0 ${compact?'p-3':'p-6'} text-white flex flex-wrap items-end justify-between gap-2">
+    <div>${compact?'':`<p class="text-xs text-brand-300 font-semibold mb-1">${esc(e.date)}</p>`}<h3 class="${compact?'text-sm font-bold':'text-xl font-bold'}">${esc(e.title)}</h3>${compact?'':`<p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p>`}</div>
+    ${applyButtonHTML(e,compact?'slideCompact':'slide')}
    </div>
   </div>`;
  }).join('');
