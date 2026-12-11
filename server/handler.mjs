@@ -1,9 +1,9 @@
 import { createAuthorizer } from './security/authorize.mjs';
 import { readJsonBody,validateContact,validateSuggestion } from './security/submissions.mjs';
 import { errorResponse,RequestError } from './security/errors.mjs';
-import { exact,identifier,version,validateContent,validateSettings,validateAlumni,invalid } from './schema.mjs';
+import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
-const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate',upload:'content:write',users:'users:manage','assign-role':'users:manage'};
+const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
 async function assignRole(auth,uid,role,actorUid){
@@ -35,7 +35,7 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
    const reads=['public','me','list','inbox','settings-read','users'];
-   if(![...reads,'content','delete','settings','submission','moderate','upload','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
+   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
    // Allow the configured site origin AND any Vercel deployment URL for the
@@ -70,10 +70,10 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
    // Alumni applications are open to everyone (no account needed). They are
    // protected by a per-IP limit and a honeypot instead, and still wait in the
    // admin approval queue.
-   const anonymousAlumni=action==='submission'&&['alumni','contact','suggestion'].includes(kind);
+   const anonymousAlumni=action==='submission'&&['alumni','contact','suggestion','feedback'].includes(kind);
    let user;
    if(anonymousAlumni){
-    await limit('submit-ip:'+kind+':'+ip,kind==='alumni'?3:5,3600);
+    await limit('submit-ip:'+kind+':'+ip,['alumni','feedback'].includes(kind)?3:5,3600);
     user=Object.freeze({uid:'anonymous',role:'anonymous'});
    }else{
     const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit'}[kind]:actions[action];
@@ -107,7 +107,7 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
      if(typeof body.website==='string'&&body.website.trim()!==''){result={id:'ok'};}
      else{
       delete body.website;
-      const data=kind==='contact'?validateContact(body):kind==='suggestion'?validateSuggestion(body):validateAlumni(body);
+      const data=kind==='contact'?validateContact(body):kind==='suggestion'?validateSuggestion(body):kind==='feedback'?validateFeedback(body):validateAlumni(body);
       result=await repo.submit(user.uid,kind,data,key);
      }
     }else if(action==='moderate'){
@@ -117,7 +117,7 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
      // approved or rejected. Uses Resend API (https://resend.com).
      // If RESEND_API_KEY is not set, the email is silently skipped — the
      // moderation itself still succeeds.
-     if((result.submitterUid||result.submitterEmail) && (body.status==='approved'||body.status==='rejected') && process.env.RESEND_API_KEY){
+     if(result.kind==='alumni' && (result.submitterUid||result.submitterEmail) && (body.status==='approved'||body.status==='rejected') && process.env.RESEND_API_KEY){
       try{
        let emailAddr=result.submitterEmail||'';
        if(!emailAddr&&result.submitterUid&&result.submitterUid!=='anonymous'){emailAddr=(await auth.getUser(result.submitterUid)).email;}
@@ -144,6 +144,9 @@ export function createHandler({getServices,limit,siteOrigin,production=false,upl
        }
       }catch(e){console.log('email_send_error',e.message);result.emailError=e.message;}
      }
+    }else if(action==='submission-delete'){
+     // Permanent removal of a feedback submission (and its public copy, if it was approved).
+     exact(body,['id','version']);result=await repo.deleteSubmission(user.uid,identifier(body.id),version(body.version));
     }else if(action==='assign-role'){
      exact(body,['uid','role']);if(!['member','editor','admin'].includes(body.role))throw invalid();
      if(body.uid===user.uid)throw new RequestError(400,'invalid_input','You cannot change your own role.');

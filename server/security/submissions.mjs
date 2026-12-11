@@ -90,3 +90,8 @@ export function validateContact(body) {
 
 // Validation is not HTML sanitization. Render these strings as text, never innerHTML.
 // Create UID, moderation status and timestamps on the trusted server, not from body.
+
+// True when the text contains a web address. Used to refuse link spam in public feedback.
+export function linkInText(value) {
+  return /(?:https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|net|org|io|xyz|ru|cn|info|biz|top|site|online|shop|link|click)\b)/iu.test(String(value));
+}

@@ -1,4 +1,7 @@
-export const kinds = ['events', 'notices', 'posts', 'cabinet', 'gallery', 'alumni', 'featured'];
+export const kinds = ['events', 'notices', 'posts', 'cabinet', 'gallery', 'alumni', 'featured', 'projects', 'credits', 'feedback'];
+// Kinds that have a manual order (lower displayOrder shows first). The admin
+// panel shows up/down buttons for these and the public site sorts by it.
+export const orderedKinds = ['featured', 'projects', 'credits', 'feedback'];
 export const fields = {
  // `status` is the admin's call on whether an event is still to come or already
  // happened — the website's "Upcoming" / "Past Highlights" tabs follow it.
@@ -18,7 +21,14 @@ export const fields = {
  alumni: { title: 'Full name', batch: 'Batch', role: 'Role and company', linkedin: 'LinkedIn URL', image: 'Photo URL', alt: 'Photo description' },
  // Featured people shown on the landing-page leadership strip (HOD, Director, Patron, Dean, etc.).
  // `group` controls which tab the person appears under; `displayOrder` sorts within a tab.
- featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' }
+ featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ // Others > Projects: society and student projects. `link` is an optional repo or demo page (https only).
+ projects: { title: 'Project title', description: 'Description', team: 'Team members (comma-separated names, optional)', link: 'Repo or demo link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ // Others > Credits: the people who built and maintain this website.
+ credits: { title: 'Full name', role: 'Role (e.g. Developer, Designer)', link: 'GitHub, LinkedIn or portfolio link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ // Approved visitor feedback shown on the Home page. Created by the server when an admin
+ // approves a pending submission. Only these fields are ever public: no email, no IP.
+ feedback: { title: 'Name', role: 'Role (e.g. Student, Alumni)', message: 'Feedback', rating: 'Rating (1 to 5, optional)', displayOrder: 'Display order on Home (number, lower shows first)' }
 };
 export const settingFields = {hero:'Homepage banner',hod:'HOD portrait',convenier:'Convener portrait',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
 // Editable text fields stored alongside the photo settings so the HOD and
@@ -28,7 +38,7 @@ export const settingFields = {hero:'Homepage banner',hod:'HOD portrait',convenie
 export const settingTextFields = {hodName:'HOD name',hodTitle:'HOD title',hodMessage:'HOD welcome message',hodBio:'HOD biography (shown when photo is clicked)',hodLink:'HOD faculty page URL (shown as "For More Details" link)',convenierName:'Convener name',convenierTitle:'Convener title',convenierMessage:'Convener message',convenierBio:'Convener biography (shown when photo is clicked)',convenierLink:'Convener faculty page URL (shown as "For More Details" link)',aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
-export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office'};
+export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office',other:'Other'};
 
 // Event categories: the key is stored, the label is shown to visitors.
 export const eventCategories = {workshop:'Workshop',competition:'Competition',seminar:'Seminar',hackathon:'Hackathon',bootcamp:'Bootcamp',industry:'Freelancing & Industry',social:'Meetup & Social',other:'Other'};

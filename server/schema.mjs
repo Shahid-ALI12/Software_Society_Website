@@ -1,5 +1,6 @@
 import { RequestError } from './security/errors.mjs';
 import { fields, kinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders } from '../shared/content-schema.js';
+import { linkInText } from './security/submissions.mjs';
 export const invalid = (message='Check the submitted fields.') => new RequestError(400, 'invalid_input', message);
 function field(label, fn){try{return fn();}catch(e){if(e instanceof RequestError)throw invalid(label+': '+e.message);throw e;}}
 export function exact(value, keys) {
@@ -47,13 +48,15 @@ export function imageList(value) {
 }
 export function version(v){if(!Number.isSafeInteger(v)||v<0)throw invalid();return v;}
 // Optional small non-negative integer used for ordering featured people inside a tab.
+// Optional 1-5 star rating on feedback. Stored as a string like every other field; empty means no rating.
+function rating(v){if(v===undefined||v===null||v==='')return '';const n=Number(v);if(!Number.isSafeInteger(n)||n<1||n>5)throw invalid('Rating must be a whole number from 1 to 5.');return String(n);}
 function displayOrder(v){if(v===undefined||v===null||v==='')return 0;const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>9999)throw invalid('Display order must be a number between 0 and 9999.');return n;}
 export function validateContent(body){
  exact(body,['kind','status','data']);if(!kinds.includes(body.kind)||!['draft','published','archived'].includes(body.status))throw invalid();
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,600,0):key==='team'?text(v,500,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');
@@ -84,6 +87,7 @@ export function validateContent(body){
   if(!Number.isSafeInteger(rowNum)||rowNum<1||rowNum>20) throw invalid('Row must be a number between 1 and 20.');
   data.row=rowNum;
  }
+ if(body.kind==='feedback'&&data.message.length<10)throw invalid('Feedback text must be at least 10 characters.');
  if(body.kind==='featured' && !Object.keys(featuredGroups).includes(data.group))throw invalid('Choose a valid featured tab (e.g. hod, director, patron, dean).');
  return {kind:body.kind,status:body.status,data};
 }
@@ -99,6 +103,14 @@ export function validateSettings(body){
  exact(body.texts,Object.keys(settingTextFields));
  const texts={};for(const key of Object.keys(settingTextFields)){const limit=key==='hodMessage'||key==='convenierMessage'||key==='hodBio'||key==='convenierBio'?4000:key.startsWith('about')?2000:key==='hodLink'||key==='convenierLink'?500:200;texts[key]=text(body.texts[key],limit);}
  return {photos,currentSession,texts};
+}
+// Public feedback form. Nothing here is shown until an admin approves it, but the text is
+// still screened: a link in feedback is almost always spam, so it is refused outright.
+export function validateFeedback(b){
+ exact(b,['name','role','message','rating','consent']);if(b.consent!==true)throw invalid('Please agree that your name and feedback may be shown publicly.');
+ const message=text(b.message,600,10);if(linkInText(message))throw invalid('Please remove links from your feedback.');
+ const name=text(b.name,80,1),role=text(b.role??'',80,0);if(linkInText(name)||linkInText(role))throw invalid('Please remove links from your name and role.');
+ return {name,role,message,rating:rating(b.rating),consent:true};
 }
 export function validateAlumni(b){
  exact(b,['name','batch','role','linkedin','email','consent']);if(b.consent!==true)throw invalid();

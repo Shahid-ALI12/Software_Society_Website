@@ -35,10 +35,28 @@ export function createRepository(db){
    return db.runTransaction(async tx=>{const old=await tx.get(ref);if(old.exists){if(old.data().hash!==hash)throw new RequestError(409,'conflict','This submission identifier was already used.');return {id};}tx.create(ref,{uid,kind,data,hash,status:'pending',version:1,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return {id};});
   },
   async inbox(cursor){const q=db.collection('submissions').orderBy('updatedAt','desc').orderBy(FieldPath.documentId());return page(await withCursor(q,cursor).limit(pageSize+1).get(),true);},
-  async moderate(uid,id,status,version){const ref=db.collection('submissions').doc(id);return db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)throw new RequestError(404,'not_found','Submission not found.');const v=old.data();if(v.version!==version)throw new RequestError(409,'conflict','Submission changed. Reload before reviewing.');if(v.status!=='pending')throw invalid();
+  // Permanent delete of a feedback submission. Only feedback can be deleted this way: contact messages,
+  // suggestions and alumni applications keep their records. The public copy goes with it.
+  async deleteSubmission(uid,id,version){const ref=db.collection('submissions').doc(id),pub=db.collection('content').doc('feedback-'+id);return db.runTransaction(async tx=>{
+   const old=await tx.get(ref);if(!old.exists)throw new RequestError(404,'not_found','Submission not found.');
+   const v=old.data();if(v.kind!=='feedback')throw invalid('Only feedback can be deleted here.');
+   if(v.version!==version)throw new RequestError(409,'conflict','Submission changed. Reload before deleting.');
+   const copy=await tx.get(pub);
+   tx.delete(ref);if(copy.exists)tx.delete(pub);audit(tx,uid,'submission.delete',ref.path);return {id,deleted:true};
+  });},
+  async moderate(uid,id,status,version){const ref=db.collection('submissions').doc(id);return db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)throw new RequestError(404,'not_found','Submission not found.');const v=old.data();if(v.version!==version)throw new RequestError(409,'conflict','Submission changed. Reload before reviewing.');
+   // Feedback can be re-decided after a rejection (approve something rejected by mistake); everything else is decided once.
+   if(!(v.status==='pending'||(v.kind==='feedback'&&v.status==='rejected'&&status==='approved')))throw invalid();
    if(v.kind==='alumni'&&status==='approved'){
     if(v.data.consent!==true)throw invalid();
     tx.set(db.collection('content').doc('alumni-'+id),{kind:'alumni',status:'published',data:{title:v.data.name,batch:v.data.batch,role:v.data.role,linkedin:v.data.linkedin,image:'',alt:''},version:1,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+   }else if(v.kind==='feedback'&&status==='approved'){
+    if(v.data.consent!==true)throw invalid();
+    // Public copy: only name, role, message and rating. Email-like or private fields never exist on feedback.
+    // displayOrder 9999 puts a new approval last until the admin moves it.
+    tx.set(db.collection('content').doc('feedback-'+id),{kind:'feedback',status:'published',data:{title:v.data.name,role:v.data.role||'',message:v.data.message,rating:v.data.rating||'',displayOrder:'9999'},version:1,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+   }else if(v.kind==='feedback'&&status==='rejected'){
+    // A rejected item that was approved earlier never happens (approved is final here), so there is no public copy to remove.
    }else if(status==='approved')throw invalid();
    tx.update(ref,{status,version:version+1,updatedAt:FieldValue.serverTimestamp()});audit(tx,uid,'submission.'+status,ref.path);return {id,status,submitterUid:v.uid,submitterEmail:v.data?.email||'',kind:v.kind};
   });}
