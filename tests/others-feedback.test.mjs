@@ -1,0 +1,426 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { seedContent } from '../client/seed-data.js';
+import { sampleContent } from '../client/sample.js';
+import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFields, settingTextFields, cabinetGenders } from '../shared/content-schema.js';
+import { escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList } from '../client/api.js';
+import { createHandler } from '../server/handler.mjs';
+import { createRepository } from '../server/repository.mjs';
+import { validateContent, validateFeedback } from '../server/schema.mjs';
+
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+async function home(api, url = 'https://society.example/') {
+  const dom = new JSDOM(readFileSync('index.html', 'utf8'), { url });
+  dom.window.scrollTo = () => {};
+  const source = readFileSync('client/home.js', 'utf8').replace(/^import .*;\n/gm, '');
+  const timers = new Set();
+  const track = fn => (...args) => { const id = fn(...args); timers.add(id); return id; };
+  try {
+    await new AsyncFunction('document', 'window', 'api', 'esc', 'safeImage', 'safeLinkedIn', 'safeLink', 'safeImageList', 'sampleContent', 'kinds', 'featuredGroups', 'eventCategories', 'seedContent', 'showSeedData', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'history', source)(
+      dom.window.document, dom.window, api, escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList, structuredClone(sampleContent), kinds, featuredGroups, eventCategories, seedContent, false, track(setInterval), clearInterval, track(setTimeout), clearTimeout, dom.window.history);
+  } finally { for (const id of timers) clearInterval(id); }
+  return dom;
+}
+const live = byKind => async (action, { kind }) => kind === 'settings' ? { data: null, version: 0 } : { items: byKind[kind] || [], nextCursor: null };
+const it = (id, data) => ({ id, data });
+
+// ---------- Others: Projects and Credits ----------
+test('Projects and Credits render admin data in display order, with safe links only', async () => {
+  const dom = await home(live({
+    projects: [
+      it('p2', { title: 'Second', description: 'B', displayOrder: '2', link: 'https://github.com/x/second', team: 'Ali, Sara' }),
+      it('p1', { title: 'First', description: 'A', displayOrder: '1', link: 'javascript:alert(1)', team: '' }),
+    ],
+    credits: [it('c1', { title: 'Dev One', role: 'Developer', link: 'https://github.com/devone', displayOrder: '1' }), it('c2', { title: 'Bad Link', role: 'Designer', link: 'data:text/html,x', displayOrder: '2' })],
+  }));
+  const d = dom.window.document;
+  const titles = [...d.querySelectorAll('#projectsGrid h3')].map(h => h.textContent);
+  assert.deepEqual(titles, ['First', 'Second']);
+  const links = [...d.querySelectorAll('#projectsGrid a')];
+  assert.equal(links.length, 1);
+  assert.equal(links[0].href, 'https://github.com/x/second');
+  assert.equal(links[0].rel, 'noopener noreferrer');
+  assert.match(d.getElementById('projectsGrid').textContent, /Ali, Sara/);
+  assert.equal(d.querySelectorAll('#creditsList a').length, 1);
+  assert.match(d.getElementById('creditsList').textContent, /Developer/);
+  dom.window.close();
+});
+
+test('Others sections show clear empty states, not placeholder projects or credits', async () => {
+  const dom = await home(live({}));
+  const d = dom.window.document;
+  assert.match(d.getElementById('projectsGrid').textContent, /No projects have been published yet/);
+  assert.match(d.getElementById('creditsList').textContent, /Credits have not been added yet/);
+  dom.window.close();
+});
+
+test('Others has clean URLs: /others, /others/credits, and the page opens on the right sub-page', async () => {
+  const dom = await home(live({}));
+  const d = dom.window.document, w = dom.window;
+  w.switchTab('others');
+  assert.equal(w.location.pathname, '/others');
+  assert.ok(d.getElementById('tab-others').classList.contains('active'));
+  assert.equal(d.getElementById('othersCredits').hidden, true);
+  w.switchOthers('credits');
+  assert.equal(w.location.pathname, '/others/credits');
+  assert.equal(d.getElementById('othersProjects').hidden, true);
+  assert.equal(d.getElementById('othersCredits').hidden, false);
+  assert.equal(d.querySelector('[data-others=credits]').getAttribute('aria-pressed'), 'true');
+  w.close();
+  const deep = await home(live({}), 'https://society.example/others/credits');
+  assert.ok(deep.window.document.getElementById('tab-others').classList.contains('active'));
+  assert.equal(deep.window.document.getElementById('othersCredits').hidden, false);
+  deep.window.close();
+});
+
+test('nav (desktop and mobile) links to Others and Feedback; Vercel rewrites serve them', () => {
+  const html = readFileSync('index.html', 'utf8');
+  for (const t of ['others', 'feedback']) {
+    assert.match(html, new RegExp(`nav-btn" data-target="${t}"`));
+    assert.equal((html.match(new RegExp(`onclick="switchTab\\('${t}'\\)"`, 'g')) || []).length >= 2, true);
+  }
+  const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
+  const sources = vercel.rewrites.map(r => r.source).join(' ');
+  assert.match(sources, /feedback/); assert.match(sources, /others/); assert.match(sources, /others\/\(projects\|credits\)/);
+});
+
+// ---------- Feedback on Home ----------
+test('Home shows only the feedback the API returns (approved), in admin order, as plain text', async () => {
+  const dom = await home(live({
+    feedback: [
+      it('f2', { title: 'Second', role: 'Student', message: 'Second message here', rating: '4', displayOrder: '2' }),
+      it('f1', { title: '<img src=x onerror=alert(1)>', role: '', message: '<script>alert(1)</script> great society', rating: '', displayOrder: '1' }),
+    ],
+  }));
+  const d = dom.window.document;
+  assert.equal(d.getElementById('feedbackSection').hidden, false);
+  const cards = [...d.querySelectorAll('#feedbackGrid .feedback-card')];
+  assert.equal(cards.length, 2);
+  assert.match(cards[0].textContent, /great society/);
+  assert.equal(d.querySelectorAll('#feedbackGrid img, #feedbackGrid script').length, 0);
+  assert.match(cards[1].querySelector('.feedback-stars').getAttribute('aria-label'), /4 out of 5/);
+  dom.window.close();
+});
+
+test('Home feedback section stays hidden when nothing is approved, and caps at 6', async () => {
+  const none = await home(live({}));
+  assert.equal(none.window.document.getElementById('feedbackSection').hidden, true);
+  none.window.close();
+  const many = await home(live({ feedback: Array.from({ length: 9 }, (_, i) => it('f' + i, { title: 'P' + i, role: '', message: 'Message number ' + i, rating: '', displayOrder: String(i + 1) })) }));
+  assert.equal(many.window.document.querySelectorAll('#feedbackGrid .feedback-card').length, 6);
+  many.window.close();
+});
+
+test('Feedback form posts kind "feedback" with consent and a honeypot, and says it is held for review', async () => {
+  let call;
+  const dom = await home(async (action, options) => {
+    if (action === 'submission') { call = options; return { id: 'x' }; }
+    return options.kind === 'settings' ? { data: null, version: 0 } : { items: [], nextCursor: null };
+  });
+  const d = dom.window.document, form = d.getElementById('feedbackForm');
+  d.getElementById('fbName').value = 'Sara'; d.getElementById('fbRole').value = 'Student';
+  d.getElementById('fbMessage').value = 'The workshops were excellent.'; d.getElementById('fbRating').value = '5'; d.getElementById('fbConsent').checked = true;
+  await form.onsubmit({ preventDefault() {} });
+  assert.equal(call.kind, 'feedback'); assert.equal(call.authenticated, false);
+  assert.deepEqual(Object.keys(call.body).sort(), ['consent', 'message', 'name', 'rating', 'role', 'website']);
+  assert.equal(call.body.consent, true);
+  assert.match(form.querySelector('.form-status').textContent, /only appear on the website after the team approves/);
+  // The Suggestion Box is untouched and still its own form.
+  assert.ok(d.getElementById('suggestionForm')); assert.ok(d.getElementById('tab-suggestion'));
+  dom.window.close();
+});
+
+// ---------- Department Leadership ----------
+test('Leadership follows the admin order across tabs; chips filter; unknown groups land in Other', async () => {
+  const dom = await home(live({
+    featured: [
+      it('n', { title: 'Nadeem Faisal', role: 'Lecturer', group: 'director', displayOrder: '3' }),
+      it('a', { title: 'Dr. Muhammad Asif', role: 'HOD', group: 'hod', displayOrder: '1' }),
+      it('m', { title: 'Dr. Muhammad Naeem', role: 'Convener', group: 'director', displayOrder: '2' }),
+      it('x', { title: 'Old Entry', role: 'Guest', group: 'faculty-typo', displayOrder: '4' }),
+    ],
+  }));
+  const d = dom.window.document;
+  const names = () => [...d.querySelectorAll('#featuredPanel h3')].map(h => h.textContent);
+  assert.deepEqual(names(), ['Dr. Muhammad Asif', 'Dr. Muhammad Naeem', 'Nadeem Faisal', 'Old Entry']);
+  const chips = [...d.querySelectorAll('#featuredTabs button')].map(b => b.textContent);
+  assert.deepEqual(chips, ['All', 'HOD & Department', 'Director & Faculty', 'Other']);
+  [...d.querySelectorAll('#featuredTabs button')].find(b => b.textContent === 'Director & Faculty').click();
+  assert.deepEqual(names(), ['Dr. Muhammad Naeem', 'Nadeem Faisal']);
+  [...d.querySelectorAll('#featuredTabs button')].find(b => b.textContent === 'Other').click();
+  assert.deepEqual(names(), ['Old Entry']);
+  [...d.querySelectorAll('#featuredTabs button')][0].click();
+  assert.equal(names().length, 4);
+  dom.window.close();
+});
+
+test('Leadership with one group shows no chips, and a person is never dropped', async () => {
+  const dom = await home(live({ featured: [it('a', { title: 'Only Person', role: 'HOD', group: 'hod', displayOrder: '1' })] }));
+  const d = dom.window.document;
+  assert.equal(d.getElementById('featuredTabs').hidden, true);
+  assert.equal(d.querySelectorAll('#featuredPanel article').length, 1);
+  dom.window.close();
+});
+
+// ---------- Schema and server ----------
+test('Projects, credits and feedback are validated like the other content', () => {
+  const ok = (kind, data) => validateContent({ kind, status: 'published', data });
+  const project = { title: 'Portal', description: 'A thing', team: 'A, B', link: 'https://github.com/x/y', displayOrder: '2', image: '', alt: '' };
+  assert.equal(ok('projects', project).data.link, 'https://github.com/x/y');
+  assert.throws(() => ok('projects', { ...project, link: 'javascript:alert(1)' }));
+  assert.throws(() => ok('projects', { ...project, link: 'http://insecure.example' }));
+  assert.throws(() => ok('projects', { ...project, displayOrder: '-1' }));
+  assert.throws(() => ok('projects', { ...project, extra: 'x' }));
+  const credit = { title: 'Dev', role: 'Developer', link: 'https://www.linkedin.com/in/dev', displayOrder: '1', image: '', alt: '' };
+  assert.equal(ok('credits', credit).data.role, 'Developer');
+  assert.throws(() => ok('credits', { ...credit, image: 'https://evil.example/a.png', alt: 'x' }));
+  const fb = { title: 'Sara', role: 'Student', message: 'Really enjoyed the bootcamp.', rating: '5', displayOrder: '1' };
+  assert.equal(ok('feedback', fb).data.rating, '5');
+  assert.equal(ok('feedback', { ...fb, rating: '' }).data.rating, '');
+  assert.throws(() => ok('feedback', { ...fb, rating: '6' }));
+  assert.throws(() => ok('feedback', { ...fb, message: 'short' }));
+  assert.ok(orderedKinds.every(k => kinds.includes(k)));
+  assert.ok(Object.keys(fields.feedback).every(k => !/email|uid|ip/i.test(k)), 'public feedback fields hold no private data');
+});
+
+test('feedback submissions need consent, a real message and contain no links', () => {
+  const base = { name: 'Sara', role: 'Student', message: 'The workshops were excellent.', rating: '5', consent: true };
+  assert.equal(validateFeedback(base).name, 'Sara');
+  assert.equal(validateFeedback({ ...base, rating: '' }).rating, '');
+  assert.throws(() => validateFeedback({ ...base, consent: false }), /agree/);
+  assert.throws(() => validateFeedback({ ...base, message: 'too short' }));
+  assert.throws(() => validateFeedback({ ...base, message: 'Visit https://spam.example now please' }), /links/);
+  assert.throws(() => validateFeedback({ ...base, message: 'Great stuff at www.spam.com friends' }), /links/);
+  assert.throws(() => validateFeedback({ ...base, name: 'buy at spam.xyz' }), /links/);
+  assert.throws(() => validateFeedback({ ...base, rating: '9' }));
+  assert.throws(() => validateFeedback({ ...base, role: 'admin', status: 'approved' }));
+  assert.throws(() => validateFeedback({ ...base, message: 'x'.repeat(601) }));
+});
+
+const project = 'softwarewebsite-861b4', token = 'abc.def.ghi';
+function server({ role = 'member', limiter = async () => {} } = {}) {
+  const calls = [];
+  const repo = new Proxy({}, { get(_, name) { return async (...args) => { calls.push({ name, args }); return name === 'settings' ? { data: null, version: 0 } : { items: [], nextCursor: null }; }; } });
+  const auth = { verifyIdToken: async () => ({ uid: 'u1', aud: project, iss: 'https://securetoken.google.com/' + project, email_verified: true }), getUser: async () => ({ uid: 'u1', emailVerified: true, customClaims: { role } }) };
+  const limits = [];
+  const handle = createHandler({ getServices: () => ({ auth, repo, upload: async () => ({ url: 'x' }) }), limit: async (...a) => { limits.push(a); return limiter(...a); }, siteOrigin: 'https://society.example' });
+  return { handle, calls, limits };
+}
+const req = (action, { method = 'GET', body, auth = false, kind } = {}) => {
+  const q = new URLSearchParams({ action }); if (kind) q.set('kind', kind);
+  return new Request('https://society.example/api/portal?' + q, { method, headers: { ...(auth ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), 'Idempotency-Key': '1234567890abcdef' }, body: body ? JSON.stringify(body) : undefined });
+};
+const goodFeedback = { name: 'Sara', role: 'Student', message: 'The workshops were excellent.', rating: '5', consent: true, website: '' };
+
+test('anyone can submit feedback; it is rate limited per IP and bots are dropped silently', async () => {
+  const s = server();
+  const ok = await s.handle(req('submission', { method: 'POST', kind: 'feedback', body: goodFeedback }));
+  assert.equal(ok.status, 200);
+  assert.equal(s.calls[0].name, 'submit'); assert.equal(s.calls[0].args[1], 'feedback'); assert.equal(s.calls[0].args[0], 'anonymous');
+  assert.ok(s.limits.some(l => String(l[0]).startsWith('submit-ip:feedback:') && l[1] === 3 && l[2] === 3600), 'feedback is limited to 3 per hour per IP');
+  const bot = server();
+  assert.equal((await bot.handle(req('submission', { method: 'POST', kind: 'feedback', body: { ...goodFeedback, website: 'http://spam.example' } }))).status, 200);
+  assert.equal(bot.calls.length, 0);
+  const bad = server();
+  assert.equal((await bad.handle(req('submission', { method: 'POST', kind: 'feedback', body: { ...goodFeedback, consent: false } }))).status, 400);
+  assert.equal(bad.calls.length, 0);
+});
+
+test('pending feedback is never in the public API: public reads only touch published content', async () => {
+  const s = server();
+  await s.handle(req('public', { kind: 'feedback' }));
+  assert.equal(s.calls[0].name, 'content'); assert.equal(s.calls[0].args[0], 'feedback'); assert.equal(s.calls[0].args[2], true);
+  // The raw submissions inbox is admin only.
+  assert.equal((await server().handle(req('inbox', { auth: true }))).status, 403);
+  assert.equal((await server({ role: 'editor' }).handle(req('inbox', { auth: true }))).status, 403);
+});
+
+test('only admins can delete feedback submissions', async () => {
+  const body = { id: 'abc123', version: 1 };
+  for (const role of ['member', 'editor']) assert.equal((await server({ role }).handle(req('submission-delete', { method: 'POST', auth: true, body }))).status, 403);
+  assert.equal((await server().handle(req('submission-delete', { method: 'POST', auth: false, body }))).status, 401);
+  const admin = server({ role: 'admin' });
+  assert.equal((await admin.handle(req('submission-delete', { method: 'POST', auth: true, body }))).status, 200);
+  assert.equal(admin.calls[0].name, 'deleteSubmission');
+  assert.equal((await admin.handle(req('submission-delete', { method: 'POST', auth: true, body: { ...body, extra: 1 } }))).status, 400);
+});
+
+// ---------- Moderation logic against an in-memory Firestore stand-in ----------
+function memoryDb() {
+  const store = new Map(); let n = 0;
+  const ref = path => ({ path, id: path.split('/').pop() });
+  const coll = name => ({ doc: id => ref(name + '/' + (id || 'auto' + ++n)) });
+  const snap = path => ({ exists: store.has(path), data: () => store.get(path) });
+  const strip = v => ({ ...v });
+  const db = {
+    collection: coll, doc: path => ref(path),
+    runTransaction: async fn => fn({
+      get: async r => snap(r.path),
+      set: (r, v) => { store.set(r.path, strip(v)); },
+      create: (r, v) => { store.set(r.path, strip(v)); },
+      update: (r, v) => { store.set(r.path, { ...store.get(r.path), ...v }); },
+      delete: r => { store.delete(r.path); },
+    }),
+  };
+  return { db, store };
+}
+const pendingFeedback = (extra = {}) => ({ uid: 'anonymous', kind: 'feedback', status: 'pending', version: 1, data: { name: 'Sara', role: 'Student', message: 'The workshops were excellent.', rating: '5', consent: true }, ...extra });
+
+test('approving feedback publishes a copy with only public fields; rejecting keeps it private', async () => {
+  const { db, store } = memoryDb(); const repo = createRepository(db);
+  store.set('submissions/s1', pendingFeedback()); store.set('submissions/s2', pendingFeedback());
+  await repo.moderate('admin1', 's1', 'approved', 1);
+  const pub = store.get('content/feedback-s1');
+  assert.equal(pub.kind, 'feedback'); assert.equal(pub.status, 'published');
+  assert.deepEqual(Object.keys(pub.data).sort(), Object.keys(fields.feedback).sort());
+  assert.equal(pub.data.title, 'Sara'); assert.equal(pub.data.displayOrder, '9999');
+  assert.equal(store.get('submissions/s1').status, 'approved');
+  await repo.moderate('admin1', 's2', 'rejected', 1);
+  assert.equal(store.has('content/feedback-s2'), false);
+  assert.equal(store.get('submissions/s2').status, 'rejected');
+  // An already approved item cannot be decided twice (no duplicate public rows).
+  await assert.rejects(() => repo.moderate('admin1', 's1', 'approved', 2));
+});
+
+test('a rejected feedback can be approved later, but a consent-less one can never go public', async () => {
+  const { db, store } = memoryDb(); const repo = createRepository(db);
+  store.set('submissions/r1', pendingFeedback({ status: 'rejected' }));
+  await repo.moderate('admin1', 'r1', 'approved', 1);
+  assert.equal(store.get('content/feedback-r1').status, 'published');
+  store.set('submissions/nc', pendingFeedback({ data: { name: 'X', role: '', message: 'A fine message here.', rating: '', consent: false } }));
+  await assert.rejects(() => repo.moderate('admin1', 'nc', 'approved', 1));
+  assert.equal(store.has('content/feedback-nc'), false);
+  // Other kinds keep the old rule: a rejected suggestion cannot be re-decided.
+  store.set('submissions/sg', { uid: 'anonymous', kind: 'suggestion', status: 'rejected', version: 1, data: { message: 'x' } });
+  await assert.rejects(() => repo.moderate('admin1', 'sg', 'approved', 1));
+});
+
+test('deleting feedback removes the submission and its public copy; other kinds are protected', async () => {
+  const { db, store } = memoryDb(); const repo = createRepository(db);
+  store.set('submissions/d1', pendingFeedback()); await repo.moderate('admin1', 'd1', 'approved', 1);
+  assert.ok(store.has('content/feedback-d1'));
+  await repo.deleteSubmission('admin1', 'd1', 2);
+  assert.equal(store.has('submissions/d1'), false); assert.equal(store.has('content/feedback-d1'), false);
+  store.set('submissions/c1', { uid: 'anonymous', kind: 'contact', status: 'pending', version: 1, data: { name: 'A', email: 'a@b.co', message: 'hello there friend' } });
+  await assert.rejects(() => repo.deleteSubmission('admin1', 'c1', 1));
+  assert.ok(store.has('submissions/c1'));
+  store.set('submissions/d2', pendingFeedback());
+  await assert.rejects(() => repo.deleteSubmission('admin1', 'd2', 99), e => e.status === 409);
+});
+
+// ---------- Admin panel ----------
+async function admin(api) {
+  const dom = new JSDOM(readFileSync('admin.html', 'utf8'), { url: 'https://society.example/admin' });
+  dom.window.confirm = () => true;
+  const source = readFileSync('client/admin.js', 'utf8').replace(/^import .*;\n/gm, '');
+  const d = dom.window.document;
+  await new AsyncFunction('document', 'window', 'api', 'safeImage', 'fields', 'kinds', 'orderedKinds', 'settingFields', 'settingTextFields', 'featuredGroups', 'eventCategories', 'cabinetGenders', source)(d, dom.window, api, safeImage, fields, kinds, orderedKinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders);
+  return dom;
+}
+const tick = () => new Promise(setImmediate);
+
+test('admin can manage every new content type: Projects, Credits, Feedback and Featured are selectable', async () => {
+  const dom = await admin(async action => action === 'me' ? { role: 'admin', uploadsEnabled: false } : { items: [], nextCursor: null });
+  const options = [...dom.window.document.querySelectorAll('#content-kind option')].map(o => o.value);
+  for (const k of ['projects', 'credits', 'feedback', 'featured', 'alumni']) assert.ok(options.includes(k), k);
+  dom.window.close();
+});
+
+test('admin Feedback panel lists pending items and approves, rejects and deletes them', async () => {
+  const calls = [];
+  const subs = [
+    { id: 's1', version: 1, kind: 'feedback', status: 'pending', data: { name: '<b>Sara</b>', role: 'Student', message: 'Great society overall.', rating: '5', consent: true } },
+    { id: 's2', version: 1, kind: 'feedback', status: 'rejected', data: { name: 'Bob', role: '', message: 'Rejected message here.', rating: '', consent: true } },
+    { id: 'c', version: 1, kind: 'contact', status: 'pending', data: { name: 'Z', email: 'z@z.co', message: 'not feedback at all' } },
+  ];
+  const api = async (action, o = {}) => {
+    calls.push([action, o.body]);
+    if (action === 'me') return { role: 'admin', uploadsEnabled: false };
+    if (action === 'inbox') return { items: subs, nextCursor: null };
+    if (action === 'list' && o.kind === 'feedback') return { items: [], nextCursor: null };
+    if (['moderate', 'submission-delete'].includes(action)) return { ok: true };
+    return { items: [], nextCursor: null };
+  };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=feedback-panel]').onclick(); await tick();
+  assert.equal(d.getElementById('fb-count-pending').textContent, '1');
+  assert.equal(d.getElementById('fb-count-rejected').textContent, '1');
+  const list = d.getElementById('feedback-list');
+  assert.match(list.textContent, /Great society overall/);
+  assert.equal(list.querySelectorAll('b').length, 0, 'feedback text is rendered as text, not HTML');
+  assert.doesNotMatch(list.textContent, /not feedback at all/);
+  const button = label => [...list.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(label));
+  button('Approve').click(); await tick(); await tick();
+  assert.deepEqual(calls.find(c => c[0] === 'moderate')[1], { id: 's1', version: 1, status: 'approved' });
+  button('Delete').click(); await tick(); await tick();
+  assert.deepEqual(calls.find(c => c[0] === 'submission-delete')[1], { id: 's1', version: 1 });
+  dom.window.close();
+});
+
+test('admin Feedback panel hides, shows and reorders approved items for the Home page', async () => {
+  const saves = [];
+  const live = [
+    { id: 'feedback-a', version: 3, kind: 'feedback', status: 'published', data: { title: 'A', role: '', message: 'First feedback item.', rating: '', displayOrder: '1' } },
+    { id: 'feedback-b', version: 2, kind: 'feedback', status: 'published', data: { title: 'B', role: '', message: 'Second feedback item.', rating: '', displayOrder: '2' } },
+  ];
+  const api = async (action, o = {}) => {
+    if (action === 'me') return { role: 'admin', uploadsEnabled: false };
+    if (action === 'inbox') return { items: [], nextCursor: null };
+    if (action === 'list' && o.kind === 'feedback') return { items: live, nextCursor: null };
+    if (action === 'content') { saves.push(o.body); return { id: o.body.id, version: o.body.version + 1 }; }
+    return { items: [], nextCursor: null };
+  };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=feedback-panel]').onclick(); await tick();
+  d.querySelector('[data-fb-status=approved]').click();
+  const list = d.getElementById('feedback-list');
+  assert.equal(list.querySelectorAll('article').length, 2);
+  const btn = (card, label) => [...card.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(label));
+  const cards = [...list.querySelectorAll('article')];
+  assert.equal(btn(cards[0], 'Up').disabled, true);
+  assert.equal(btn(cards[1], 'Down').disabled, true);
+  btn(cards[1], 'Up').click(); await tick(); await tick();
+  assert.deepEqual(saves.map(s => [s.id, s.content.data.displayOrder, s.version]), [['feedback-b', '1', 2], ['feedback-a', '2', 3]]);
+  saves.length = 0;
+  btn(list.querySelectorAll('article')[0], 'Hide').click(); await tick(); await tick();
+  assert.equal(saves[0].content.status, 'draft');
+  dom.window.close();
+});
+
+test('admin Leadership panel: + adds a slot, saves in order, and can import Asif and Naeem once', async () => {
+  const saves = []; let existing = [];
+  const api = async (action, o = {}) => {
+    if (action === 'me') return { role: 'admin', uploadsEnabled: false };
+    if (action === 'settings-read') return { data: { photos: { hod: { url: 'https://images.unsplash.com/asif', alt: 'Dr Asif' }, convenier: { url: '', alt: '' } }, texts: { hodName: 'Dr. Muhammad Asif', convenierName: 'Dr. Muhammad Naeem' } }, version: 1 };
+    if (action === 'list' && o.kind === 'featured') return { items: existing, nextCursor: null };
+    if (action === 'content') { saves.push(o.body); return { id: 'new' + saves.length, version: 1 }; }
+    return { items: [], nextCursor: null };
+  };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  assert.equal(d.getElementById('lead-defaults').hidden, false, 'import offered while the list is empty');
+  d.getElementById('lead-defaults-btn').click(); await tick(); await tick(); await tick();
+  assert.deepEqual(saves.map(s => [s.content.data.title, s.content.data.group, s.content.data.displayOrder, s.content.status]), [['Dr. Muhammad Asif', 'hod', '1', 'published'], ['Dr. Muhammad Naeem', 'director', '2', 'published']]);
+  assert.equal(saves[0].content.data.image, 'https://images.unsplash.com/asif');
+  // With people present, the import is hidden and + appends a new slot saved after them.
+  existing = saves.map((s, i) => ({ id: 'p' + i, version: 1, kind: 'featured', status: 'published', data: s.content.data }));
+  saves.length = 0;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  assert.equal(d.getElementById('lead-defaults').hidden, true);
+  assert.equal(d.querySelectorAll('#lead-list article').length, 2);
+  d.getElementById('lead-add').click();
+  const cards = d.querySelectorAll('#lead-list article'); assert.equal(cards.length, 3);
+  const fresh = cards[2]; fresh.querySelector('input').value = 'Nadeem Faisal';
+  [...fresh.querySelectorAll('input')].find(i => i.id.endsWith('-role')).value = 'Lecturer';
+  [...fresh.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
+  assert.equal(saves[0].content.data.title, 'Nadeem Faisal'); assert.equal(saves[0].content.data.displayOrder, '3'); assert.equal(saves[0].id, null);
+  dom.window.close();
+});
+
+test('alumni sample names are gone; the project never ships placeholder people', () => {
+  assert.deepEqual(seedContent.alumni, []);
+  for (const kind of ['projects', 'credits', 'feedback']) assert.deepEqual(seedContent[kind], []);
+});

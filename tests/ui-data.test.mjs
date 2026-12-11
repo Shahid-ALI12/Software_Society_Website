@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { seedContent } from '../client/seed-data.js';
 const seedFlag={on:false};
 import { sampleContent } from '../client/sample.js';
-import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
+import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 // Event dates relative to today: +30 days is safely upcoming, −7 days safely past,
@@ -57,7 +57,7 @@ test('admin photo editor saves all photo slots, HOD and Convener text, and serve
  const dom=new JSDOM(readFileSync('admin.html','utf8'));const d=dom.window.document;let save;
  const api=async(action,options)=>{if(action==='me')return {role:'admin'};if(action==='settings-read')return {data:null,version:3};if(action==='settings'){save=options.body;return {version:4};}return {items:[],nextCursor:null};};
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
- await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','settingTextFields','featuredGroups','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders);
+ await new AsyncFunction('document','api','safeImage','fields','kinds','orderedKinds','settingFields','settingTextFields','featuredGroups','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('admin-panel').hidden,false);await d.querySelector('[data-panel=photos-panel]').onclick();
  d.getElementById('site-hero-url').value='https://images.unsplash.com/actual';d.getElementById('site-hero-alt').value='Society team';
  // HOD + Convener text fields exist alongside the photos and must be filled before submit.
@@ -74,7 +74,7 @@ test('admin date picker and explicit publish save public visibility with useful 
  const dom=new JSDOM(readFileSync('admin.html','utf8'));const d=dom.window.document;let saved;
  const api=async(action,options)=>{if(action==='me')return {role:'admin',uploadsEnabled:false};if(action==='content'){saved=options.body;return {id:'saved',version:1};}return {items:[],nextCursor:null};};
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
- await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,eventCategories,cabinetGenders);
+ await new AsyncFunction('document','api','safeImage','fields','kinds','orderedKinds','settingFields','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,orderedKinds,settingFields,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('field-date').type,'date');
  assert.equal(d.getElementById('field-applyDeadline').type,'date');
  d.getElementById('field-title').value='Society workshop';d.getElementById('field-date').value='2026-10-20';
@@ -274,7 +274,9 @@ test('empty sections fall back to editable sample content, with local images onl
   assert.match(d.getElementById('eventsGrid').textContent,/Hands-On Git & GitHub Workshop/);
   assert.match(d.getElementById('noticeContainer').textContent,/Membership & Cabinet Drive/);
   assert.match(d.getElementById('noticeContainer').textContent,/12|Dec 2026|Nov 2026/);
-  assert.match(d.getElementById('alumniGrid').textContent,/Shahmir Khan/);
+  // No placeholder alumni: the directory shows only real, approved people.
+  assert.doesNotMatch(d.getElementById('alumniGrid').textContent,/Shahmir|Zoya|Hamza Rauf/);
+  assert.match(d.getElementById('alumniGrid').textContent,/No alumni profiles yet/);
   assert.equal(d.getElementById('blogGrid').querySelectorAll('.blog-card').length,3);
   assert.match(d.getElementById('cabinetRows').textContent,/President/);
   assert.ok(d.querySelectorAll('.sample-note').length>=4);

@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
-import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
+import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id),state={id:null,version:0,settingsVersion:0,contentCursor:null,inboxCursor:null,usersCursor:null,uploadsEnabled:false};
@@ -35,7 +35,7 @@ function photo(label,prefix,max){
 }
 function editor(item){
  state.id=item?.id||null;state.version=item?.version||0;const kind=$('content-kind').value;$('editor-title').textContent=item?'Edit item':'New item';$('editor-fields').replaceChildren();
- for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo',['cabinet','alumni','featured'].includes(kind)?640:undefined);$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
+ for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo',['cabinet','alumni','featured','credits'].includes(kind)?640:undefined);$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
  // Events gallery: one stored comma-separated URL string, edited via a
  // multi-file uploader plus a paste-URLs textarea with live thumbnails.
  const wrap=node('div',null,'photo-field space-y-2');
@@ -59,13 +59,13 @@ function editor(item){
  const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas.','text-sm text-slate-600');
  wrap.append(lbl,fileWrap,button,preview,hint);refresh();
  $('editor-fields').append(wrap);
-}else{const wrap=input(label,'field-'+key,['description','body','bio'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date'||key==='applyDeadline')wrap.lastChild.type='date';
+}else{const wrap=input(label,'field-'+key,['description','body','bio','message','team'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date'||key==='applyDeadline')wrap.lastChild.type='date';
 // status: the admin decides whether the event belongs under "Upcoming" or
 // "Past Highlights" on the website. Defaults to whatever the event's date
 // implies so editing an old event does not silently move it between tabs.
 if(key==='status'){const select=node('select');select.id='field-status';const options=[['upcoming','Upcoming — event is yet to happen (shows under Upcoming)'],['past','Past highlight — event already happened (shows under Past Highlights)']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}const today=new Date().toISOString().slice(0,10);const derived=!item?'upcoming':(item.data.date&&/^\d{4}-\d{2}-\d{2}$/.test(item.data.date)&&new Date(item.data.date)>=new Date(today)?'upcoming':'past');select.value=['upcoming','past'].includes(item?.data.status)?item.data.status:derived;wrap.replaceChild(select,wrap.lastChild);}
 if((key==='category'&&kind==='events')||(key==='gender'&&kind==='cabinet')){const select=node('select');select.id='field-'+key;for(const [value,label]of Object.entries(key==='category'?eventCategories:cabinetGenders)){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||(key==='category'?'other':'');wrap.replaceChild(select,wrap.lastChild);}
-if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||($('current-session')?.value||'2026-2027');}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder='https://forms.gle/... — registration or apply page (leave empty if not needed)';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
+if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||($('current-session')?.value||'2026-2027');}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='rating'){const select=node('select');select.id='field-rating';for(const [value,label]of [['','No rating'],['5','5 out of 5'],['4','4 out of 5'],['3','3 out of 5'],['2','2 out of 5'],['1','1 out of 5']]){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data.rating||'';wrap.replaceChild(select,wrap.lastChild);}if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder=kind==='events'?'https://forms.gle/... — registration or apply page (leave empty if not needed)':'https://github.com/... — optional, https only';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
  $('content-status').value=item?.status||'draft';
  // Show delete buttons only when editing an existing item. Editors see "Archive" (soft
  // delete), admins also see "Delete forever" (permanent). Both ask for confirmation.
@@ -88,6 +88,15 @@ async function deleteItem(permanent){
  state.id=null;state.version=0;editor();
  try{await loadContent();}catch{}
 }
+// Re-number an ordered list 1..n after moving one item, saving only the rows whose number changed.
+// Each save carries the item's current version, so a concurrent edit by someone else is reported, not overwritten.
+async function moveItem(items,index,dir){
+ const j=index+dir;if(j<0||j>=items.length)return;
+ const list=items.slice();[list[index],list[j]]=[list[j],list[index]];
+ for(let n=0;n<list.length;n++){const it=list[n];if(String(it.data.displayOrder)===String(n+1))continue;
+  const data={...it.data,displayOrder:String(n+1)};
+  await api('content',{method:'POST',authenticated:true,body:{id:it.id,version:it.version,content:{kind:it.kind,status:it.status,data}}});}
+}
 async function loadContent(append=false){const result=await api('list',{kind:$('content-kind').value,cursor:append?state.contentCursor:null,authenticated:true});if(!append)$('content-list').replaceChildren();
  // Cabinet group filter + search: if cabinet is selected, filter items by
  // group AND by search text (name contains search, case-insensitive).
@@ -99,7 +108,11 @@ async function loadContent(append=false){const result=await api('list',{kind:$('
   if(filterVal!=='all') items=items.filter(i=>i.data.group===filterVal);
   if(searchVal) items=items.filter(i=>(i.data.title||'').toLowerCase().includes(searchVal)||(i.data.role||'').toLowerCase().includes(searchVal));
  }
- for(const item of items){const b=node('button',null,'content-list-item');b.type='button';const title=node('strong',item.data.title,'font-semibold text-slate-900');const statusBadge=node('span',item.status,'status-badge '+item.status);b.append(title,statusBadge);b.onclick=()=>{document.querySelectorAll('.content-list-item').forEach(el=>el.classList.remove('active'));b.classList.add('active');editor(item);$('content-form').scrollIntoView({behavior:'smooth',block:'start'});};$('content-list').append(b);}
+ if(orderedKinds.includes(kind))items=items.slice().sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ state.items=items;
+ for(const item of items){const row=node('div',null,'flex items-stretch gap-2');const b=node('button',null,'content-list-item flex-1');b.type='button';const title=node('strong',item.data.title,'font-semibold text-slate-900');const statusBadge=node('span',item.status,'status-badge '+item.status);b.append(title,statusBadge);b.onclick=()=>{document.querySelectorAll('.content-list-item').forEach(el=>el.classList.remove('active'));b.classList.add('active');editor(item);$('content-form').scrollIntoView({behavior:'smooth',block:'start'});};row.append(b);
+  if(orderedKinds.includes(kind)){const at=items.indexOf(item);for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=items.length;m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(items,at,dir);await loadContent();$('admin-status').textContent='Order saved.';});row.append(m);}}
+  $('content-list').append(row);}
  if(!$('content-list').children.length){
   let msg='No items yet. Create the first one.';
   if(kind==='cabinet'&&filterVal!=='all'&&!searchVal) msg='No members in this group. Try a different filter or create a new one.';
@@ -158,7 +171,7 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
   const statusBadge=node('span',item.status,'user-role '+(item.status==='pending'?'member':item.status==='approved'?'editor':item.status==='rejected'?'admin':'member'));
   card.append(statusBadge);
   for(const[key,value]of Object.entries(item.data)){const row=node('div',null,'inbox-row');row.innerHTML='<span class="label">'+key+':</span> '+String(value).replace(/</g,'&lt;').replace(/>/g,'&gt;');card.append(row);}
-  if(item.status==='pending'){const controls=node('div',null,'role-controls');for(const status of item.kind==='alumni'?['approved','rejected']:['reviewed','rejected']){const b=node('button',null,'role-btn');b.innerHTML='<i class="fas '+(status==='approved'?'fa-check':status==='rejected'?'fa-xmark':'fa-check-double')+'"></i> '+status;b.onclick=()=>task(async()=>{await api('moderate',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,status}});await inbox();$('admin-status').textContent='Review saved.';});controls.append(b);}card.append(controls);}
+  if(item.status==='pending'){const controls=node('div',null,'role-controls');for(const status of ['alumni','feedback'].includes(item.kind)?['approved','rejected']:['reviewed','rejected']){const b=node('button',null,'role-btn');b.innerHTML='<i class="fas '+(status==='approved'?'fa-check':status==='rejected'?'fa-xmark':'fa-check-double')+'"></i> '+status;b.onclick=()=>task(async()=>{await api('moderate',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,status}});await inbox();$('admin-status').textContent='Review saved.';});controls.append(b);}card.append(controls);}
   $('inbox-list').append(card);}
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No submissions yet. New contact messages, suggestions and alumni applications will appear here.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
@@ -245,11 +258,107 @@ document.addEventListener('alumni-moderate',e=>task(async()=>{
 }));
 $('alumni-refresh')?.addEventListener('click',()=>task(()=>loadAlumniReview()));
 $('alumni-review-more')?.addEventListener('click',()=>task(()=>loadAlumniReview(true)));
+
+// ===== Feedback moderation (admin only) =====
+// Pending and rejected items come from the private submissions inbox; approved items are the public
+// content rows of kind "feedback", which is where Home visibility and order live.
+let fbStatus='pending',fbSubs=[],fbLive=[];
+async function pageAll(fetchPage){const out=[];let cursor=null,pages=0;do{const r=await fetchPage(cursor);out.push(...r.items);cursor=r.nextCursor;pages++;}while(cursor&&pages<10);return out;}
+async function loadFeedbackPanel(){
+ fbSubs=(await pageAll(cursor=>api('inbox',{cursor,authenticated:true}))).filter(i=>i.kind==='feedback');
+ fbLive=(await pageAll(cursor=>api('list',{kind:'feedback',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ renderFeedbackPanel();
+}
+function fbButton(label,icon,onClick,{danger=false,disabled=false,adminOnly=false}={}){
+ const b=node('button',null,danger?'danger-button':'role-btn');b.type='button';b.innerHTML='<i class="fas '+icon+'"></i> ';b.append(label);
+ b.disabled=disabled;b.dataset.unavailable=String(disabled);if(adminOnly)b.hidden=state.role!=='admin';b.onclick=onClick;return b;
+}
+function fbCard(d,badge){
+ const card=node('article',null,'inbox-card');
+ card.append(node('span',badge,'inbox-kind'));
+ const rows=[['Name',d.name??d.title],['Role',d.role],['Rating',d.rating?d.rating+' / 5':''],['Feedback',d.message]];
+ for(const [k,v]of rows){if(!v)continue;const row=node('div',null,'inbox-row');row.append(node('span',k+':','label'),' ',document.createTextNode(String(v)));card.append(row);}
+ return card;
+}
+function renderFeedbackPanel(){
+ const pending=fbSubs.filter(i=>i.status==='pending'),rejected=fbSubs.filter(i=>i.status==='rejected');
+ $('fb-count-pending').textContent=pending.length;$('fb-count-approved').textContent=fbLive.length;$('fb-count-rejected').textContent=rejected.length;
+ document.querySelectorAll('[data-fb-status]').forEach(b=>b.classList.toggle('active',b.dataset.fbStatus===fbStatus));
+ const list=$('feedback-list');list.replaceChildren();
+ const decide=(item,status)=>task(async()=>{await api('moderate',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,status}});await loadFeedbackPanel();$('admin-status').textContent=status==='approved'?'Feedback approved. It is added to the end of the Home list; move it with the arrows.':'Feedback rejected. It stays hidden.';});
+ const drop=item=>confirmAction('Delete this feedback permanently? This cannot be undone.',async()=>{await api('submission-delete',{method:'POST',authenticated:true,body:{id:item.id,version:item.version}});await loadFeedbackPanel();$('admin-status').textContent='Feedback deleted.';});
+ if(fbStatus==='approved'){
+  fbLive.forEach((it,at)=>{
+   const card=fbCard(it.data,it.status==='published'?'Showing on Home':'Hidden from Home');const bar=node('div',null,'role-controls');
+   bar.append(
+    fbButton('Up','fa-arrow-up',()=>task(async()=>{await moveItem(fbLive,at,-1);await loadFeedbackPanel();$('admin-status').textContent='Order saved.';}),{disabled:at===0}),
+    fbButton('Down','fa-arrow-down',()=>task(async()=>{await moveItem(fbLive,at,1);await loadFeedbackPanel();$('admin-status').textContent='Order saved.';}),{disabled:at===fbLive.length-1}),
+    fbButton(it.status==='published'?'Hide from Home':'Show on Home',it.status==='published'?'fa-eye-slash':'fa-eye',()=>task(async()=>{await api('content',{method:'POST',authenticated:true,body:{id:it.id,version:it.version,content:{kind:'feedback',status:it.status==='published'?'draft':'published',data:it.data}}});await loadFeedbackPanel();$('admin-status').textContent='Saved.';})),
+    fbButton('Delete','fa-trash',()=>confirmAction('Delete this feedback permanently? This cannot be undone.',async()=>{await api('delete',{method:'POST',authenticated:true,body:{id:it.id,version:it.version,permanent:true}});await loadFeedbackPanel();$('admin-status').textContent='Feedback deleted.';}),{danger:true,adminOnly:true}));
+   card.append(bar);list.append(card);});
+ }else{
+  const items=fbStatus==='pending'?pending:rejected;
+  for(const it of items){
+   const card=fbCard(it.data,fbStatus==='pending'?'Waiting for review':'Rejected, not public');const bar=node('div',null,'role-controls');
+   if(fbStatus==='pending')bar.append(fbButton('Approve','fa-check',()=>decide(it,'approved')),fbButton('Reject','fa-xmark',()=>decide(it,'rejected')));
+   else bar.append(fbButton('Approve instead','fa-check',()=>decide(it,'approved')));
+   bar.append(fbButton('Delete','fa-trash',()=>drop(it),{danger:true}));card.append(bar);list.append(card);}
+ }
+ if(!list.children.length)list.append(node('p',{pending:'No feedback is waiting for review.',approved:'No approved feedback yet. Approve a pending item to show it on the Home page.',rejected:'No rejected feedback.'}[fbStatus],'empty-state'));
+}
+document.querySelectorAll('[data-fb-status]').forEach(b=>b.onclick=()=>{fbStatus=b.dataset.fbStatus;renderFeedbackPanel();});
+$('feedback-refresh')?.addEventListener('click',()=>task(loadFeedbackPanel));
+
+// ===== Leadership (featured people) =====
+// One card per person, in display order. The + button adds another slot, so the list never has a fixed size.
+// Order, tab, photo and visibility are all edited here; nothing about these people is hardcoded in the site.
+let leadKey=0,leadItems=[];
+function leadCard(item,at,total){
+ const k='lead-'+(++leadKey),card=node('article',null,'editor-card');card.dataset.slot=k;
+ const head=node('div',null,'flex items-center justify-between gap-3');head.append(node('strong',item?item.data.title||'Untitled':'New person','font-semibold'),node('span',item?(item.status==='published'?'shown':item.status==='draft'?'hidden':'archived'):'not saved yet','status-badge '+(item?.status||'draft')));
+ const name=input('Full name',k+'-name'),role=input('Position / title',k+'-role'),group=node('label','Tab','field-label'),sel=node('select');sel.id=k+'-group';
+ for(const [v,l]of Object.entries(featuredGroups)){const o=node('option',l);o.value=v;sel.append(o);}group.append(sel);
+ const vis=node('label','Visibility','field-label'),vsel=node('select');vsel.id=k+'-status';for(const [v,l]of [['published','Shown on the website'],['draft','Hidden (draft)']]){const o=node('option',l);o.value=v;vsel.append(o);}vis.append(vsel);
+ const ph=photo('Photo',k+'-photo',640);
+ card.append(head,name,role,group,vis,ph);$('lead-list').append(card);
+ name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
+ sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
+ $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
+ const bar=node('div',null,'flex flex-wrap gap-2 pt-2');
+ const save=node('button','Save','primary-button');save.type='button';
+ save.onclick=()=>task(async()=>{
+  const title=name.lastChild.value.trim();if(!title)throw new Error('Enter the full name first.');
+  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
+  await api('content',{method:'POST',authenticated:true,body:{id:item?.id||null,version:item?.version||0,content:{kind:'featured',status:vsel.value,data}}});
+  await loadLeadership();$('admin-status').textContent='Saved. Changes appear on the website within 30 seconds.';});
+ bar.append(save);
+ if(item){
+  for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=leadItems.length;m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(leadItems,at,dir);await loadLeadership();$('admin-status').textContent='Order saved.';});bar.append(m);}
+  const del=node('button',null,'danger-button');del.type='button';del.hidden=state.role!=='admin';del.innerHTML='<i class="fas fa-trash"></i> Delete';
+  del.onclick=()=>confirmAction('Delete '+item.data.title+' permanently? This cannot be undone.',async()=>{await api('delete',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,permanent:true}});await loadLeadership();$('admin-status').textContent='Deleted.';});bar.append(del);
+ }else{const drop=node('button','Remove slot','secondary-button');drop.type='button';drop.onclick=()=>{card.remove();};bar.append(drop);}
+ card.append(bar);return card;
+}
+async function loadLeadership(){
+ leadItems=(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ $('lead-list').replaceChildren();leadItems.forEach((it,at)=>leadCard(it,at,leadItems.length));
+ $('lead-defaults').hidden=leadItems.length>0||state.role!=='admin';
+}
+$('lead-add').onclick=()=>{const c=leadCard(null,leadItems.length,leadItems.length);c.scrollIntoView?.({behavior:'smooth',block:'center'});c.querySelector('input')?.focus();};
+// One-click setup for the two people the site already names (HOD and Convener): reads their names and photos
+// from Photos & Messages so nothing is retyped. Offered only while the list is empty.
+$('lead-defaults-btn').onclick=()=>task(async()=>{
+ const set=await api('settings-read',{authenticated:true}),t=set.data?.texts||{},ph=set.data?.photos||{};
+ const people=[{title:t.hodName||'Dr. Muhammad Asif',role:'Head of Department, NTU Faisalabad',group:'hod',photo:ph.hod},{title:t.convenierName||'Dr. Muhammad Naeem',role:'Program Director BSCS and Convener, SE Society',group:'director',photo:ph.convenier}];
+ for(const [i,p]of people.entries())await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'featured',status:'published',data:{title:p.title,role:p.role,group:p.group,displayOrder:String(i+1),image:p.photo?.url||'',alt:p.photo?.url?(p.photo.alt||p.title):''}}}});
+ await loadLeadership();$('admin-status').textContent='Added. Use + to add Nadeem Faisal or anyone else.';
+});
+
 $('users-refresh').onclick=()=>task(()=>loadUsers());$('users-more').onclick=()=>task(()=>loadUsers(true));
 // loadUsers already shows the API error message in admin-status via task().
 // The 503 from the server now carries a friendly 'Could not load the user
 // list...' message instead of a bare 500, so editors see what to do next.
-document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>task(async()=>{document.querySelectorAll('.manage-panel').forEach(p=>p.hidden=p.id!==b.dataset.panel);document.querySelectorAll('.admin-tabs button').forEach(btn=>btn.classList.toggle('active',btn===b));if(b.dataset.panel==='photos-panel')await loadPhotos();if(b.dataset.panel==='inbox-panel')await inbox();if(b.dataset.panel==='users-panel')await loadUsers();if(b.dataset.panel==='alumni-panel')await loadAlumniReview();$('admin-status').textContent='Ready.';}));
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>task(async()=>{document.querySelectorAll('.manage-panel').forEach(p=>p.hidden=p.id!==b.dataset.panel);document.querySelectorAll('.admin-tabs button').forEach(btn=>btn.classList.toggle('active',btn===b));if(b.dataset.panel==='photos-panel')await loadPhotos();if(b.dataset.panel==='inbox-panel')await inbox();if(b.dataset.panel==='users-panel')await loadUsers();if(b.dataset.panel==='alumni-panel')await loadAlumniReview();if(b.dataset.panel==='feedback-panel')await loadFeedbackPanel();if(b.dataset.panel==='leadership-panel')await loadLeadership();$('admin-status').textContent='Ready.';}));
 // Mark the Content tab as active on initial load.
 document.querySelector('.admin-tabs button[data-panel="content-panel"]')?.classList.add('active');
 await task(async()=>{const user=await api('me',{authenticated:true});if(!['admin','editor'].includes(user.role))throw new Error('Your account has no management role. Ask the society owner to grant access.');state.role=user.role;state.uploadsEnabled=user.uploadsEnabled===true;$('admin-panel').hidden=false;document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=user.role!=='admin');editor();await loadContent();$('admin-status').textContent='Signed in as '+user.role+'.';});
