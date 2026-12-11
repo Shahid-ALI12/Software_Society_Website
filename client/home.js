@@ -1,8 +1,11 @@
 import './styles.css';
 import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } from './api.js';
 import { sampleContent } from './sample.js';
+import { seedContent, showSeedData } from './seed-data.js';
 import { kinds, featuredGroups, eventCategories } from '../shared/content-schema.js';
-const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',live:false,session:'2025-2026',settings:null};
+const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
+// Never show a broken image icon: swap in a local placeholder instead.
+document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||t.dataset.fallbackDone)return;t.dataset.fallbackDone='1';const f=t.dataset.fallback||(t.closest('.avatar-ring,.photo-frame')?'/assets/avatar-hod.svg':t.closest('[data-photo-tile],.blog-image,.hero-photo-wrap')?'/assets/event-placeholder.svg':'');if(f)t.src=f;else t.style.visibility='hidden';},true);
 // Brand loader: fade out once the homepage has either loaded its content or
 // fallen back to sample data. Also has a hard safety timeout (8s) so the
 // overlay never strands a visitor if a script error blocks the ready path.
@@ -63,7 +66,11 @@ function blogFill(n,html){
  return html+`<div class="blog-empty rounded-2xl ${n===1?'md:col-span-2':''} flex flex-col justify-center space-y-3"><h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white">More stories are coming</h3><p class="text-sm text-slate-600 dark:text-slate-300">Want to see your event, project or advice here? Tell us about it.</p>${pitch}</div>`;
 }
 function content(kind){return state.content[kind].map(item=>({...item.data,id:item.id}));}
-function render(){renderHome();renderEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
+function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',cabinet:'cabinetRows',alumni:'alumniGrid',featured:'featuredPanel',posts:'blogGrid'};document.querySelectorAll('.sample-note').forEach(n=>n.remove());for(const [kind,id]of Object.entries(map)){const on=kind==='posts'?state.blogSeeded:state.seeded[kind];const el=$(id);if(!on||!el)continue;const p=document.createElement('p');p.className='sample-note';p.textContent='Sample entries are shown until the society publishes its own.';el.insertAdjacentElement('beforebegin',p);}}
+function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length>=3?real:[...real,...seedContent.posts.slice(0,3-real.length)];state.blogSeeded=state.content.posts.length>real.length;}
+function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function render(){renderCore();markSeeds();}
+function renderCore(){renderHome();renderEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -83,6 +90,7 @@ function renderHome(){
  // Filter by placement: only 'homepage' or 'both' (or missing = old data = both).
  const core=content('cabinet').filter(m=>m.session===state.session&&m.group==='core'&&(m.placement==='homepage'||m.placement==='both'||!m.placement)).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0)).slice(0,3);
  if($('homeExecutiveGrid'))$('homeExecutiveGrid').innerHTML=core.map(m=>`<article class="profile-card rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 mx-auto mb-5">${avatar(m)}</div><h3 class="font-bold text-lg sm:text-xl text-slate-900 dark:text-white">${esc(m.title)}</h3><div class="role-label mt-2">${esc(m.role)}</div></article>`).join('')||empty;
+ if($('blogGrid'))ensureBlogSeeds();
  if($('blogGrid'))$('blogGrid').innerHTML=blogFill(content('posts').length,content('posts').map(b=>`<button type="button" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3" data-blog="${esc(b.id)}"><div class="blog-image">${image(b,'w-full h-56 sm:h-64 lg:h-72 object-cover')}</div><h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(b.title)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">${esc(b.description)}</p><p class="text-sm text-brand-700 dark:text-brand-400 font-medium">By ${esc(b.author)}</p></button>`).join(''));
  const t=state.settings?.texts||{};
  for(const [id,key]of [['about-intro','aboutIntro'],['about-vision','aboutVision'],['about-mission','aboutMission'],['about-ntu','aboutNtu'],['about-dai','aboutDai'],['about-society','aboutSociety']]){if(t[key]&&$(id))$(id).textContent=t[key];}
@@ -222,7 +230,7 @@ function openEventModal(ev){
  `;
  openModal('bioModal');
 }
-function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><span class="text-xs text-brand-700">${esc(n.category)}</span><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
+function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
  const sessions=[...new Set(content('cabinet').map(m=>m.session))].sort().reverse();const previous=select.value;
@@ -321,7 +329,7 @@ let lastFocus;
 function openModal(id){lastFocus=document.activeElement;const modal=$(id);modal.classList.remove('hidden');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',id==='blogModal'?'Article':id==='lightboxModal'?'Photo preview':id==='bioModal'?'Member biography':'Alumni application');modal.querySelector('button,input')?.focus();}
 function closeModal(id){$(id).classList.add('hidden');lastFocus?.focus();}
 function showToast(message){$('toastMsg').textContent=message;$('toast').classList.remove('translate-y-20','opacity-0');setTimeout(()=>$('toast').classList.add('translate-y-20','opacity-0'),5000);}
-// Open the biography modal for a cabinet member OR HOD/Convenier.
+// Open the biography modal for a cabinet member OR HOD/Convener.
 // member = {title(name), role, bio, image, alt}
 function openBioModal(member){
  const content=$('bioModalContent');if(!content)return;
@@ -337,13 +345,13 @@ function openBioModal(member){
  `;
  openModal('bioModal');
 }
-// Open bio modal for HOD or Convenier using settings data.
+// Open bio modal for HOD or Convener using settings data.
 function openSettingsBioModal(who){
  const t=state.settings?.texts||{};
  const p=state.settings?.photos?.[who]||{};
  const member={
-  title:who==='hod'?(t.hodName||'HOD'):(t.convenierName||'Convenier'),
-  role:who==='hod'?(t.hodTitle||'Head of Department'):(t.convenierTitle||'Society Convenier'),
+  title:who==='hod'?(t.hodName||'HOD'):(t.convenierName||'Convener'),
+  role:who==='hod'?(t.hodTitle||'Head of Department'):(t.convenierTitle||'Society Convener'),
   bio:who==='hod'?t.hodBio:t.convenierBio,
   image:p.url,alt:p.alt,
   link:who==='hod'?t.hodLink:t.convenierLink
@@ -420,10 +428,11 @@ try{
  if(settingsResult){
   const settings=settingsResult.data;state.session=settings?.currentSession||'2026-2027';state.settings=settings;
   document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
+  const grid=$('aboutInfraGrid');if(grid){grid.querySelectorAll('[data-extra-tile]').forEach(n=>n.remove());[4,5,6].forEach(n=>{const p=settings?.photos?.['campus'+n];const u=p?.url&&safeImage(p.url);if(!u)return;const d=document.createElement('div');d.dataset.extraTile='1';d.dataset.photoTile='';d.className='group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800';const im=document.createElement('img');im.src=u;im.alt=p.alt||'Campus photo';im.loading='lazy';im.className='w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300';d.append(im);grid.append(d);});}
   const infra=$('aboutInfra');if(infra)infra.hidden=!infra.querySelector('[data-photo-tile]:not([hidden])');
   const logos=$('aboutLogos');if(logos)logos.hidden=!logos.querySelector('figure:not([hidden])');
  }
- kinds.forEach((kind,i)=>{const result=kindResults[i];if(result&&Array.isArray(result.items)){state.content[kind]=result.items;state.cursors[kind]=result.nextCursor;$('more-'+kind).hidden=!result.nextCursor;}});
+ kinds.forEach((kind,i)=>{const result=kindResults[i];if(result&&Array.isArray(result.items)){state.content[kind]=(result.items.length||!showSeedData||kind==='posts')?result.items:structuredClone(seedContent[kind]||[]);state.seeded[kind]=showSeedData&&kind!=='posts'&&!result.items.length&&(seedContent[kind]||[]).length>0;state.cursors[kind]=result.nextCursor;$('more-'+kind).hidden=!result.nextCursor;}});
  // Auto-load ALL cabinet pages so all 25+ members show at once (no "Load more" button).
  if(state.cursors['cabinet']){
   let cursor=state.cursors['cabinet'];
@@ -439,8 +448,9 @@ try{
   const mb=$('more-cabinet');if(mb)mb.hidden=true;
  }
  state.live=true;$('cabinetSessionSelect').value=state.session;render();initCabinetReveal();document.querySelectorAll('button[type="submit"]').forEach(b=>b.disabled=false);
- const ds=$('data-status');if(ds) ds.textContent='Society content is connected. Sign in with a verified email to send submissions.';
+ const ds=$('data-status');if(ds) ds.textContent='Society content is connected.';
 }catch{
  const ds=$('data-status');if(ds) ds.textContent='Website preview — showing sample content while the database connection is being configured. Submissions are currently unavailable.';
+ kinds.forEach(k=>{state.seeded[k]=showSeedData&&k!=='posts'&&(seedContent[k]||[]).length>0;});markSeeds();
 }
 hideBrandLoader();

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { seedContent } from '../client/seed-data.js';
+const seedFlag={on:false};
 import { sampleContent } from '../client/sample.js';
 import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
@@ -15,7 +17,7 @@ async function home(api){
  const timers=new Set();
  const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
  try{
-  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','seedContent','showSeedData','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,seedContent,seedFlag.on,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
  }finally{
   for(const id of timers)clearInterval(id);
  }
@@ -33,7 +35,7 @@ test('backend failure keeps sample content visible and reports submission failur
  const dom=await home(async()=>{throw new Error('outage');});const d=dom.window.document;
  // The brand loader clears even on outage and the sample events stay on screen.
  assert.ok(d.getElementById('brand-loader').classList.contains('hidden-loader'));
- assert.match(d.getElementById('eventsGrid').textContent,/NTU Annual Hackathon 2026/);
+ assert.match(d.getElementById('eventsGrid').textContent,/Freelancing and AI Summit 2026/);
  // Forms stay usable; the server remains the authority, so a submit surfaces the API failure.
  const form=d.getElementById('contactForm');form.querySelector('input[type=text]').value='Member';form.querySelector('input[type=email]').value='member@example.com';form.querySelector('textarea').value='Please share the event details.';
  await form.onsubmit({preventDefault(){}});assert.equal(form.querySelector('.form-status').textContent,'outage');
@@ -48,20 +50,20 @@ test('contact form waits for API success and reports persistence failure accurat
  const d=dom.window.document,form=d.getElementById('contactForm');form.querySelector('input[type=text]').value='Member';form.querySelector('input[type=email]').value='member@example.com';form.querySelector('textarea').value='Please share the event details.';
  await form.onsubmit({preventDefault(){}});assert.equal(write.kind,'contact');assert.equal(write.authenticated,false);assert.ok(write.key);assert.equal(form.querySelector('.form-status').textContent,'Service unavailable');assert.equal(form.querySelector('input[type=text]').value,'Member');dom.window.close();
 });
-test('admin photo editor saves all photo slots, HOD and Convenier text, and server version',async()=>{
+test('admin photo editor saves all photo slots, HOD and Convener text, and server version',async()=>{
  const dom=new JSDOM(readFileSync('admin.html','utf8'));const d=dom.window.document;let save;
  const api=async(action,options)=>{if(action==='me')return {role:'admin'};if(action==='settings-read')return {data:null,version:3};if(action==='settings'){save=options.body;return {version:4};}return {items:[],nextCursor:null};};
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
  await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','settingTextFields','featuredGroups','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('admin-panel').hidden,false);await d.querySelector('[data-panel=photos-panel]').onclick();
  d.getElementById('site-hero-url').value='https://images.unsplash.com/actual';d.getElementById('site-hero-alt').value='Society team';
- // HOD + Convenier text fields exist alongside the photos and must be filled before submit.
+ // HOD + Convener text fields exist alongside the photos and must be filled before submit.
  d.getElementById('text-hodName').value='Dr. Test';d.getElementById('text-hodTitle').value='HOD';d.getElementById('text-hodMessage').value='Welcome';
- d.getElementById('text-convenierName').value='Mr. Conv';d.getElementById('text-convenierTitle').value='Convenier';d.getElementById('text-convenierMessage').value='Hi all';
+ d.getElementById('text-convenierName').value='Mr. Conv';d.getElementById('text-convenierTitle').value='Convener';d.getElementById('text-convenierMessage').value='Hi all';
  d.getElementById('photos-form').onsubmit({preventDefault(){}});await new Promise(setImmediate);
  assert.equal(save.version,3);assert.equal(save.data.photos.hero.alt,'Society team');assert.equal(Object.keys(save.data.photos).length,Object.keys(settingFields).length);
  assert.equal(save.data.texts.hodName,'Dr. Test');assert.equal(save.data.texts.hodTitle,'HOD');
- assert.equal(save.data.texts.convenierName,'Mr. Conv');assert.equal(save.data.texts.convenierTitle,'Convenier');
+ assert.equal(save.data.texts.convenierName,'Mr. Conv');assert.equal(save.data.texts.convenierTitle,'Convener');
  assert.match(d.getElementById('admin-status').textContent,/saved/);dom.window.close();
 });
 
@@ -210,4 +212,31 @@ test('server accepts valid event category and cabinet gender, rejects invalid on
  assert.equal(validateAlumni(a).email,'ali@example.com');
  assert.throws(()=>validateAlumni({...a,email:'nope'}));
  assert.throws(()=>validateAlumni({...a,consent:false}));
+});
+
+test('empty sections fall back to editable sample content, with local images only',async()=>{
+ seedFlag.on=true;
+ try{
+  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:{items:[],nextCursor:null});
+  const d=dom.window.document;
+  assert.match(d.getElementById('eventsGrid').textContent,/Freelancing and AI Summit 2026/);
+  assert.match(d.getElementById('eventsGrid').textContent,/Collaborative Logo-Design Competition/);
+  assert.match(d.getElementById('eventsGrid').textContent,/Hands-On Git & GitHub Workshop/);
+  assert.match(d.getElementById('noticeContainer').textContent,/Membership & Cabinet Drive/);
+  assert.match(d.getElementById('noticeContainer').textContent,/12|Dec 2026|Nov 2026/);
+  assert.match(d.getElementById('alumniGrid').textContent,/Shahmir Khan/);
+  assert.equal(d.getElementById('blogGrid').querySelectorAll('.blog-card').length,3);
+  assert.match(d.getElementById('cabinetRows').textContent,/President/);
+  assert.ok(d.querySelectorAll('.sample-note').length>=4);
+  assert.equal([...d.querySelectorAll('img')].filter(i=>/images\.unsplash/.test(i.src)).length,0);
+  assert.equal(d.querySelectorAll('[data-site-photo="campus4"],[data-site-photo="campus5"],[data-site-photo="campus6"]').length,0);
+  dom.window.close();
+ }finally{seedFlag.on=false;}
+});
+
+test('instagram handle and convener wording are corrected',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/ntusose|Convenier/);
+ assert.match(html,/href="https:\/\/www\.instagram\.com\/se_society_ntu\/"[^>]*target="_blank"/);
+ assert.match(html,/@se_society_ntu/);
 });

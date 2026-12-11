@@ -11,7 +11,7 @@ export async function api(action,{kind,cursor,method='GET',body,key,authenticate
  if(!response.ok){const error=new Error(data.message||'Request failed. Please try again.');error.status=response.status;throw error;}return data;
 }
 export function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-export function safeImage(value){try{const u=new URL(value);return u.protocol==='https:'&&['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
+export function safeImage(value){if(typeof value==='string'&&/^\/assets\/[A-Za-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/.test(value))return value;try{const u=new URL(value);return u.protocol==='https:'&&['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function safeLinkedIn(value){try{const u=new URL(value);return u.protocol==='https:'&&['www.linkedin.com','linkedin.com'].includes(u.hostname)&&u.pathname.startsWith('/in/')?u.href:'';}catch{return '';}}
 // Event photo galleries: a stored comma-separated URL string becomes a bounded
 // list of provider-whitelisted image URLs. Anything unsafe is silently dropped

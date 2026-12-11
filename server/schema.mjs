@@ -67,6 +67,7 @@ export function validateContent(body){
   if(!data.status)data.status=data.date>=new Date().toISOString().slice(0,10)?'upcoming':'past';
   if(!['upcoming','past'].includes(data.status))throw invalid('Choose the event status: upcoming or past.');
  }
+ if(body.kind==='notices'&&data.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date))||new Date(data.date).toISOString().slice(0,10)!==data.date))throw invalid('Choose a valid notice date.');
  if(body.kind==='cabinet' && (!/^20\d{2}-20\d{2}$/.test(data.session)||!['core','exec','general'].includes(data.group)))throw invalid('Choose a cabinet group and enter the session as 2026-2027.');
  if(body.kind==='cabinet'&&!Object.keys(cabinetGenders).includes(data.gender))throw invalid('Choose male, female or leave gender unset.');
  // placement: where to show this member. Default to 'both' for old data.
