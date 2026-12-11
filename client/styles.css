@@ -375,3 +375,9 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 .events-section-head:first-child { margin-top: 0; }
 .events-section-head h3 { font-family: 'Source Serif 4', serif; font-size: 1.15rem; font-weight: 700; }
 .events-section-head span { font-size: 12px; font-weight: 600; color: #78716c; }
+
+/* ===== Shorter photo areas on phones so pages are not endlessly long ===== */
+@media (max-width: 639px) {
+  #eventsGrid .blog-image img { height: 128px !important; }
+  #aboutInfraGrid img { height: 170px !important; }
+}
