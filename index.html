@@ -570,7 +570,9 @@
                     <button onclick="switchTab('alumni')" class="nav-btn-premium nav-btn" data-target="alumni">Alumni</button>
                     <button onclick="switchTab('about')" class="nav-btn-premium nav-btn" data-target="about">About</button>
                     <button onclick="switchTab('suggestion')" class="nav-btn-premium nav-btn" data-target="suggestion">Suggestion</button>
+                    <button onclick="switchTab('feedback')" class="nav-btn-premium nav-btn" data-target="feedback">Feedback</button>
                     <button onclick="switchTab('contact')" class="nav-btn-premium nav-btn" data-target="contact">Contact</button>
+                    <button onclick="switchTab('others')" class="nav-btn-premium nav-btn" data-target="others">Others</button>
                 </nav>
 
                 <!-- Actions: Profile circle (when signed in) or nothing -->
@@ -596,7 +598,9 @@
             <button onclick="switchTab('alumni')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Alumni Directory</button>
             <button onclick="switchTab('about')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">About Society</button>
             <button onclick="switchTab('suggestion')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Suggestion Box</button>
+            <button onclick="switchTab('feedback')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Feedback</button>
             <button onclick="switchTab('contact')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Contact Us</button>
+            <button onclick="switchTab('others')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Others (Projects &amp; Credits)</button>
         </div>
 
     <!-- MAIN CONTENT CONTAINER -->
@@ -690,6 +694,18 @@
                 </div>
                 <div id="featuredTabs" class="flex bg-slate-200 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold flex-wrap gap-1"></div>
                 <div id="featuredPanel" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6"></div>
+            </section>
+
+            <!-- What people are saying: approved feedback only (admin chooses which items show and in what order) -->
+            <section id="feedbackSection" class="reveal-up space-y-6" hidden>
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">What people are saying</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Feedback from students, alumni and visitors, reviewed by the society team before it appears here.</p>
+                    </div>
+                    <button type="button" onclick="switchTab('feedback')" class="blog-pitch">Share your feedback</button>
+                </div>
+                <div id="feedbackGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
 
             <!-- Featured Blog / Articles -->
@@ -924,6 +940,70 @@
                 <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="sugWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
             </form>
             </div>
+        </div>
+
+        <!-- FEEDBACK TAB: separate from the Suggestion Box. Nothing is public until an admin approves it. -->
+        <div id="tab-feedback" class="tab-content space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-2">
+                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Share Your Feedback</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Tell us what the society or this website has meant to you. The team reads every message before anything is shown on the site. Have an idea or a request instead? Use the <button type="button" onclick="switchTab('suggestion')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Suggestion Box</button>.</p>
+            </div>
+            <div class="max-w-2xl mx-auto w-full">
+                <form id="feedbackForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fbName" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your name <span class="text-red-600">*</span></label>
+                            <input type="text" id="fbName" maxlength="80" required autocomplete="name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label for="fbRole" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your role (optional)</label>
+                            <input type="text" id="fbRole" maxlength="80" placeholder="Student, alumnus, visitor" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="fbRating" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Rating (optional)</label>
+                        <select id="fbRating" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="">No rating</option>
+                            <option value="5">5 out of 5</option>
+                            <option value="4">4 out of 5</option>
+                            <option value="3">3 out of 5</option>
+                            <option value="2">2 out of 5</option>
+                            <option value="1">1 out of 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="fbMessage" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your feedback <span class="text-red-600">*</span></label>
+                        <textarea id="fbMessage" rows="5" minlength="10" maxlength="600" required placeholder="What worked well, and what could be better?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">10 to 600 characters. Links are not accepted.</p>
+                    </div>
+                    <label class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="fbConsent" required class="mt-1 h-4 w-4 accent-[#8a2a2e]">
+                        <span>If the team approves it, my name, role and feedback may be shown publicly on this website.</span>
+                    </label>
+                    <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="fbWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+                    <p class="form-status text-sm" role="status"></p>
+                    <button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Send feedback</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- OTHERS TAB: Projects and Credits sub-pages (/others and /others/credits) -->
+        <div id="tab-others" class="tab-content space-y-8">
+            <div class="space-y-2">
+                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Others</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400">What our members have built, and the people behind this website.</p>
+            </div>
+            <div id="othersTabs" class="event-chips" role="group" aria-label="Others sections">
+                <button type="button" class="event-chip" data-others="projects" aria-pressed="true" onclick="switchOthers('projects')">Projects</button>
+                <button type="button" class="event-chip" data-others="credits" aria-pressed="false" onclick="switchOthers('credits')">Credits</button>
+            </div>
+            <section id="othersProjects" aria-label="Projects">
+                <div id="projectsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+            <section id="othersCredits" aria-label="Website credits" hidden>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">The people who designed, built and maintain this website.</p>
+                <div id="creditsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
         </div>
 
         <!-- 8. CONTACT TAB -->

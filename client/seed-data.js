@@ -49,10 +49,7 @@ export const seedPosts = [
   item('post-web', { title: 'Building Scalable Web Apps with React and Tailwind', author: 'Zain Ul Abideen', description: 'Practical habits for clean state management and reusable interface components.', body: 'Keep state close to where it is used, split large components early, and write small reusable pieces. A consistent design system makes a growing interface much easier to maintain.', image: '', alt: '' })
 ];
 
-export const seedAlumni = [
-  item('alumni-1', { title: 'Shahmir Khan', batch: '2019-2023', role: 'Full-Stack Engineer', linkedin: '', image: '', alt: '' }),
-  item('alumni-2', { title: 'Zoya Fatima', batch: '2018-2022', role: 'DevOps Engineer', linkedin: '', image: '', alt: '' }),
-  item('alumni-3', { title: 'Hamza Rauf', batch: '2020-2024', role: 'Machine Learning Engineer', linkedin: '', image: '', alt: '' })
-];
+// Alumni samples were removed: the directory only ever shows real, approved alumni.
+export const seedAlumni = [];
 
-export const seedContent = { events: seedEvents, notices: seedNotices, posts: seedPosts, cabinet: seedCabinet, gallery: [], alumni: seedAlumni, featured: seedFeatured };
+export const seedContent = { events: seedEvents, notices: seedNotices, posts: seedPosts, cabinet: seedCabinet, gallery: [], alumni: seedAlumni, featured: seedFeatured, projects: [], credits: [], feedback: [] };

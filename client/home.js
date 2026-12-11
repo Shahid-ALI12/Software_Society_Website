@@ -3,7 +3,7 @@ import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } f
 import { sampleContent } from './sample.js';
 import { seedContent, showSeedData } from './seed-data.js';
 import { kinds, featuredGroups, eventCategories } from '../shared/content-schema.js';
-const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
+const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',featuredGroup:'all',othersSub:'projects',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
 // Never show a broken image icon: swap in a local placeholder instead.
 document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||t.dataset.fallbackDone)return;t.dataset.fallbackDone='1';const f=t.dataset.fallback||(t.closest('.avatar-ring,.photo-frame')?'/assets/avatar-hod.svg':t.closest('[data-photo-tile],.blog-image,.hero-photo-wrap')?'/assets/event-placeholder.svg':'');if(f)t.src=f;else t.style.visibility='hidden';},true);
 // Brand loader: fade out once the homepage has either loaded its content or
@@ -72,7 +72,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -371,27 +371,60 @@ function renderAlumni(){if(!$('alumniGrid'))return;
   </article>`;
  }).join('');
 }
-// Featured people: render one tab per group (HOD, Director, Patrons, Dean, etc.).
-// Each tab shows the published featured members for that group, sorted by displayOrder.
-// When no featured members exist for any group the entire section is hidden so the
-// homepage stays clean for societies that haven't populated it yet.
+// Lower displayOrder shows first; items without a number count as 0 and keep the order the API gave them.
+const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
+// Department Leadership: ONE list ordered by the admin's display order (so Asif, Naeem, Nadeem Faisal
+// follow the numbers set in the admin panel). The chips only filter that list. "All" is the default;
+// the chips appear only when two or more groups have people. A person whose group is not a known
+// one (old data, typo) is shown under "Other" instead of silently disappearing.
 function renderFeatured(){
  const wrap=$('featuredSection');
  if(!wrap)return;
- const all=content('featured');
+ const all=content('featured').map(p=>({...p,group:featuredGroups[p.group]?p.group:'other'})).sort(byOrder);
  if(!all.length){wrap.hidden=true;return;}
  wrap.hidden=false;
  const groups=Object.keys(featuredGroups).filter(g=>all.some(p=>p.group===g));
- if(!groups.length){wrap.hidden=true;return;}
- const tabs=$('featuredTabs');tabs.replaceChildren();
- const panel=$('featuredPanel');panel.replaceChildren();
- groups.forEach((g,i)=>{
-  const tab=document.createElement('button');tab.type='button';tab.className='featured-tab'+(i===0?' active':'');tab.textContent=featuredGroups[g];tab.dataset.group=g;tab.onclick=()=>{document.querySelectorAll('.featured-tab').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.featured-pane').forEach(p=>p.hidden=p.dataset.group!==g);};
-  const pane=document.createElement('div');pane.className='featured-pane'+(i===0?'':' hidden-Pane');pane.dataset.group=g;pane.hidden=i!==0;
-  const items=all.filter(p=>p.group===g).sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0));
-  pane.innerHTML=items.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('')||empty;
-  tabs.append(tab);panel.append(pane);
- });
+ if(state.featuredGroup!=='all'&&!groups.includes(state.featuredGroup))state.featuredGroup='all';
+ const tabs=$('featuredTabs');tabs.hidden=groups.length<2;
+ tabs.replaceChildren(...['all',...groups].map(g=>{const b=document.createElement('button');b.type='button';b.className='featured-tab'+(g===state.featuredGroup?' active':'');b.textContent=g==='all'?'All':featuredGroups[g];b.dataset.group=g;b.setAttribute('aria-pressed',String(g===state.featuredGroup));b.onclick=()=>{state.featuredGroup=g;renderFeatured();};return b;}));
+ const shown=state.featuredGroup==='all'?all:all.filter(p=>p.group===state.featuredGroup);
+ $('featuredPanel').innerHTML=shown.map(p=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('');
+}
+// Others > Projects. Order, visibility and content are all admin-controlled.
+function renderProjects(){
+ const el=$('projectsGrid');if(!el)return;
+ const items=content('projects').sort(byOrder);
+ if(!items.length){el.innerHTML='<p class="empty-state" style="grid-column:1/-1;">No projects have been published yet.</p>';return;}
+ el.innerHTML=items.map(p=>{
+  const link=safeLink(p.link),team=String(p.team||'').split(',').map(n=>n.trim()).filter(Boolean);
+  return `<article class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
+   ${safeImage(p.image)?`<div class="blog-image">${image(p,'w-full h-48 object-cover')}</div>`:''}
+   <div class="p-5 space-y-3 flex-1 flex flex-col">
+    <h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(p.title)}</h3>
+    <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap">${esc(p.description)}</p>
+    ${team.length?`<p class="text-xs text-slate-500 dark:text-slate-400"><span class="font-semibold">Team:</span> ${team.map(esc).join(', ')}</p>`:''}
+    ${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-arrow-up-right-from-square text-xs"></i> View project</a>`:''}
+   </div>
+  </article>`;}).join('');
+}
+// Others > Credits: who built and maintains the website.
+function renderCredits(){
+ const el=$('creditsList');if(!el)return;
+ const items=content('credits').sort(byOrder);
+ if(!items.length){el.innerHTML='<p class="empty-state" style="grid-column:1/-1;">Credits have not been added yet.</p>';return;}
+ el.innerHTML=items.map(c=>{
+  const link=safeLink(c.link);let host='';try{host=new URL(link).hostname.replace(/^www\./,'');}catch{}
+  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(c.role)}</p>${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-xs font-semibold text-slate-600 dark:text-slate-300 hover:underline break-all">${esc(host)}</a>`:''}</article>`;}).join('');
+}
+// Home > What people are saying. Only admin-approved, published feedback ever reaches this list;
+// the section stays hidden while there is none. Text is escaped, never inserted as HTML.
+function renderFeedback(){
+ const sec=$('feedbackSection'),grid=$('feedbackGrid');if(!sec||!grid)return;
+ const items=content('feedback').sort(byOrder).slice(0,6);
+ sec.hidden=!items.length;
+ grid.innerHTML=items.map(f=>{
+  const r=Number(f.rating),stars=Number.isInteger(r)&&r>=1&&r<=5?`<div class="feedback-stars" role="img" aria-label="Rated ${r} out of 5">${'\u2605'.repeat(r)}${'\u2606'.repeat(5-r)}</div>`:'';
+  return `<figure class="feedback-card rounded-2xl p-6 border border-slate-200 dark:border-slate-800">${stars}<blockquote class="text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap">${esc(f.message)}</blockquote><figcaption><span class="font-bold text-slate-900 dark:text-white">${esc(f.title)}</span>${f.role?`<span class="text-slate-500 dark:text-slate-400">, ${esc(f.role)}</span>`:''}</figcaption></figure>`;}).join('');
 }
 let lastFocus;
 function openModal(id){lastFocus=document.activeElement;const modal=$(id);modal.classList.remove('hidden');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',id==='blogModal'?'Article':id==='lightboxModal'?'Photo preview':id==='bioModal'?'Member biography':'Alumni application');modal.querySelector('button,input')?.focus();}
@@ -443,20 +476,28 @@ function openSettingsBioModal(who){
 // (e.g. "/events", "/about") instead of a "/#tab" hash, so the address bar,
 // bookmarks, shared links and the browser's back/forward both show and
 // restore the right page. vercel.json rewrites these paths to index.html.
-const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','contact'];
-function pathForTab(tab){return tab==='home'?'/':'/'+tab;}
-function applyTab(tab){
+const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','feedback','contact','others'];
+// Others has two sub-pages: /others (Projects, the default) and /others/credits.
+const othersSubs=['projects','credits'];
+function pathForTab(tab,sub){return tab==='home'?'/':tab==='others'&&sub==='credits'?'/others/credits':'/'+tab;}
+function applyOthers(sub){
+ if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
+ if($('othersProjects'))$('othersProjects').hidden=sub!=='projects';if($('othersCredits'))$('othersCredits').hidden=sub!=='credits';
+ document.querySelectorAll('#othersTabs [data-others]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.others===sub)));
+}
+function applyTab(tab,sub){
+ if(tab==='others')applyOthers(sub);
  document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));
  document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});
 }
-function switchTab(tab){
- applyTab(tab);
+function switchTab(tab,sub){
+ applyTab(tab,sub);
  $('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
  // Push tab changes to history so the phone's native back button (and our
  // floating Back FAB) can navigate between tabs the way users expect, and
  // so the URL itself always reflects the open tab.
- const path=pathForTab(tab);
- if(window.location.pathname!==path)history.pushState({tab},'',path);
+ const path=pathForTab(tab,state.othersSub);
+ if(window.location.pathname!==path)history.pushState({tab,sub:state.othersSub},'',path);
 }
 function toggleMobileMenu(){const menu=$('mobileMenu');menu.classList.toggle('hidden');const open=!menu.classList.contains('hidden');$('menuToggle').setAttribute('aria-expanded',String(open));document.body.style.overflow=open?'hidden':'';}
 // Dark mode toggle removed per owner request — site always stays in light mode.
@@ -466,21 +507,23 @@ function goBack(){if(history.state?.tab&&history.state.tab!=='home'){window.hist
 function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 // Work out which tab a URL path points at: "/events" -> "events", "/" (or
 // anything we don't recognise, e.g. a stray trailing slash) -> "home".
-function tabFromPath(pathname){const seg=pathname.replace(/^\/+|\/+$/g,'');return tabPaths.includes(seg)?seg:'home';}
+function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');const tab=tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
+// Switch between Projects and Credits without scrolling the page back to the top.
+function switchOthers(sub){applyOthers(sub);const path=pathForTab('others',state.othersSub);if(window.location.pathname!==path)history.pushState({tab:'others',sub:state.othersSub},'',path);}
 // Listen for popstate so when the user hits the phone's native Back button
 // (or our floating Back button) we restore the previous tab instead of
 // leaving the site entirely on the first back press. Reads the URL itself
 // (not just history.state) so it also works after a manual address-bar edit.
-window.addEventListener('popstate',()=>{applyTab(tabFromPath(window.location.pathname));window.scrollTo({top:0,behavior:'smooth'});});
+window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pathname);applyTab(r.tab,r.sub);window.scrollTo({top:0,behavior:'smooth'});});
 // On first load, open directly on whichever tab the URL points at — so
 // sharing, bookmarking or refreshing on e.g. /about lands on that page
 // instead of always resetting to Home. replaceState seeds history.state
 // so the first "back" press (and the floating Back FAB) behave correctly.
-{const initialTab=tabFromPath(window.location.pathname);applyTab(initialTab);history.replaceState({tab:initialTab},'',pathForTab(initialTab));}
+{const r=routeFromPath(window.location.pathname);applyTab(r.tab,r.sub);history.replaceState({tab:r.tab,sub:r.sub},'',pathForTab(r.tab,r.sub));}
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
 function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}
-Object.assign(window,{filterEventCategory,switchTab,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
+Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openSettingsBioModal});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));
@@ -490,12 +533,13 @@ document.addEventListener('click',e=>{
  if(photo&&photo.dataset.photo){$('lightboxImg').src=photo.dataset.photo;openModal('lightboxModal');}
 });
 document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));if(e.key==='Escape'){if(modal)closeModal(modal.id);$('mobileMenu').classList.add('hidden');$('menuToggle').setAttribute('aria-expanded','false');}if(e.key==='Tab'&&modal){const elements=[...modal.querySelectorAll('button,a,input,select,textarea')].filter(n=>!n.disabled),first=elements[0],last=elements.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
-const containers={events:'eventsGrid',posts:'blogGrid',notices:'noticeContainer',cabinet:'generalBodyGrid',gallery:'galleryGrid',alumni:'alumniGrid',featured:'featuredPanel'};
+const containers={events:'eventsGrid',posts:'blogGrid',notices:'noticeContainer',cabinet:'generalBodyGrid',gallery:'galleryGrid',alumni:'alumniGrid',featured:'featuredPanel',projects:'projectsGrid',credits:'creditsList',feedback:'feedbackGrid'};
 for(const kind of kinds){const button=document.createElement('button');button.className='secondary-button load-more';button.textContent='Load more '+kind;button.hidden=true;button.id='more-'+kind;const fallback=$(containers[kind])||$('featuredPanel');if(fallback)fallback.after(button);button.onclick=async()=>{button.disabled=true;try{const page=await api('public',{kind,cursor:state.cursors[kind]});const known=new Set(state.content[kind].map(i=>i.id));state.content[kind].push(...page.items.filter(i=>!known.has(i.id)));state.cursors[kind]=page.nextCursor;button.hidden=!page.nextCursor;render();}catch(e){showToast(e.message);}finally{button.disabled=false;}};}
 function wireForm(id,kind,body){const form=$(id);if(!form)return;/* form may be absent on this page — skip wiring instead of crashing */
-let pending=false,key=null;form.addEventListener('input',()=>{if(!pending)key=null;});form.onsubmit=async e=>{e.preventDefault();if(pending||!state.live)return;pending=true;key||=crypto.randomUUID();const button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');if(button)button.disabled=true;if(status)status.textContent='Saving…';try{await api('submission',{kind,method:'POST',authenticated:false,body:body(form),key});form.reset();key=null;if(status)status.textContent=kind==='alumni'?'Application saved for review. Your profile is not public until approved.':'Saved to the society inbox. Thank you.';}catch(error){if(status)status.textContent=error.message;}finally{pending=false;if(button)button.disabled=false;}};}
+let pending=false,key=null;form.addEventListener('input',()=>{if(!pending)key=null;});form.onsubmit=async e=>{e.preventDefault();if(pending||!state.live)return;pending=true;key||=crypto.randomUUID();const button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');if(button)button.disabled=true;if(status)status.textContent='Saving…';try{await api('submission',{kind,method:'POST',authenticated:false,body:body(form),key});form.reset();key=null;if(status)status.textContent=kind==='alumni'?'Application saved for review. Your profile is not public until approved.':kind==='feedback'?'Thank you. Your feedback is saved and will only appear on the website after the team approves it.':'Saved to the society inbox. Thank you.';}catch(error){if(status)status.textContent=error.message;}finally{pending=false;if(button)button.disabled=false;}};}
 wireForm('suggestionForm','suggestion',()=>{const cat=$('sugCategory');return {category:cat?cat.value:'general',name:$('sugName')?.value||'',email:$('sugEmail')?.value||'',message:$('sugMessage')?.value||'',website:$('sugWebsite')?.value||''};});
 wireForm('contactForm','contact',form=>({name:form.querySelector('input[type="text"]').value,email:form.querySelector('input[type="email"]').value,message:form.querySelector('textarea').value,website:$('contactWebsite')?.value||''}));
+wireForm('feedbackForm','feedback',()=>({name:$('fbName').value,role:$('fbRole').value,message:$('fbMessage').value,rating:$('fbRating').value,consent:$('fbConsent').checked,website:$('fbWebsite').value}));
 wireForm('alumniForm','alumni',()=>({name:$('almName').value,batch:$('almBatch').value,role:$('almRole').value,linkedin:$('almLinkedIn').value,email:$('almEmail').value,website:$('almWebsite').value,consent:$('alumniConsent').checked}));
 render();
 
