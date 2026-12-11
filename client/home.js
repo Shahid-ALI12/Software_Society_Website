@@ -111,6 +111,16 @@ function statusChip(s){return `<span class="text-xs font-semibold px-2 py-0.5 ro
 const catLabel=e=>eventCategories[e.category]||'';
 function renderEventChips(all){const wrap=$('eventCategoryChips');if(!wrap)return;const present=Object.keys(eventCategories).filter(k=>all.some(e=>(e.category||'other')===k));wrap.hidden=present.length<2;wrap.replaceChildren(...[['all','All categories'],...present.map(k=>[k,eventCategories[k]])].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.dataset.cat=k;b.textContent=label;b.setAttribute('aria-pressed',String(state.eventCategory===k));b.onclick=()=>filterEventCategory(k);return b;}));}
 function filterEventCategory(k){state.eventCategory=k;renderEvents();}
+function renderEventSections(list,card,total){
+ const grid=$('eventsGrid');if(!grid)return;
+ if(!list.length){grid.innerHTML=total?'<p class="empty-state" style="grid-column:1/-1;">No events match these filters.</p>':empty;return;}
+ const byDate=dir=>(a,b)=>dir*String(a.date).localeCompare(String(b.date));
+ const up=list.filter(e=>eventStatus(e)==='upcoming').sort(byDate(1)),past=list.filter(e=>eventStatus(e)==='past').sort(byDate(-1));
+ if(state.eventFilter==='upcoming'){grid.innerHTML=up.map(card).join('');return;}
+ if(state.eventFilter==='past'){grid.innerHTML=past.map(card).join('');return;}
+ const head=(t,n)=>`<div class="events-section-head"><h3>${t}</h3><span>${n}</span></div>`;
+ grid.innerHTML=head('Upcoming Events',up.length)+(up.length?up.map(card).join(''):'<p class="empty-state" style="grid-column:1/-1;">No upcoming events right now. Have a look at the highlights below.</p>')+(past.length?head('Past Highlights',past.length)+past.map(card).join(''):'');
+}
 function renderEvents(){
  const allEvents=content('events');
  renderEventChips(allEvents);
@@ -118,7 +128,7 @@ function renderEvents(){
  const list=allEvents.filter(e=>(state.eventFilter==='all'||eventStatus(e)===state.eventFilter)&&(state.eventCategory==='all'||(e.category||'other')===state.eventCategory));
  if($('eventsHeading'))$('eventsHeading').textContent={all:'All Events',upcoming:'Upcoming Events',past:'Past Highlights'}[state.eventFilter]||'All Events';
  // Render event cards grid — clickable for details
- if($('eventsGrid'))$('eventsGrid').innerHTML=list.map(e=>{
+ const eventCard=e=>{
   const url=safeImage(e.image),apply=safeLink(e.link),photos=safeImageList(e.photos);
   return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
@@ -134,7 +144,8 @@ function renderEvents(){
     </div>
    </div>
   </div>`;
- }).join('')||(allEvents.length?'<p class="empty-state" style="grid-column:1/-1;">No events match these filters.</p>':empty);
+ };
+ renderEventSections(list,eventCard,allEvents.length);
  // Render slideshow with all events that have images
  renderSlideshow(allEvents.filter(e=>safeImage(e.image)));
 }

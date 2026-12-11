@@ -31,5 +31,5 @@ export const settingTextFields = {hodName:'HOD name',hodTitle:'HOD title',hodMes
 export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office'};
 
 // Event categories: the key is stored, the label is shown to visitors.
-export const eventCategories = {workshop:'Workshop',competition:'Competition',seminar:'Seminar',hackathon:'Hackathon',industry:'Freelancing & Industry',other:'Other'};
+export const eventCategories = {workshop:'Workshop',competition:'Competition',seminar:'Seminar',hackathon:'Hackathon',bootcamp:'Bootcamp',industry:'Freelancing & Industry',social:'Meetup & Social',other:'Other'};
 export const cabinetGenders = {'':'Not set (neutral avatar)',male:'Male',female:'Female'};

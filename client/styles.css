@@ -369,3 +369,9 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 .featured-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .featured-pane[hidden] { display: none; }
 @media (min-width: 640px) { .featured-pane { gap: 24px; } }
+
+/* ===== Events: Upcoming / Past sections ===== */
+.events-section-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin-top: 10px; padding-left: 12px; border-left: 3px solid #8a2a2e; }
+.events-section-head:first-child { margin-top: 0; }
+.events-section-head h3 { font-family: 'Source Serif 4', serif; font-size: 1.15rem; font-weight: 700; }
+.events-section-head span { font-size: 12px; font-weight: 600; color: #78716c; }

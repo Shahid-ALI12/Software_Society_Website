@@ -14,6 +14,10 @@ export const seedEvents = [
   item('event-git', { title: 'Hands-On Git & GitHub Workshop', date: '2026-09-23', status: 'past', category: 'workshop', location: 'NTU Faisalabad', link: '', description: 'A practical workshop on version control: branching, pull requests, code review and collaborating on a shared repository.', image: img, alt: 'Hands-On Git and GitHub Workshop', photos: '' })
 ];
 
+// Two more samples so every section (Upcoming and Past) and more categories show up.
+seedEvents.unshift(item('event-bootcamp', { title: 'Web Development Bootcamp: Spring Intake', date: '2027-01-20', status: 'upcoming', category: 'bootcamp', location: 'NTU Faisalabad', link: '', description: 'A hands-on bootcamp covering HTML, CSS, JavaScript and building your first full web application with a team.', image: img, alt: 'Web Development Bootcamp', photos: '' }));
+seedEvents.push(item('event-meetup', { title: 'New Member Orientation & Meetup', date: '2026-09-05', status: 'past', category: 'social', location: 'NTU Faisalabad', link: '', description: 'An introduction to the society, its teams and upcoming activities, followed by an open meetup for new and existing members.', image: img, alt: 'New Member Orientation and Meetup', photos: '' }));
+
 export const seedNotices = [
   item('notice-membership', { title: 'Membership & Cabinet Drive', category: 'Membership', date: '2026-12-08', description: 'Applications are open for SE Society membership and for roles in the next cabinet. Students from all semesters can apply through the society before the deadline announced by the cabinet.' }),
   item('notice-bootcamp', { title: 'Upcoming Technical Bootcamp Registration', category: 'Bootcamp', date: '2026-12-03', description: 'Registration for the next technical bootcamp is now open. Seats are limited, so register early and bring your own laptop on the day.' }),
