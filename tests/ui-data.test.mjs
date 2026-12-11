@@ -119,22 +119,26 @@ test('events with a registration link render safe Apply buttons and full (uncrop
  dom.window.close();
 });
 
-test('past events never show an Apply Now button (grid, slideshow or modal)',async()=>{
+test('past events never show an Apply Now button (grid, slideshow or modal) and show a Done pill instead',async()=>{
  const items=[{id:'1',data:{title:'Bootcamp 2025',date:inDays(-7),location:'MP Hall',description:'A bootcamp that already happened',image:'https://images.unsplash.com/photo-1',alt:'Event photo',link:'https://forms.gle/old-apply'}}];
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
  const d=dom.window.document;
- // Card grid: status chip flips to "Ended" and the registration link is dropped.
+ // Card grid: status chip flips to "Ended", the registration link is dropped
+ // and a disabled "Done" pill takes its place.
  const card=d.querySelector('[data-event-id="1"]');
  assert.match(card.textContent,/Ended/);
  assert.equal(card.querySelectorAll('a[target="_blank"]').length,0);
- // Slideshow still shows the event (photos remain) — without an Apply button.
+ assert.match(card.textContent,/Done/);
+ // Slideshow still shows the event (photos remain) — without an Apply button, with Done instead.
  const track=d.getElementById('slideshowTrack');
  assert.ok(track.querySelector('img.object-contain'));
  assert.equal(track.querySelectorAll('a[target="_blank"]').length,0);
- // Details modal: opens fine, but shows no Apply link either.
+ assert.match(track.textContent,/Done/);
+ // Details modal: opens fine, shows no Apply link, shows Done instead.
  card.click();
  assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
  assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
+ assert.match(d.getElementById('bioModalContent').textContent,/Done/);
  dom.window.close();
 });
 

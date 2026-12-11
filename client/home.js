@@ -72,7 +72,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -122,6 +122,43 @@ function applyLink(e){
  return safeLink(e.link);
 }
 const catLabel=e=>eventCategories[e.category]||'';
+// Apply / Done control shown on event cards, the slideshow and the details
+// modal. Once an event has actually happened (eventStatus === 'past') it
+// always shows a disabled "Done" pill instead of "Apply Now" — even if a
+// registration link is still saved on the record — so visitors never try
+// to apply to something that already took place. A still-upcoming event
+// past its optional applyDeadline just drops the button (applyLink('')),
+// since registration being closed isn't the same as the event being over.
+const applyVariants={
+ card:'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition',
+ slide:'shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-lg shadow-sm transition',
+ modal:'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-lg shadow-sm transition'
+};
+function applyButtonHTML(e,variant){
+ const base=applyVariants[variant]||applyVariants.card;
+ if(eventStatus(e)==='past')return `<span class="${base} bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400 cursor-not-allowed" aria-disabled="true" title="This event has ended"><i class="fas fa-check"></i> Done</span>`;
+ const apply=applyLink(e);
+ return apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="${base} bg-brand-700 hover:bg-brand-800 text-white"><i class="fas fa-user-plus"></i> Apply Now</a>`:'';
+}
+// Event card markup — shared by the Events & Gallery grid and the homepage
+// "Explore Events" preview grid.
+function eventCardHTML(e){
+ const url=safeImage(e.image),photos=safeImageList(e.photos);
+ return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
+  ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
+  <div class="p-4 space-y-2">
+   <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
+   <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
+   ${catLabel(e)?`<p class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(e))}</p>`:''}
+   <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
+   ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
+   <div class="flex flex-wrap items-center gap-2 pt-1">
+    <p class="text-xs text-brand-700 dark:text-brand-400 font-medium">View details</p>
+    ${applyButtonHTML(e,'card')}
+   </div>
+  </div>
+ </div>`;
+}
 function renderEventChips(all){const wrap=$('eventCategoryChips');if(!wrap)return;const present=Object.keys(eventCategories).filter(k=>all.some(e=>(e.category||'other')===k));wrap.hidden=present.length<2;wrap.replaceChildren(...[['all','All categories'],...present.map(k=>[k,eventCategories[k]])].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.dataset.cat=k;b.textContent=label;b.setAttribute('aria-pressed',String(state.eventCategory===k));b.onclick=()=>filterEventCategory(k);return b;}));}
 function filterEventCategory(k){state.eventCategory=k;renderEvents();}
 function renderEventSections(list,card,total){
@@ -140,45 +177,45 @@ function renderEvents(){
  if(state.eventCategory!=='all'&&!allEvents.some(e=>(e.category||'other')===state.eventCategory))state.eventCategory='all';
  const list=allEvents.filter(e=>(state.eventFilter==='all'||eventStatus(e)===state.eventFilter)&&(state.eventCategory==='all'||(e.category||'other')===state.eventCategory));
  if($('eventsHeading'))$('eventsHeading').textContent={all:'All Events',upcoming:'Upcoming Events',past:'Past Highlights'}[state.eventFilter]||'All Events';
- // Render event cards grid — clickable for details
- const eventCard=e=>{
-  const url=safeImage(e.image),apply=applyLink(e),photos=safeImageList(e.photos);
-  return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
-   ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
-   <div class="p-4 space-y-2">
-    <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
-    <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
-    ${catLabel(e)?`<p class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(e))}</p>`:''}
-    <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
-    ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
-    <div class="flex flex-wrap items-center gap-2 pt-1">
-     <p class="text-xs text-brand-700 dark:text-brand-400 font-medium">View details</p>
-     ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-lg transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
-    </div>
-   </div>
-  </div>`;
- };
- renderEventSections(list,eventCard,allEvents.length);
+ renderEventSections(list,eventCardHTML,allEvents.length);
  // Render slideshow with all events that have images
- renderSlideshow(allEvents.filter(e=>safeImage(e.image)));
+ renderSlideshowInto('events',allEvents.filter(e=>safeImage(e.image)));
+}
+// Homepage "Explore Events" preview: the same auto-rotating slideshow as the
+// Events & Gallery tab, plus a short list of the next few upcoming events.
+function renderHomeEvents(){
+ const allEvents=content('events');
+ renderSlideshowInto('home',allEvents.filter(e=>safeImage(e.image)));
+ const grid=$('homeEventsGrid');if(!grid)return;
+ const upcoming=allEvents.filter(e=>eventStatus(e)==='upcoming').sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3);
+ if(!upcoming.length){grid.innerHTML=allEvents.length?'<p class="empty-state" style="grid-column:1/-1;">No upcoming events right now — check out the past highlights.</p>':empty;return;}
+ grid.innerHTML=upcoming.map(eventCardHTML).join('');
 }
 
-// Slideshow logic
-let slideIndex=0,slideTimer=null,slideItems=[];
-function renderSlideshow(events){
- if(!events.length){const ss=document.getElementById('eventSlideshow');if(ss)ss.style.display='none';return;}
- const ss=document.getElementById('eventSlideshow');if(ss)ss.style.display='';
- slideItems=events;
- slideIndex=0;
- const track=document.getElementById('slideshowTrack');
- const dots=document.getElementById('slideDots');
+// Slideshow logic — the same auto-rotating slideshow is used on both the
+// homepage ("Explore Events") and the Events & Gallery tab, each with its
+// own DOM ids and its own rotation state so the two run independently.
+const slideIds={
+ events:{wrap:'eventSlideshow',track:'slideshowTrack',dots:'slideDots',prev:'slidePrev',next:'slideNext'},
+ home:{wrap:'homeEventSlideshow',track:'homeSlideshowTrack',dots:'homeSlideDots',prev:'homeSlidePrev',next:'homeSlideNext'}
+};
+const slideStates={};
+function renderSlideshowInto(key,events){
+ const ids=slideIds[key];if(!ids)return;
+ const ss=document.getElementById(ids.wrap);
+ if(!events.length){if(ss)ss.style.display='none';return;}
+ if(ss)ss.style.display='';
+ const st=slideStates[key]||(slideStates[key]={index:0,timer:null,items:[]});
+ st.items=events;st.index=0;
+ const track=document.getElementById(ids.track);
+ const dots=document.getElementById(ids.dots);
  if(!track||!dots)return;
  // Photo display: the slide band is much wider than tall, so a plain
  // object-cover fill zooms portrait photos into a giant cropped slice.
  // Instead the photo is shown in full (object-contain, centred) over a
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
  track.innerHTML=events.map(e=>{
-  const url=safeImage(e.image),apply=applyLink(e);
+  const url=safeImage(e.image);
   // overflow-hidden on EACH slide is required: the blurred cover copy is
   // scaled 1.15x so its edges stay soft, and without per-slide clipping the
   // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
@@ -190,34 +227,38 @@ function renderSlideshow(events){
    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
    <div class="absolute bottom-0 left-0 right-0 p-6 text-white flex flex-wrap items-end justify-between gap-3">
     <div><p class="text-xs text-brand-300 font-semibold mb-1">${esc(e.date)}</p><h3 class="text-xl font-bold">${esc(e.title)}</h3><p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p></div>
-    ${apply?`<a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-2 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold rounded-lg shadow-sm transition"><i class="fas fa-user-plus"></i> Apply Now</a>`:''}
+    ${applyButtonHTML(e,'slide')}
    </div>
   </div>`;
  }).join('');
  dots.innerHTML=events.map((_,i)=>`<button type="button" class="rounded-full transition" style="width:${i===0?'24px':'8px'};height:8px;background:${i===0?'#c26a6b':'rgba(255,255,255,0.4)'};" data-slide="${i}" aria-label="Slide ${i+1}"></button>`).join('');
- dots.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>{goToSlide(Number(btn.dataset.slide));resetSlideTimer();});
- updateSlide();
- startSlideTimer();
+ dots.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>{goToSlide(key,Number(btn.dataset.slide));resetSlideTimer(key);});
+ updateSlide(key);
+ startSlideTimer(key);
 }
-function updateSlide(){
- const track=document.getElementById('slideshowTrack');if(!track)return;
- track.style.transform=`translateX(-${slideIndex*100}%)`;
- const dots=document.getElementById('slideDots');if(!dots)return;
+function updateSlide(key){
+ const ids=slideIds[key],st=slideStates[key];if(!ids||!st)return;
+ const track=document.getElementById(ids.track);if(!track)return;
+ track.style.transform=`translateX(-${st.index*100}%)`;
+ const dots=document.getElementById(ids.dots);if(!dots)return;
  dots.querySelectorAll('[data-slide]').forEach((btn,i)=>{
-  btn.style.width=i===slideIndex?'24px':'8px';
-  btn.style.background=i===slideIndex?'#c26a6b':'rgba(255,255,255,0.4)';
+  btn.style.width=i===st.index?'24px':'8px';
+  btn.style.background=i===st.index?'#c26a6b':'rgba(255,255,255,0.4)';
  });
 }
-function goToSlide(i){if(!slideItems.length)return;slideIndex=(i+slideItems.length)%slideItems.length;updateSlide();}
-function nextSlide(){goToSlide(slideIndex+1);}
-function prevSlide(){goToSlide(slideIndex-1);}
-function startSlideTimer(){clearInterval(slideTimer);slideTimer=setInterval(nextSlide,4000);}
-function resetSlideTimer(){clearInterval(slideTimer);startSlideTimer();}
-// Wire up slideshow buttons (once, on load)
+function goToSlide(key,i){const st=slideStates[key];if(!st||!st.items.length)return;st.index=(i+st.items.length)%st.items.length;updateSlide(key);}
+function nextSlide(key){goToSlide(key,(slideStates[key]?.index||0)+1);}
+function prevSlide(key){goToSlide(key,(slideStates[key]?.index||0)-1);}
+function startSlideTimer(key){const st=slideStates[key];if(!st)return;clearInterval(st.timer);st.timer=setInterval(()=>nextSlide(key),4000);}
+function resetSlideTimer(key){const st=slideStates[key];if(!st)return;clearInterval(st.timer);startSlideTimer(key);}
+// Wire up slideshow buttons (once, on load) for every slideshow instance
 document.addEventListener('DOMContentLoaded',()=>{
- const prev=document.getElementById('slidePrev'),next=document.getElementById('slideNext');
- if(prev)prev.onclick=()=>{prevSlide();resetSlideTimer();};
- if(next)next.onclick=()=>{nextSlide();resetSlideTimer();};
+ for(const key of Object.keys(slideIds)){
+  const ids=slideIds[key];
+  const prev=document.getElementById(ids.prev),next=document.getElementById(ids.next);
+  if(prev)prev.onclick=()=>{prevSlide(key);resetSlideTimer(key);};
+  if(next)next.onclick=()=>{nextSlide(key);resetSlideTimer(key);};
+ }
 });
 // Event card click → open event details modal
 document.addEventListener('click',e=>{
@@ -230,7 +271,7 @@ document.addEventListener('click',e=>{
 });
 function openEventModal(ev){
  const content2=$('bioModalContent');if(!content2)return;
- const url=safeImage(ev.image),apply=applyLink(ev),photos=safeImageList(ev.photos);
+ const url=safeImage(ev.image),photos=safeImageList(ev.photos),applyHtml=applyButtonHTML(ev,'modal');
  content2.innerHTML=`
   <div class="space-y-4">
    ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
@@ -249,7 +290,7 @@ function openEventModal(ev){
     </div>
     <p class="text-xs text-slate-400 mt-2">Tap a photo to view it full size.</p>
    </div>`:''}
-   ${apply?`<div class="text-center pt-2"><a href="${esc(apply)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold rounded-lg shadow-sm transition"><i class="fas fa-user-plus"></i> Apply Now</a></div>`:''}
+   ${applyHtml?`<div class="text-center pt-2">${applyHtml}</div>`:''}
   </div>
  `;
  openModal('bioModal');
