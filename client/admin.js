@@ -59,7 +59,7 @@ function editor(item){
  const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas.','text-sm text-slate-600');
  wrap.append(lbl,fileWrap,button,preview,hint);refresh();
  $('editor-fields').append(wrap);
-}else{const wrap=input(label,'field-'+key,['description','body','bio'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date')wrap.lastChild.type='date';
+}else{const wrap=input(label,'field-'+key,['description','body','bio'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date'||key==='applyDeadline')wrap.lastChild.type='date';
 // status: the admin decides whether the event belongs under "Upcoming" or
 // "Past Highlights" on the website. Defaults to whatever the event's date
 // implies so editing an old event does not silently move it between tabs.

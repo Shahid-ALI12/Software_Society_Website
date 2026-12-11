@@ -66,6 +66,10 @@ export function validateContent(body){
   if(!Object.keys(eventCategories).includes(data.category))throw invalid('Choose a valid event category.');
   if(!data.status)data.status=data.date>=new Date().toISOString().slice(0,10)?'upcoming':'past';
   if(!['upcoming','past'].includes(data.status))throw invalid('Choose the event status: upcoming or past.');
+  // Optional registration deadline: the public site stops showing the Apply
+  // Now button once the deadline day has passed, even while the event itself
+  // is still upcoming. Empty means no deadline — registration stays open.
+  if(data.applyDeadline&&(!/^\d{4}-\d{2}-\d{2}$/.test(data.applyDeadline)||!Number.isFinite(Date.parse(data.applyDeadline))||new Date(data.applyDeadline).toISOString().slice(0,10)!==data.applyDeadline))throw invalid('Choose a valid apply deadline using the date picker, or leave it empty.');
  }
  if(body.kind==='notices'&&data.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date))||new Date(data.date).toISOString().slice(0,10)!==data.date))throw invalid('Choose a valid notice date.');
  if(body.kind==='cabinet' && (!/^20\d{2}-20\d{2}$/.test(data.session)||!['core','exec','general'].includes(data.group)))throw invalid('Choose a cabinet group and enter the session as 2026-2027.');

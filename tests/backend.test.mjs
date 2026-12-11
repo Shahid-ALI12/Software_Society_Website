@@ -87,6 +87,12 @@ test('schemas reject impossible dates, unexpected fields, consent bypass and hug
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-11-30',status:'finished'}}));
  assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2020-01-01'}}).data.status,'past');
  assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01'}}).data.status,'upcoming');
+ // Apply deadline: optional; when present it must be a real calendar date,
+ // because the public site hides the Apply Now button once the day is over.
+ assert.equal(validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01',applyDeadline:'2099-01-05'}}).data.applyDeadline,'2099-01-05');
+ assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01',applyDeadline:'2099-13-40'}}));
+ assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01',applyDeadline:'05/01/2099'}}));
+ assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2099-01-01',applyDeadline:'next Friday'}}));
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',ownerId:'attacker'}}));
  assert.throws(()=>validateContent({kind:'notices',status:'published',data:{title:'A',description:'x'.repeat(4001)}}));
  assert.throws(()=>validateAlumni({name:'A',batch:'2026',role:'Developer',linkedin:'',consent:false}));

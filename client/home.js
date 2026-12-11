@@ -112,7 +112,15 @@ function eventStatus(e){const today=new Date().toISOString().slice(0,10);if(e.st
 function statusChip(s){return `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Ended'}</span>`;}
 // Registration only makes sense before an event happens: past events keep
 // their photos, details and "Ended" chip, but never an Apply Now button.
-function applyLink(e){return eventStatus(e)==='upcoming'?safeLink(e.link):'';}
+// An optional applyDeadline (last day to register) hides the button too,
+// even while the event itself is still upcoming — apply stays open through
+// the whole deadline day, then disappears the day after.
+function applyLink(e){
+ if(eventStatus(e)!=='upcoming')return '';
+ const dl=e.applyDeadline;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(dl||'')&&dl<new Date().toISOString().slice(0,10))return '';
+ return safeLink(e.link);
+}
 const catLabel=e=>eventCategories[e.category]||'';
 function renderEventChips(all){const wrap=$('eventCategoryChips');if(!wrap)return;const present=Object.keys(eventCategories).filter(k=>all.some(e=>(e.category||'other')===k));wrap.hidden=present.length<2;wrap.replaceChildren(...[['all','All categories'],...present.map(k=>[k,eventCategories[k]])].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.dataset.cat=k;b.textContent=label;b.setAttribute('aria-pressed',String(state.eventCategory===k));b.onclick=()=>filterEventCategory(k);return b;}));}
 function filterEventCategory(k){state.eventCategory=k;renderEvents();}

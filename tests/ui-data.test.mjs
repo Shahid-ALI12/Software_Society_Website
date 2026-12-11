@@ -76,9 +76,12 @@ test('admin date picker and explicit publish save public visibility with useful 
  const source=readFileSync('client/admin.js','utf8').replace(/^import .*;\n/gm,'');
  await new AsyncFunction('document','api','safeImage','fields','kinds','settingFields','eventCategories','cabinetGenders',source)(d,api,safeImage,fields,kinds,settingFields,eventCategories,cabinetGenders);
  assert.equal(d.getElementById('field-date').type,'date');
+ assert.equal(d.getElementById('field-applyDeadline').type,'date');
  d.getElementById('field-title').value='Society workshop';d.getElementById('field-date').value='2026-10-20';
+ d.getElementById('field-applyDeadline').value='2026-10-18';
  d.getElementById('content-form').onsubmit({preventDefault(){},submitter:d.querySelector('[data-publish]')});await new Promise(setImmediate);
  assert.equal(saved.content.status,'published');assert.equal(saved.content.data.date,'2026-10-20');
+ assert.equal(saved.content.data.applyDeadline,'2026-10-18');
  assert.match(d.getElementById('admin-status').textContent,/Published and saved/);
  assert.equal(d.querySelector('input[type=file]').disabled,true);dom.window.close();
 });
@@ -130,6 +133,27 @@ test('past events never show an Apply Now button (grid, slideshow or modal)',asy
  assert.equal(track.querySelectorAll('a[target="_blank"]').length,0);
  // Details modal: opens fine, but shows no Apply link either.
  card.click();
+ assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+ assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
+ dom.window.close();
+});
+
+test('an upcoming event stops showing Apply Now once its registration deadline passes',async()=>{
+ const items=[
+  {id:'1',data:{title:'Spring Bootcamp',date:inDays(20),location:'Lab 01',description:'Deadline still ahead',image:'',alt:'',link:'https://forms.gle/open',applyDeadline:inDays(10)}},
+  {id:'2',data:{title:'Autumn Meetup',date:inDays(20),location:'MP Hall',description:'Deadline has passed',image:'',alt:'',link:'https://forms.gle/expired',applyDeadline:inDays(-1)}}
+ ];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ // Both events are still upcoming (their dates are ahead), but only the one
+ // whose apply deadline has not passed keeps a working registration link.
+ const grid=d.getElementById('eventsGrid');
+ const links=[...grid.querySelectorAll('a[target="_blank"]')];
+ assert.equal(links.length,1);
+ assert.equal(links[0].href,'https://forms.gle/open');
+ assert.match(d.querySelector('[data-event-id="2"]').textContent,/Upcoming/); // event itself is not "Ended"
+ // Expired-deadline event: details modal opens fine but offers no Apply button.
+ d.querySelector('[data-event-id="2"]').click();
  assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
  assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
  dom.window.close();

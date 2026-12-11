@@ -3,7 +3,7 @@ export const fields = {
  // `status` is the admin's call on whether an event is still to come or already
  // happened — the website's "Upcoming" / "Past Highlights" tabs follow it.
  // Events saved before this field existed fall back to deriving it from `date`.
- events: { title: 'Title', date: 'Date (YYYY-MM-DD)', status: 'Event status (upcoming = will happen, past = already happened)', category: 'Category', location: 'Location', link: 'Apply / registration link (https://...)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
+ events: { title: 'Title', date: 'Date (YYYY-MM-DD)', status: 'Event status (upcoming = will happen, past = already happened)', category: 'Category', location: 'Location', link: 'Apply / registration link (https://...)', applyDeadline: 'Apply deadline (optional — last day to register)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
  notices: { title: 'Title', category: 'Tag (e.g. Membership, Bootcamp)', date: 'Date (optional)', description: 'Notice text' },
  posts: { title: 'Title', author: 'Author', description: 'Summary', body: 'Article', image: 'Photo URL', alt: 'Photo description' },
  // displayOrder lets the admin choose who appears first on the homepage
