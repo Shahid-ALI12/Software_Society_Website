@@ -126,7 +126,7 @@
         .cab-photo-wrap { position: relative; cursor: pointer; }
         /* Avatar ring: no coloured border — plain circle, just a soft shadow. */
         .cab-photo-wrap .avatar-ring {
-            padding: 0; border-radius: 50%;
+            padding: 0; border-radius: 50%; overflow: hidden;
             background: transparent;
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
@@ -163,37 +163,22 @@
            same row appear side-by-side. Photo size scales down for higher
            row numbers so the president (row 1) is biggest, row 2 is medium,
            row 3+ is smaller. */
-        .cabinet-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 32px 24px; }
-        .cabinet-row .cab-photo-wrap { width: 168px; max-width: 44vw; }
-        .cabinet-row .cab-photo-wrap { display: flex; flex-direction: column; align-items: center; }
-        /* Row 1 = biggest (president-level) — lifted up with minimal margin */
-        .cabinet-row[data-row="1"] { margin-top: 0; margin-bottom: 24px; }
-        .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 200px; height: 200px; }
-        .cabinet-row[data-row="1"] .cab-info .name { font-size: 18px; }
-        .cabinet-row[data-row="1"] .cab-info .role-label { font-size: 12px; padding: 4px 14px; }
-        /* Row 2 = medium (VP / Co-P / Chairman / GenSec level) */
-        .cabinet-row[data-row="2"] { margin-bottom: 24px; }
-        .cabinet-row[data-row="2"] .cab-photo-wrap .avatar-ring { width: 150px; height: 150px; }
-        .cabinet-row[data-row="2"] .cab-info .name { font-size: 15px; }
-        /* Row 3 = heads level — same size as row 4+ so ALL heads/general are identical */
-        .cabinet-row[data-row="3"] { margin-bottom: 24px; }
-        .cabinet-row[data-row="3"] .cab-photo-wrap .avatar-ring { width: 112px; height: 112px; }
-        .cabinet-row[data-row="3"] .cab-info .name { font-size: 13px; }
-        /* Row 4+ = general body level — same size as row 3 */
-        .cabinet-row[data-row="4"] .cab-photo-wrap .avatar-ring,
-        .cabinet-row[data-row="5"] .cab-photo-wrap .avatar-ring,
-        .cabinet-row[data-row="6"] .cab-photo-wrap .avatar-ring { width: 104px; height: 104px; }
-        .cabinet-row[data-row="4"] .cab-info .name,
-        .cabinet-row[data-row="5"] .cab-info .name,
-        .cabinet-row[data-row="6"] .cab-info .name { font-size: 13px; }
-        @media (max-width: 640px) {
-            .cabinet-row { gap: 28px 18px; }
-            .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 200px; height: 200px; }
-            .cabinet-row[data-row="2"] .cab-photo-wrap .avatar-ring { width: 150px; height: 150px; }
-            .cabinet-row[data-row="3"] .cab-photo-wrap .avatar-ring { width: 100px; height: 100px; }
-            .cabinet-row[data-row="4"] .cab-photo-wrap .avatar-ring,
-            .cabinet-row[data-row="5"] .cab-photo-wrap .avatar-ring,
-            .cabinet-row[data-row="6"] .cab-photo-wrap .avatar-ring { width: 100px; height: 100px; }
+        .cabinet-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 22px 14px; margin-bottom: 20px; }
+        .cabinet-row .cab-photo-wrap { display: flex; flex-direction: column; align-items: center; width: calc(50% - 7px); max-width: 170px; }
+        .cabinet-row .cab-photo-wrap .avatar-ring { width: 88px; height: 88px; }
+        .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 108px; height: 108px; }
+        .cabinet-row .cab-info { margin-top: 8px; }
+        .cabinet-row .cab-info .name { font-size: 13px; }
+        .cabinet-row .cab-info .role-label { font-size: 11px; padding: 2px 8px; }
+        .cabinet-row[data-row="1"] .cab-info .name { font-size: 15px; }
+        @media (min-width: 640px) {
+            .cabinet-row { gap: 28px 24px; margin-bottom: 28px; }
+            .cabinet-row .cab-photo-wrap { width: 160px; }
+            .cabinet-row .cab-photo-wrap .avatar-ring { width: 104px; height: 104px; }
+            .cabinet-row[data-row="1"] .cab-photo-wrap .avatar-ring { width: 136px; height: 136px; }
+            .cabinet-row[data-row="2"] .cab-photo-wrap .avatar-ring { width: 120px; height: 120px; }
+            .cabinet-row .cab-info .name { font-size: 14px; }
+            .cabinet-row[data-row="1"] .cab-info .name { font-size: 17px; }
         }
 
         /* Cabinet rows — scroll reveal animation (same as .reveal-up) */
@@ -219,8 +204,8 @@
         .cabinet-section-head {
             display: flex; align-items: center; gap: 10px;
             font-size: 18px; font-weight: 700; color: #0f172a;
-            margin-top: 20px; margin-bottom: 16px;
-            padding-top: 16px; border-top: 1px solid #e7e5e4;
+            margin-top: 8px; margin-bottom: 14px;
+            padding-top: 14px; border-top: 1px solid #e7e5e4;
             width: 100%;
         }
         .cabinet-section-head::before {
