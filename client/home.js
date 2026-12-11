@@ -183,11 +183,14 @@ function renderEvents(){
  // Render slideshow with all events that have images
  renderSlideshowInto('events',allEvents.filter(e=>safeImage(e.image)));
 }
-// Homepage "Explore Events" preview: just the same auto-rotating slideshow
-// as the Events & Gallery tab, shown small — the full grid of events stays
-// on the Events tab only.
+// Homepage "Explore Events" preview: a small auto-rotating slideshow of
+// UPCOMING events only (past/completed events stay out of the homepage
+// teaser — they're still visible under "Past Highlights" on the Events
+// tab). The full grid of events stays on the Events tab only.
 function renderHomeEvents(){
- renderSlideshowInto('home',content('events').filter(e=>safeImage(e.image)));
+ const upcomingWithImages=content('events').filter(e=>safeImage(e.image)&&eventStatus(e)==='upcoming');
+ const section=$('homeEventsSection');if(section)section.hidden=!upcomingWithImages.length;
+ renderSlideshowInto('home',upcomingWithImages);
 }
 
 // Slideshow logic — the same auto-rotating slideshow is used on both the
@@ -435,10 +438,25 @@ function openSettingsBioModal(who){
  `;
  openModal('bioModal');
 }
-function switchTab(tab){document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});$('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
+// The tabs this single page serves, and the clean URL path each one lives
+// at. "home" is the root ("/") — every other tab gets its own real path
+// (e.g. "/events", "/about") instead of a "/#tab" hash, so the address bar,
+// bookmarks, shared links and the browser's back/forward both show and
+// restore the right page. vercel.json rewrites these paths to index.html.
+const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','contact'];
+function pathForTab(tab){return tab==='home'?'/':'/'+tab;}
+function applyTab(tab){
+ document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));
+ document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});
+}
+function switchTab(tab){
+ applyTab(tab);
+ $('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
  // Push tab changes to history so the phone's native back button (and our
- // floating Back FAB) can navigate between tabs the way users expect.
- if(history.state?.tab!==tab){history.pushState({tab},'','/#'+tab);}
+ // floating Back FAB) can navigate between tabs the way users expect, and
+ // so the URL itself always reflects the open tab.
+ const path=pathForTab(tab);
+ if(window.location.pathname!==path)history.pushState({tab},'',path);
 }
 function toggleMobileMenu(){const menu=$('mobileMenu');menu.classList.toggle('hidden');const open=!menu.classList.contains('hidden');$('menuToggle').setAttribute('aria-expanded',String(open));document.body.style.overflow=open?'hidden':'';}
 // Dark mode toggle removed per owner request — site always stays in light mode.
@@ -446,10 +464,19 @@ function toggleMobileMenu(){const menu=$('mobileMenu');menu.classList.toggle('hi
 // Back falls back to Home tab if there's no tab history (e.g. deep-linked).
 function goBack(){if(history.state?.tab&&history.state.tab!=='home'){window.history.back();}else{switchTab('home');}}
 function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
+// Work out which tab a URL path points at: "/events" -> "events", "/" (or
+// anything we don't recognise, e.g. a stray trailing slash) -> "home".
+function tabFromPath(pathname){const seg=pathname.replace(/^\/+|\/+$/g,'');return tabPaths.includes(seg)?seg:'home';}
 // Listen for popstate so when the user hits the phone's native Back button
 // (or our floating Back button) we restore the previous tab instead of
-// leaving the site entirely on the first back press.
-window.addEventListener('popstate',(e)=>{const tab=e.state?.tab||'home';document.querySelectorAll('.tab-content').forEach(el=>el.classList.toggle('active',el.id==='tab-'+tab));document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.target===tab);b.setAttribute('aria-current',b.dataset.target===tab?'page':'false');});window.scrollTo({top:0,behavior:'smooth'});});
+// leaving the site entirely on the first back press. Reads the URL itself
+// (not just history.state) so it also works after a manual address-bar edit.
+window.addEventListener('popstate',()=>{applyTab(tabFromPath(window.location.pathname));window.scrollTo({top:0,behavior:'smooth'});});
+// On first load, open directly on whichever tab the URL points at — so
+// sharing, bookmarking or refreshing on e.g. /about lands on that page
+// instead of always resetting to Home. replaceState seeds history.state
+// so the first "back" press (and the floating Back FAB) behave correctly.
+{const initialTab=tabFromPath(window.location.pathname);applyTab(initialTab);history.replaceState({tab:initialTab},'',pathForTab(initialTab));}
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
 function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}

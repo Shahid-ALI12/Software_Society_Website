@@ -2,6 +2,13 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/(events|notices|cabinet|alumni|about|suggestion|contact)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -21,7 +28,7 @@
       ]
     },
     {
-      "source": "/account.html",
+      "source": "/(account|account.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -30,7 +37,7 @@
       ]
     },
     {
-      "source": "/admin.html",
+      "source": "/(admin|admin.html)",
       "headers": [
         {
           "key": "Cache-Control",
