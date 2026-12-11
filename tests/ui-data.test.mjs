@@ -240,3 +240,12 @@ test('instagram handle and convener wording are corrected',()=>{
  assert.match(html,/href="https:\/\/www\.instagram\.com\/se_society_ntu\/"[^>]*target="_blank"/);
  assert.match(html,/@se_society_ntu/);
 });
+
+test('About logos (NTU, department, SE Society) stay visible after live settings load',async()=>{
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:{currentSession:'2025-2026',photos:{},texts:{}},version:1}:{items:[],nextCursor:null});
+ const box=dom.window.document.getElementById('aboutLogos');
+ assert.equal(box.hidden,false);
+ assert.equal(box.querySelectorAll('img').length,3);
+ assert.ok([...box.querySelectorAll('img')].every(i=>/^\/assets\//.test(i.getAttribute('src'))&&!i.hidden));
+ dom.window.close();
+});
