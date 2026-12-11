@@ -8,6 +8,9 @@ import { sampleContent } from '../client/sample.js';
 import { fields,kinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+// Event dates relative to today: +30 days is safely upcoming, −7 days safely past,
+// so the tests never break as the calendar moves.
+const inDays=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 async function home(api){
  const dom=new JSDOM(readFileSync('index.html','utf8'),{url:'https://society.example'});dom.window.scrollTo=()=>{};
  const source=readFileSync('client/home.js','utf8').replace(/^import .*;\n/gm,'');
@@ -89,8 +92,8 @@ test('event dates normalize day-first input and reject impossible dates with a c
 
 test('events with a registration link render safe Apply buttons and full (uncropped) slideshow photos',async()=>{
  const items=[
-  {id:'1',data:{title:'Cyberpulse',date:'2026-11-30',location:'MP Hall',description:'AI in Cybersecurity',image:'https://images.unsplash.com/photo-1',alt:'Event poster',link:'https://forms.gle/apply'}},
-  {id:'2',data:{title:'Evil Event',date:'2026-11-30',location:'Lab',description:'x',image:'',alt:'',link:'javascript:alert(1)'}}
+  {id:'1',data:{title:'Cyberpulse',date:inDays(30),location:'MP Hall',description:'AI in Cybersecurity',image:'https://images.unsplash.com/photo-1',alt:'Event poster',link:'https://forms.gle/apply'}},
+  {id:'2',data:{title:'Evil Event',date:inDays(30),location:'Lab',description:'x',image:'',alt:'',link:'javascript:alert(1)'}}
  ];
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
  const d=dom.window.document;
@@ -113,8 +116,27 @@ test('events with a registration link render safe Apply buttons and full (uncrop
  dom.window.close();
 });
 
+test('past events never show an Apply Now button (grid, slideshow or modal)',async()=>{
+ const items=[{id:'1',data:{title:'Bootcamp 2025',date:inDays(-7),location:'MP Hall',description:'A bootcamp that already happened',image:'https://images.unsplash.com/photo-1',alt:'Event photo',link:'https://forms.gle/old-apply'}}];
+ const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
+ const d=dom.window.document;
+ // Card grid: status chip flips to "Ended" and the registration link is dropped.
+ const card=d.querySelector('[data-event-id="1"]');
+ assert.match(card.textContent,/Ended/);
+ assert.equal(card.querySelectorAll('a[target="_blank"]').length,0);
+ // Slideshow still shows the event (photos remain) — without an Apply button.
+ const track=d.getElementById('slideshowTrack');
+ assert.ok(track.querySelector('img.object-contain'));
+ assert.equal(track.querySelectorAll('a[target="_blank"]').length,0);
+ // Details modal: opens fine, but shows no Apply link either.
+ card.click();
+ assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+ assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
+ dom.window.close();
+});
+
 test('event details modal shows the Apply Now button for events with a valid link',async()=>{
- const items=[{id:'1',data:{title:'Workshop',date:'2026-11-30',location:'Lab 03',description:'Details',image:'',alt:'',link:'https://www.eventbrite.com/e/test'}}];
+ const items=[{id:'1',data:{title:'Workshop',date:inDays(30),location:'Lab 03',description:'Details',image:'',alt:'',link:'https://www.eventbrite.com/e/test'}}];
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
  const d=dom.window.document;
  d.querySelector('[data-event-id="1"]').click();

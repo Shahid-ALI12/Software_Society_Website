@@ -110,6 +110,9 @@ function eventStatus(e){const today=new Date().toISOString().slice(0,10);if(e.st
 // Status chip shown on every event card and in the details modal so the
 // website visibly reflects the admin's past/upcoming classification.
 function statusChip(s){return `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Ended'}</span>`;}
+// Registration only makes sense before an event happens: past events keep
+// their photos, details and "Ended" chip, but never an Apply Now button.
+function applyLink(e){return eventStatus(e)==='upcoming'?safeLink(e.link):'';}
 const catLabel=e=>eventCategories[e.category]||'';
 function renderEventChips(all){const wrap=$('eventCategoryChips');if(!wrap)return;const present=Object.keys(eventCategories).filter(k=>all.some(e=>(e.category||'other')===k));wrap.hidden=present.length<2;wrap.replaceChildren(...[['all','All categories'],...present.map(k=>[k,eventCategories[k]])].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.dataset.cat=k;b.textContent=label;b.setAttribute('aria-pressed',String(state.eventCategory===k));b.onclick=()=>filterEventCategory(k);return b;}));}
 function filterEventCategory(k){state.eventCategory=k;renderEvents();}
@@ -131,7 +134,7 @@ function renderEvents(){
  if($('eventsHeading'))$('eventsHeading').textContent={all:'All Events',upcoming:'Upcoming Events',past:'Past Highlights'}[state.eventFilter]||'All Events';
  // Render event cards grid — clickable for details
  const eventCard=e=>{
-  const url=safeImage(e.image),apply=safeLink(e.link),photos=safeImageList(e.photos);
+  const url=safeImage(e.image),apply=applyLink(e),photos=safeImageList(e.photos);
   return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
    <div class="p-4 space-y-2">
@@ -167,7 +170,7 @@ function renderSlideshow(events){
  // Instead the photo is shown in full (object-contain, centred) over a
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
  track.innerHTML=events.map(e=>{
-  const url=safeImage(e.image),apply=safeLink(e.link);
+  const url=safeImage(e.image),apply=applyLink(e);
   // overflow-hidden on EACH slide is required: the blurred cover copy is
   // scaled 1.15x so its edges stay soft, and without per-slide clipping the
   // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
@@ -219,7 +222,7 @@ document.addEventListener('click',e=>{
 });
 function openEventModal(ev){
  const content2=$('bioModalContent');if(!content2)return;
- const url=safeImage(ev.image),apply=safeLink(ev.link),photos=safeImageList(ev.photos);
+ const url=safeImage(ev.image),apply=applyLink(ev),photos=safeImageList(ev.photos);
  content2.innerHTML=`
   <div class="space-y-4">
    ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
