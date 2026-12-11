@@ -249,3 +249,16 @@ test('About logos (NTU, department, SE Society) stay visible after live settings
  assert.ok([...box.querySelectorAll('img')].every(i=>/^\/assets\//.test(i.getAttribute('src'))&&!i.hidden));
  dom.window.close();
 });
+
+test('an article is shown once, even if the API repeats it or a sample has the same title',async()=>{
+ seedFlag.on=true;
+ try{
+  const post={title:'Navigating Open Source: A GSoC Guide',author:'Hamza Malik',description:'Real article',body:'Body',image:'',alt:''};
+  const items=[{id:'p1',data:post},{id:'p1',data:post},{id:'p2',data:post}];
+  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='posts'?{items,nextCursor:null}:{items:[],nextCursor:null});
+  const cards=[...dom.window.document.querySelectorAll('#blogGrid .blog-card')].filter(c=>c.textContent.includes('Navigating Open Source'));
+  assert.equal(cards.length,1);
+  assert.doesNotMatch(dom.window.document.getElementById('blogGrid').textContent,/Building Scalable Web Apps/);
+  dom.window.close();
+ }finally{seedFlag.on=false;}
+});

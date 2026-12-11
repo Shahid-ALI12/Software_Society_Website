@@ -65,9 +65,11 @@ function blogFill(n,html){
  if(n>=3)return html;
  return html+`<div class="blog-empty rounded-2xl ${n===1?'md:col-span-2':''} flex flex-col justify-center space-y-3"><h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white">More stories are coming</h3><p class="text-sm text-slate-600 dark:text-slate-300">Want to see your event, project or advice here? Tell us about it.</p>${pitch}</div>`;
 }
-function content(kind){return state.content[kind].map(item=>({...item.data,id:item.id}));}
+// Every item appears once: duplicates by id are dropped, and posts that share the same
+// title and author collapse into the first one (real posts come before samples).
+function content(kind){const seen=new Set();return state.content[kind].map(item=>({...item.data,id:item.id})).filter(i=>{const byId='id:'+i.id,byText=kind==='posts'?'post:'+String(i.title||'').trim().toLowerCase()+'|'+String(i.author||'').trim().toLowerCase():byId;if(seen.has(byId)||seen.has(byText))return false;seen.add(byId);seen.add(byText);return true;});}
 function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',cabinet:'cabinetRows',alumni:'alumniGrid',featured:'featuredPanel',posts:'blogGrid'};document.querySelectorAll('.sample-note').forEach(n=>n.remove());for(const [kind,id]of Object.entries(map)){const on=kind==='posts'?state.blogSeeded:state.seeded[kind];const el=$(id);if(!on||!el)continue;const p=document.createElement('p');p.className='sample-note';p.textContent='Sample entries are shown until the society publishes its own.';el.insertAdjacentElement('beforebegin',p);}}
-function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length>=3?real:[...real,...seedContent.posts.slice(0,3-real.length)];state.blogSeeded=state.content.posts.length>real.length;}
+function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
 function renderCore(){renderHome();renderEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();initRevealOnScroll();}
