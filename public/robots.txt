@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /account
 Disallow: /api/
 
-Sitemap: https://softwarewebsite-brown.vercel.app/sitemap.xml
+Sitemap: https://www.sose-ntu.page/sitemap.xml
