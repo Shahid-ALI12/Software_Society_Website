@@ -142,30 +142,16 @@ async function loadContent(append=false){const result=await api('list',{kind:$('
  state.contentCursor=result.nextCursor;$('content-more').hidden=!result.nextCursor;
 }
 async function loadPhotos(){const result=await api('settings-read',{authenticated:true});state.settingsVersion=result.version;$('current-session').value=result.data?.currentSession||'2026-2027';
- // HOD photo -> HOD section container (next to HOD text fields)
- const hodWrap=$('hod-photo-field');if(hodWrap){hodWrap.replaceChildren();const p=photo('HOD portrait','site-hod');hodWrap.append(p);$('site-hod-url').value=result.data?.photos?.hod?.url||'';$('site-hod-alt').value=result.data?.photos?.hod?.alt||'';p.refresh();}
- // Convener photo -> Convener section container (next to Convener text fields)
- const convWrap=$('convenier-photo-field');if(convWrap){convWrap.replaceChildren();const p=photo('Convener portrait','site-convenier');convWrap.append(p);$('site-convenier-url').value=result.data?.photos?.convenier?.url||'';$('site-convenier-alt').value=result.data?.photos?.convenier?.alt||'';p.refresh();}
- // General website photos (hero, campus, lab, society) -> general grid
- const genWrap=$('general-photos');if(genWrap){genWrap.replaceChildren();for(const [key,label]of Object.entries(settingFields)){if(key==='hod'||key==='convenier')continue;const p=photo(label,'site-'+key);genWrap.append(p);$('site-'+key+'-url').value=result.data?.photos?.[key]?.url||'';$('site-'+key+'-alt').value=result.data?.photos?.[key]?.alt||'';p.refresh();}}
- // Text fields (HOD + Convener) — each rendered into its matching container.
- const textContainers={hodName:'hod-text-fields',hodTitle:'hod-text-fields',hodMessage:'hod-text-fields',hodBio:'hod-text-fields',hodLink:'hod-text-fields',convenierName:'convenier-text-fields',convenierTitle:'convenier-text-fields',convenierMessage:'convenier-text-fields',convenierBio:'convenier-text-fields',convenierLink:'convenier-text-fields',aboutIntro:'about-text-fields',aboutVision:'about-text-fields',aboutMission:'about-text-fields',aboutNtu:'about-text-fields',aboutDai:'about-text-fields',aboutSociety:'about-text-fields'};
- for(const containerId of [...new Set(Object.values(textContainers))]){$(containerId)?.replaceChildren?.();}
- for(const [key,label]of Object.entries(settingTextFields)){
-  const containerId=textContainers[key];const wrap=$(containerId);if(!wrap)continue;
-  const isMessage=key==='hodMessage'||key==='convenierMessage';
-  const isBio=key==='hodBio'||key==='convenierBio';
-  const isLink=key==='hodLink'||key==='convenierLink';
-  const isAbout=key.startsWith('about');
-  const multiline=isMessage||isBio||isAbout;
-  const fieldWrap=input(label,'text-'+key,multiline);
-  const ta=fieldWrap.lastChild;ta.value=result.data?.texts?.[key]||'';
-  if(isMessage){ta.rows=4;ta.maxLength=4000;ta.placeholder='Welcome message shown beside the portrait on the homepage.';}
-  if(isBio){ta.rows=5;ta.maxLength=4000;ta.placeholder='Full biography shown when the visitor clicks the photo on the homepage.';}
-  if(isAbout){ta.rows=3;ta.maxLength=2000;ta.placeholder='Leave empty to keep the default text on the About page.';}
-  if(isLink){ta.type='url';ta.maxLength=500;ta.placeholder='https://ntu.edu.pk/faculty/...';}
-  wrap.append(fieldWrap);
- }}
+ // General website photos (hero, campus, lab, society, logos) -> general grid.
+ // HOD/Convener photos used to have their own dedicated slots here — they are
+ // now just a Department Leadership entry's own photo, set in the Leadership panel.
+ const genWrap=$('general-photos');if(genWrap){genWrap.replaceChildren();for(const [key,label]of Object.entries(settingFields)){const p=photo(label,'site-'+key);genWrap.append(p);$('site-'+key+'-url').value=result.data?.photos?.[key]?.url||'';$('site-'+key+'-alt').value=result.data?.photos?.[key]?.alt||'';p.refresh();}}
+ // About page text fields.
+ const aboutWrap=$('about-text-fields');if(aboutWrap){aboutWrap.replaceChildren();for(const [key,label]of Object.entries(settingTextFields)){
+  const fieldWrap=input(label,'text-'+key,true);
+  const ta=fieldWrap.lastChild;ta.value=result.data?.texts?.[key]||'';ta.rows=3;ta.maxLength=2000;ta.placeholder='Leave empty to keep the default text on the About page.';
+  aboutWrap.append(fieldWrap);
+ }}}
 async function loadUsers(append=false){const result=await api('users',{cursor:append?state.usersCursor:null,authenticated:true});if(!append)$('users-list').replaceChildren();
  for(const u of result.items){const card=node('article',null,'user-card');
   const emailRow=node('div',null,'user-email');emailRow.append(node('span',null,'fas fa-circle-user text-brand-500'),node('span',u.email||u.uid));
@@ -220,7 +206,7 @@ $('content-more').onclick=()=>task(()=>loadContent(true));
 $('content-form').onsubmit=e=>{e.preventDefault();if(e.submitter?.dataset.publish==='true')$('content-status').value='published';task(async()=>{const data={};for(const key of Object.keys(fields[$('content-kind').value]))data[key]=$(key==='image'?'item-photo-url':key==='alt'?'item-photo-alt':'field-'+key).value;if(data.image&&!data.alt)data.alt=data.title;const result=await api('content',{method:'POST',authenticated:true,body:{id:state.id,version:state.version,content:{kind:$('content-kind').value,status:$('content-status').value,data}}});state.id=result.id;state.version=result.version;$('editor-title').textContent='Edit item';const visibility=$('content-status').value;const confirmation=visibility==='published'?'Published and saved to the database. Refresh the website after 30 seconds.':visibility==='draft'?'Draft saved to the database. Click Publish to show it on the website.':'Archived and saved to the database. It will no longer appear publicly.';try{await loadContent();$('admin-status').textContent=confirmation;}catch{$('admin-status').textContent=confirmation+' The item list could not refresh; reopen this page.';}});};
 $('photos-form').onsubmit=e=>{e.preventDefault();task(async()=>{const photos={};for(const key of Object.keys(settingFields))photos[key]={url:$('site-'+key+'-url').value,alt:$('site-'+key+'-alt').value||($('site-'+key+'-url').value?settingFields[key]:'')};
  const texts={};for(const key of Object.keys(settingTextFields))texts[key]=$('text-'+key).value;
- const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos,currentSession:$('current-session').value,texts}}});state.settingsVersion=result.version;$('admin-status').textContent='Website photos, logos, About text and HOD/Convener text saved. Changes appear within 30 seconds.';});};
+ const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos,currentSession:$('current-session').value,texts}}});state.settingsVersion=result.version;$('admin-status').textContent='Website photos, logos and About text saved. Changes appear within 30 seconds.';});};
 $('new-session-btn').onclick=()=>{const m=/^(20\d{2})-(20\d{2})$/.exec($('current-session').value.trim());if(!m){$('admin-status').textContent='Enter the current session like 2026-2027 first.';return;}const next=m[2]+'-'+(Number(m[2])+1);confirmAction('Start session '+next+'? The website will show an empty cabinet for '+next+' until you add members. Session '+m[0]+' stays saved and visitors can still view it from the session menu on the Cabinet page.',()=>{$('current-session').value=next;$('photos-form').requestSubmit();});};
 $('inbox-refresh').onclick=()=>task(()=>inbox());$('inbox-more').onclick=()=>task(()=>inbox(true));
 // Alumni Review panel

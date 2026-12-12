@@ -30,12 +30,18 @@ export const fields = {
  // approves a pending submission. Only these fields are ever public: no email, no IP.
  feedback: { title: 'Name', role: 'Role (e.g. Student, Alumni)', message: 'Feedback', rating: 'Rating (1 to 5, optional)', displayOrder: 'Display order on Home (number, lower shows first)' }
 };
-export const settingFields = {hero:'Homepage banner',hod:'HOD portrait',convenier:'Convener portrait',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
-// Editable text fields stored alongside the photo settings so the HOD and
-// Convener blocks on the homepage are data-driven instead of being hardcoded
-// into index.html. Each person gets a name, title, message AND a longer
-// biography shown in a modal when their photo is clicked.
-export const settingTextFields = {hodName:'HOD name',hodTitle:'HOD title',hodMessage:'HOD welcome message',hodBio:'HOD biography (shown when photo is clicked)',hodLink:'HOD faculty page URL (shown as "For More Details" link)',convenierName:'Convener name',convenierTitle:'Convener title',convenierMessage:'Convener message',convenierBio:'Convener biography (shown when photo is clicked)',convenierLink:'Convener faculty page URL (shown as "For More Details" link)',aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
+export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
+// Editable text fields for the About page. The HOD/Convener welcome message
+// and biography used to live here as a fixed pair of hardcoded people — they
+// are now just regular Department Leadership entries (the `featured` kind,
+// managed entirely from the admin Leadership panel: see leadCard() in
+// client/admin.js), so any number of leadership members can have a name,
+// title, photo, quote and biography, not only these two. addDefaultLeaders()
+// in client/admin.js still reads any already-saved hodName/hodMessage/...
+// values directly from the settings document (bypassing this list) to
+// migrate a site's existing data into the Leadership panel the first time
+// an admin opens it — those old keys just aren't editable here any more.
+export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
 export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office',other:'Other'};
