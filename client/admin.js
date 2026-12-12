@@ -113,6 +113,7 @@ async function moveItem(items,index,dir){
  const list=items.slice();[list[index],list[j]]=[list[j],list[index]];
  for(let n=0;n<list.length;n++){const it=list[n];if(String(it.data.displayOrder)===String(n+1))continue;
   const data={...it.data,displayOrder:String(n+1)};
+  if(it.kind==='featured'&&!['senior','junior','faculty'].includes(data.tier))data.tier=data.message?'senior':'faculty';
   await api('content',{method:'POST',authenticated:true,body:{id:it.id,version:it.version,content:{kind:it.kind,status:it.status,data}}});}
 }
 async function loadContent(append=false){const result=await api('list',{kind:$('content-kind').value,cursor:append?state.contentCursor:null,authenticated:true});if(!append)$('content-list').replaceChildren();
@@ -183,7 +184,7 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
 // Plain names in the picker; the stored kind names stay the same.
 const kindLabels={events:'Events',notices:'Updates (with documents)',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
-for(const kind of kinds){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
+for(const kind of kinds.filter(k=>k!=='featured')){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
  // Show cabinet filter + search only when cabinet is selected
  const isCabinet=$('content-kind').value==='cabinet';
@@ -330,50 +331,72 @@ document.querySelectorAll('[data-fb-status]').forEach(b=>b.onclick=()=>{fbStatus
 $('feedback-refresh')?.addEventListener('click',()=>task(loadFeedbackPanel));
 
 // ===== Leadership (featured people) =====
-// One card per person, in display order. The + button adds another slot, so the list never has a fixed size.
-// Order, tab, photo and visibility are all edited here; nothing about these people is hardcoded in the site.
-let leadKey=0,leadItems=[];
-// Where each person appears on Home. Older entries without a tier: a quote meant a message block, so they stay "senior".
-const leadTiers={senior:'Senior leadership (large bar)',junior:'Junior leadership (large bar)',faculty:'Faculty (card)'};
+// Three sections on Home: Top leadership (large bars), Junior leadership (small cards below) and Faculty (small cards).
+// Here every person is one compact row with quick buttons (edit, move, hide); "Edit" opens the full form. Order is per section.
+const leadTiers={senior:'Top leadership',junior:'Junior leadership',faculty:'Faculty'};
+const leadTierHelp={senior:'Large bars at the top of Home: photo, name, role and quote.',junior:'Smaller cards below the top leadership.',faculty:'Small cards in the Faculty section at the end.'};
+// Older entries saved before sections existed: a quote meant a large bar, so they stay "senior".
 const leadTierOf=it=>Object.keys(leadTiers).includes(it?.data.tier)?it.data.tier:(it?.data.message?'senior':'faculty');
-function leadCard(item,at,total){
- const k='lead-'+(++leadKey),card=node('article',null,'editor-card');card.dataset.slot=k;
- const head=node('div',null,'flex items-center justify-between gap-3');head.append(node('strong',item?item.data.title||'Untitled':'New person','font-semibold'),node('span',item?(item.status==='published'?'shown':item.status==='draft'?'hidden':'archived'):'not saved yet','status-badge '+(item?.status||'draft')));
- const name=input('Full name',k+'-name'),role=input('Position / title',k+'-role'),group=node('label','Tab','field-label'),sel=node('select');sel.id=k+'-group';
- for(const [v,l]of Object.entries(featuredGroups)){const o=node('option',l);o.value=v;sel.append(o);}group.append(sel);
+let leadKey=0,leadItems=[];
+function leadRow(item,at,tier,container){
+ const k='lead-'+(++leadKey),row=node('article',null,'lead-row');row.dataset.slot=k;
+ const src=item&&safeImage(item.data.image),thumb=src?node('img',null,'lead-thumb'):node('span',null,'lead-thumb');
+ if(src){thumb.src=src;thumb.alt='';thumb.loading='lazy';}else thumb.innerHTML='<i class="fas fa-user"></i>';
+ const info=node('div',null,'lead-info');info.append(node('strong',item?item.data.title||'Untitled':'New person'),node('span',item?item.data.role:'Fill in the details below'));
+ const stateBadge=node('span',item?(item.status==='published'?'Shown':item.status==='draft'?'Hidden':'Archived'):'Not saved yet','status-badge '+(item?.status||'draft'));
+ const actions=node('div',null,'lead-actions'),summary=node('div',null,'lead-summary');summary.append(thumb,info,stateBadge,actions);
+ const form=node('div',null,'lead-form');form.hidden=!!item;
+ // --- full form ---
+ const name=input('Full name',k+'-name'),role=input('Position / title',k+'-role');
+ const tierWrap=node('label','Section on Home','field-label'),tsel=node('select');tsel.id=k+'-tier';for(const [v,l]of Object.entries(leadTiers)){const o=node('option',l);o.value=v;tsel.append(o);}tierWrap.append(tsel);
+ const group=node('label','Faculty filter tab (used to filter the Faculty cards)','field-label'),sel=node('select');sel.id=k+'-group';for(const [v,l]of Object.entries(featuredGroups)){const o=node('option',l);o.value=v;sel.append(o);}group.append(sel);
  const vis=node('label','Visibility','field-label'),vsel=node('select');vsel.id=k+'-status';for(const [v,l]of [['published','Shown on the website'],['draft','Hidden (draft)']]){const o=node('option',l);o.value=v;vsel.append(o);}vis.append(vsel);
  const ph=photo('Photo',k+'-photo',640);
- const tierWrap=node('label','Section on Home','field-label'),tsel=node('select');tsel.id=k+'-tier';for(const [v,l]of Object.entries(leadTiers)){const o=node('option',l);o.value=v;tsel.append(o);}tierWrap.append(tsel);
  const quote=input('Quote (optional): shown inside the bar',k+'-quote',true),bio=input('Biography (optional): shown when the card is clicked',k+'-bio',true),link=input('Faculty page link (optional, https://...)',k+'-link');
- card.append(head,name,role,tierWrap,group,vis,ph,quote,bio,link);$('lead-list').append(card);
+ const where=node('p',null,'text-sm text-slate-500');
+ form.append(where,name,role,tierWrap,group,vis,ph,quote,bio,link);row.append(summary,form);container.append(row);
+ name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
  quote.lastChild.rows=3;quote.lastChild.maxLength=1500;bio.lastChild.rows=4;bio.lastChild.maxLength=4000;link.lastChild.type='url';link.lastChild.maxLength=500;link.lastChild.placeholder='https://';
  quote.lastChild.value=item?.data.message||'';bio.lastChild.value=item?.data.bio||'';link.lastChild.value=item?.data.link||'';
- tsel.value=item?leadTierOf(item):'faculty';
- const where=node('p',null,'text-sm text-slate-500');const showWhere=()=>{where.textContent={senior:'Shows on Home in the Senior Leadership section, as a large bar with photo, name, role and quote.',junior:'Shows on Home in the Junior Leadership section, as a large bar with photo, name, role and quote.',faculty:'Shows on Home in the Faculty section, as a card. The Tab below filters the Faculty cards.'}[tsel.value];};showWhere();tsel.addEventListener('change',showWhere);head.after(where);
- name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
- sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
+ tsel.value=item?leadTierOf(item):tier;sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
  $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
- const bar=node('div',null,'flex flex-wrap gap-2 pt-2');
- const save=node('button','Save','primary-button');save.type='button';
+ const showWhere=()=>{where.textContent='Shows on Home in the '+leadTiers[tsel.value]+' section. '+leadTierHelp[tsel.value];};showWhere();tsel.addEventListener('change',showWhere);
+ // --- quick buttons ---
+ const small=(label,icon,onClick,{disabled=false,danger=false}={})=>{const b=node('button',null,danger?'danger-button':'secondary-button');b.type='button';b.innerHTML='<i class="fas '+icon+'"></i>';b.setAttribute('aria-label',label+(item?': '+item.data.title:''));b.title=label;b.disabled=disabled;b.dataset.unavailable=String(disabled);b.onclick=onClick;return b;};
+ actions.append(small('Edit','fa-pen',()=>{form.hidden=!form.hidden;if(!form.hidden)name.lastChild.focus?.();}));
+ if(item){
+  for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const off=at+dir<0||at+dir>=leadItems.length||leadTierOf(leadItems[at+dir])!==leadTierOf(item);actions.append(small(label,icon,()=>task(async()=>{await moveItem(leadItems,at,dir);await loadLeadership();$('admin-status').textContent='Order saved.';}),{disabled:off}));}
+  const shown=item.status==='published';
+  actions.append(small(shown?'Hide from website':'Show on website',shown?'fa-eye-slash':'fa-eye',()=>task(async()=>{await api('content',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,content:{kind:'featured',status:shown?'draft':'published',data:{...item.data,tier:leadTierOf(item)}}}});await loadLeadership();$('admin-status').textContent=shown?'Hidden from the website.':'Now shown on the website.';})));
+ }
+ // --- form buttons ---
+ const bar=node('div',null,'flex flex-wrap gap-2 pt-1'),save=node('button','Save','primary-button');save.type='button';
  save.onclick=()=>task(async()=>{
   const title=name.lastChild.value.trim();if(!title)throw new Error('Enter the full name first.');
-  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,tier:tsel.value,message:quote.lastChild.value.trim(),bio:bio.lastChild.value.trim(),link:link.lastChild.value.trim(),displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
+  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,tier:tsel.value,message:quote.lastChild.value.trim(),bio:bio.lastChild.value.trim(),link:link.lastChild.value.trim(),displayOrder:String(item?(Number(item.data.displayOrder)||at+1):leadItems.length+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
   await api('content',{method:'POST',authenticated:true,body:{id:item?.id||null,version:item?.version||0,content:{kind:'featured',status:vsel.value,data}}});
   await loadLeadership();$('admin-status').textContent='Saved. Changes appear on the website within 30 seconds.';});
  bar.append(save);
  if(item){
-  for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=leadItems.length||leadTierOf(leadItems[at+dir])!==leadTierOf(item);m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(leadItems,at,dir);await loadLeadership();$('admin-status').textContent='Order saved.';});bar.append(m);}
   const del=node('button',null,'danger-button');del.type='button';del.hidden=state.role!=='admin';del.innerHTML='<i class="fas fa-trash"></i> Delete';
   del.onclick=()=>confirmAction('Delete '+item.data.title+' permanently? This cannot be undone.',async()=>{await api('delete',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,permanent:true}});await loadLeadership();$('admin-status').textContent='Deleted.';});bar.append(del);
- }else{const drop=node('button','Remove slot','secondary-button');drop.type='button';drop.onclick=()=>{card.remove();};bar.append(drop);}
- card.append(bar);return card;
+  const close=node('button','Close','secondary-button');close.type='button';close.onclick=()=>{form.hidden=true;};bar.append(close);
+ }else{const drop=node('button','Cancel','secondary-button');drop.type='button';drop.onclick=()=>row.remove();bar.append(drop);}
+ form.append(bar);return row;
 }
 async function loadLeadership(){
  const rank=it=>Object.keys(leadTiers).indexOf(leadTierOf(it));
  leadItems=(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>rank(a)-rank(c)||(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
- $('lead-list').replaceChildren();leadItems.forEach((it,at)=>leadCard(it,at,leadItems.length));
+ const list=$('lead-list');list.replaceChildren();
+ for(const tier of Object.keys(leadTiers)){
+  const items=leadItems.filter(it=>leadTierOf(it)===tier),sec=node('section',null,'lead-section'),head=node('div',null,'lead-section-head'),body=node('div',null,'space-y-3');body.dataset.tier=tier;
+  const add=node('button',null,'secondary-button');add.type='button';add.innerHTML='<i class="fas fa-plus"></i> Add person';add.setAttribute('aria-label','Add a person to '+leadTiers[tier]);add.onclick=()=>addLeader(tier);
+  head.append(node('h3',leadTiers[tier]+' ('+items.length+')'),add,node('p',leadTierHelp[tier]));sec.append(head,body);list.append(sec);
+  for(const it of items)leadRow(it,leadItems.indexOf(it),tier,body);
+  if(!items.length)body.append(node('p','No one here yet.','empty-state'));
+ }
 }
-$('lead-add').onclick=()=>{const c=leadCard(null,leadItems.length,leadItems.length);c.scrollIntoView?.({behavior:'smooth',block:'center'});c.querySelector('input')?.focus();};
+function addLeader(tier){const body=document.querySelector('#lead-list [data-tier="'+tier+'"]');if(!body)return;body.querySelector('.empty-state')?.remove();const r=leadRow(null,leadItems.length,tier,body);r.scrollIntoView?.({behavior:'smooth',block:'center'});r.querySelector('input')?.focus();}
 
 
 // ===== Dashboard =====
@@ -407,7 +430,7 @@ async function loadDashboard(){
   card.append(top,node('div',c.total==null?'':(hidden>0?hidden+' hidden or draft':'All published'),'sub'));
   const acts=node('div',null,'acts');
   const manage=kind==='featured'?'leadership-panel':kind==='feedback'&&state.role==='admin'?'feedback-panel':null;
-  if(kind!=='feedback')acts.append(dashButton('Add','fa-plus',()=>kind==='featured'?showPanel('leadership-panel').then(()=>$('lead-add').onclick()):openContent(kind,true),true));
+  if(kind!=='feedback')acts.append(dashButton('Add','fa-plus',()=>kind==='featured'?showPanel('leadership-panel').then(()=>addLeader('junior')):openContent(kind,true),true));
   acts.append(dashButton('Manage','fa-pen',()=>manage?showPanel(manage):openContent(kind,false)));
   card.append(acts);grid.append(card);
  }

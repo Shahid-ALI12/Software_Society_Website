@@ -391,7 +391,7 @@ function renderFeatured(){
 }
 // Opens the biography window for a person shown in the leadership grid or a message block.
 function openLeader(i){const p=i<0?(state.messageLeaders||[])[-i-1]:(state.leaders||[])[i];if(p)openBioModal(p);}
-// Senior and Junior leadership: one large bar per person (photo, name, role and, when given, a quote), in admin order.
+// Top leadership: one large bar per person (photo, name, role and, when given, a quote). Junior leadership: small cards below.
 // There can be any number in either section; an empty section is not shown at all. Nothing here is fixed in the page.
 function renderLeadershipBars(){
  const box=$('leadershipMessages');if(!box)return;
@@ -409,8 +409,10 @@ function renderLeadershipBars(){
     </div>
    </div>
   </section>`;};
- const section=(title,list,offset,compact)=>list.length?`<section class="space-y-6"><h2 class="text-2xl font-bold text-slate-900 dark:text-white">${title}</h2>${list.map((p,i)=>bar(p,offset+i,compact)).join('')}</section>`:'';
- box.innerHTML=section('Senior Leadership',seniors,0,false)+section('Junior Leadership',juniors,seniors.length,true);
+ // Top leadership: the large bars. Junior leadership: smaller cards below them (photo, name, role, short quote).
+ const junior=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4"${p.bio||p.link?` tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"`:''}><div class="w-20 h-20 rounded-full overflow-hidden flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
+ const heading=t=>`<h2 class="text-2xl font-bold text-slate-900 dark:text-white">${t}</h2>`;
+ box.innerHTML=(seniors.length?`<section class="space-y-6">${heading('Top Leadership')}${seniors.map((p,i)=>bar(p,i,false)).join('')}</section>`:'')+(juniors.length?`<section class="space-y-4">${heading('Junior Leadership')}<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${juniors.map((p,i)=>junior(p,seniors.length+i)).join('')}</div></section>`:'');
 }
 // Others > Projects. Order, visibility and content are all admin-controlled.
 function renderProjects(){

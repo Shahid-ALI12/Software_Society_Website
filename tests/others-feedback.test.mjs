@@ -367,13 +367,6 @@ async function admin(api) {
 }
 const tick = () => new Promise(setImmediate);
 
-test('admin can manage every new content type: Projects, Credits, Feedback and Featured are selectable', async () => {
-  const dom = await admin(async action => action === 'me' ? { role: 'admin', uploadsEnabled: false } : { items: [], nextCursor: null });
-  const options = [...dom.window.document.querySelectorAll('#content-kind option')].map(o => o.value);
-  for (const k of ['projects', 'credits', 'feedback', 'featured', 'alumni']) assert.ok(options.includes(k), k);
-  dom.window.close();
-});
-
 test('admin Feedback panel lists pending items and approves, rejects and deletes them', async () => {
   const calls = [];
   const subs = [
@@ -435,23 +428,6 @@ test('admin Feedback panel hides, shows and reorders approved items for the Home
   dom.window.close();
 });
 
-test('Leadership: + adds a person saved after the others, with quote, biography and link', async () => {
-  const saves = [];
-  const existing = [{ id: 'p0', version: 1, kind: 'featured', status: 'published', data: { title: 'Dr. Muhammad Asif', role: 'HOD', group: 'hod', message: '', bio: '', link: '', displayOrder: '1', image: '', alt: '' } }];
-  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: existing, nextCursor: null } : action === 'content' ? (saves.push(o.body), { id: 'n', version: 1 }) : { items: [], nextCursor: null };
-  const dom = await admin(api); const d = dom.window.document;
-  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  d.getElementById('lead-add').click();
-  const card = d.querySelectorAll('#lead-list article')[1];
-  card.querySelector('input').value = 'Nadeem Faisal';
-  const field = suffix => card.querySelector('[id$="-' + suffix + '"]');
-  field('role').value = 'Lecturer'; field('quote').value = 'My quote'; field('bio').value = 'My bio'; field('link').value = 'https://example.com/me';
-  [...card.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
-  const data = saves[0].content.data;
-  assert.deepEqual([data.title, data.displayOrder, data.message, data.bio, data.link, saves[0].id], ['Nadeem Faisal', '2', 'My quote', 'My bio', 'https://example.com/me', null]);
-  dom.window.close();
-});
-
 test('alumni sample names are gone; the project never ships placeholder people', () => {
   assert.deepEqual(seedContent.alumni, []);
   for (const kind of ['projects', 'credits', 'feedback']) assert.deepEqual(seedContent[kind], []);
@@ -501,18 +477,6 @@ test('security headers are set on every page, and admin pages are not indexed', 
   for (const k of ['Strict-Transport-Security', 'X-Frame-Options', 'Content-Security-Policy', 'X-Content-Type-Options']) assert.ok(keys.includes(k), k);
   assert.match(v.headers[0].headers.find(h => h.key === 'Content-Security-Policy').value, /frame-ancestors 'none'/);
   for (const h of v.headers.slice(1)) assert.ok(h.headers.some(x => x.key === 'X-Robots-Tag'));
-});
-
-test('admin shows plain content names and a count of items waiting for review', async () => {
-  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'inbox' ? { items: [
-    { id: 'a', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'b', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'c', version: 1, kind: 'alumni', status: 'pending', data: {} }, { id: 'd', version: 1, kind: 'feedback', status: 'approved', data: {} }], nextCursor: null } : { items: [], nextCursor: null };
-  const dom = await admin(api); await tick(); await tick();
-  const d = dom.window.document;
-  const labels = [...d.querySelectorAll('#content-kind option')].map(o => o.textContent);
-  assert.ok(labels.includes('Projects (Others)') && labels.includes('Department leadership'));
-  assert.equal(d.querySelector('[data-panel=feedback-panel] .tab-badge').textContent, '2');
-  assert.equal(d.querySelector('[data-panel=alumni-panel] .tab-badge').textContent, '1');
-  dom.window.close();
 });
 
 // ---------- Leadership messages (replace the fixed HOD / Convener blocks) ----------
@@ -697,27 +661,6 @@ test('admin: an update has a PDF uploader that fills the document link, and can 
 });
 
 // ---------- Senior / Junior leadership bars and Faculty cards ----------
-test('Home has Senior Leadership bars, Junior Leadership bars and Faculty cards, each in admin order', async () => {
-  const dom = await home(live({ featured: [
-    it('j2', { title: 'Junior B', role: 'Lab Engineer', group: 'dean', tier: 'junior', message: '', displayOrder: '2' }),
-    it('s1', { title: 'Dr. CM Nadeem Faisal', role: 'Head of Department', group: 'hod', tier: 'senior', message: 'Keep creating.', bio: 'Bio', displayOrder: '1' }),
-    it('f1', { title: 'Faculty One', role: 'Lecturer', group: 'director', tier: 'faculty', displayOrder: '5' }),
-    it('j1', { title: 'Junior A', role: 'Coordinator', group: 'dean', tier: 'junior', message: 'Junior quote <b>x</b>', displayOrder: '1' }),
-    it('s2', { title: 'Senior Two', role: 'Dean', group: 'dean', tier: 'senior', message: '', displayOrder: '2' }),
-  ] }));
-  const d = dom.window.document;
-  const sections = [...d.querySelectorAll('#leadershipMessages > section')];
-  assert.deepEqual(sections.map(x => x.querySelector('h2').textContent), ['Senior Leadership', 'Junior Leadership']);
-  const names = sec => [...sec.querySelectorAll('.msg-name')].map(n => n.textContent);
-  assert.deepEqual(names(sections[0]), ['Dr. CM Nadeem Faisal', 'Senior Two']);
-  assert.deepEqual(names(sections[1]), ['Junior A', 'Junior B']);
-  assert.match(sections[0].textContent, /Keep creating/); assert.equal(sections[1].querySelectorAll('b').length, 0, 'quotes are plain text');
-  assert.equal(sections[0].querySelectorAll('.msg-text').length, 1, 'a person without a quote still gets a bar, just without the quote');
-  assert.deepEqual([...d.querySelectorAll('#featuredPanel h3')].map(h => h.textContent), ['Faculty One'], 'faculty cards only');
-  assert.equal(d.querySelector('#featuredSection h2').textContent, 'Faculty');
-  dom.window.close();
-});
-
 test('an empty section is not shown, entries without a tier keep their old place, and nothing is invented', async () => {
   const none = await home(live({})); const nd = none.window.document;
   assert.equal(nd.getElementById('leadershipMessages').children.length, 0);
@@ -737,33 +680,6 @@ test('a leadership entry must say which section it belongs to', () => {
   for (const t of ['', 'boss', undefined]) assert.throws(() => validateContent({ kind: 'featured', status: 'published', data: data(t) }), /senior leadership, junior leadership or faculty|Unexpected|invalid/i);
 });
 
-test('admin Leadership: pick the section, see where it shows, arrows stay inside a section, nothing is auto-added', async () => {
-  const saves = [];
-  const mk = (id, title, tier, order) => ({ id, version: 1, kind: 'featured', status: 'published', data: { title, role: 'R', group: 'hod', tier, message: '', bio: '', link: '', displayOrder: String(order), image: '', alt: '' } });
-  const existing = [mk('f', 'Faculty', 'faculty', 1), mk('s1', 'Senior A', 'senior', 2), mk('s2', 'Senior B', 'senior', 3), mk('j', 'Junior', 'junior', 4)];
-  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: existing, nextCursor: null } : action === 'content' ? (saves.push(o.body), { id: 'n', version: 1 }) : { items: [], nextCursor: null };
-  const dom = await admin(api); const d = dom.window.document;
-  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  const cards = [...d.querySelectorAll('#lead-list article')];
-  assert.deepEqual(cards.map(c => c.querySelector('strong').textContent), ['Senior A', 'Senior B', 'Junior', 'Faculty'], 'listed by section, then order');
-  assert.match(cards[0].textContent, /Senior Leadership section/);
-  const tier = cards[0].querySelector('[id$="-tier"]'); tier.value = 'faculty'; tier.dispatchEvent(new dom.window.Event('change'));
-  assert.match(cards[0].textContent, /Faculty section, as a card/);
-  const arrow = (card, label) => [...card.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith(label));
-  assert.equal(arrow(cards[0], 'Move up').disabled, true); assert.equal(arrow(cards[1], 'Move down').disabled, true, 'cannot move past the section end');
-  assert.equal(arrow(cards[1], 'Move up').disabled, false);
-  [...cards[2].querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
-  assert.equal(saves[0].content.data.tier, 'junior');
-  assert.equal(d.getElementById('lead-defaults'), null);
-  dom.window.close();
-  // An empty list stays empty: nobody is added behind your back.
-  const saves2 = [];
-  const empty = await admin(async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'content' ? (saves2.push(o), {}) : { items: [], nextCursor: null });
-  await empty.window.document.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  assert.equal(saves2.length, 0); assert.equal(empty.window.document.querySelectorAll('#lead-list article').length, 0);
-  empty.window.close();
-});
-
 test('StudyNest opens our project website in a new tab from the Others menu and the phone menu', () => {
   const html = readFileSync('index.html', 'utf8');
   const links = [...html.matchAll(/<a [^>]*href="https:\/\/studynest-beta\.vercel\.app"[^>]*>/g)].map(m => m[0]);
@@ -771,4 +687,109 @@ test('StudyNest opens our project website in a new tab from the Others menu and 
   for (const a of links) { assert.match(a, /target="_blank"/); assert.match(a, /rel="noopener noreferrer"/); }
   const menu = html.slice(html.indexOf('id="othersPanel"'), html.indexOf('id="othersPanel"') + 1500);
   assert.match(menu, /StudyNest/);
+});
+
+test('Leadership is managed in its own tab, not in the Content picker; the other types stay there', async () => {
+  const dom = await admin(async action => action === 'me' ? { role: 'admin', uploadsEnabled: false } : { items: [], nextCursor: null });
+  const options = [...dom.window.document.querySelectorAll('#content-kind option')].map(o => o.value);
+  assert.ok(!options.includes('featured'), 'Leadership is not in Content');
+  for (const k of ['projects', 'credits', 'feedback', 'alumni', 'events', 'notices']) assert.ok(options.includes(k), k);
+  dom.window.close();
+});
+
+test('admin shows plain content names and a count of items waiting for review', async () => {
+  const api = async (action) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'inbox' ? { items: [
+    { id: 'a', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'b', version: 1, kind: 'feedback', status: 'pending', data: {} }, { id: 'c', version: 1, kind: 'alumni', status: 'pending', data: {} }, { id: 'd', version: 1, kind: 'feedback', status: 'approved', data: {} }], nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); await tick(); await tick();
+  const d = dom.window.document;
+  const labels = [...d.querySelectorAll('#content-kind option')].map(o => o.textContent);
+  assert.ok(labels.includes('Projects (Others)') && labels.includes('Updates (with documents)'));
+  assert.equal(d.querySelector('[data-panel=feedback-panel] .tab-badge').textContent, '2');
+  assert.equal(d.querySelector('[data-panel=alumni-panel] .tab-badge').textContent, '1');
+  dom.window.close();
+});
+
+test('Home: Top Leadership as large bars, Junior Leadership as small cards below, then Faculty cards', async () => {
+  const dom = await home(live({ featured: [
+    it('j2', { title: 'Junior B', role: 'Lab Engineer', group: 'dean', tier: 'junior', message: '', displayOrder: '2' }),
+    it('s1', { title: 'Dr. CM Nadeem Faisal', role: 'Head of Department', group: 'hod', tier: 'senior', message: 'Keep creating.', bio: 'Bio', displayOrder: '1' }),
+    it('f1', { title: 'Faculty One', role: 'Lecturer', group: 'director', tier: 'faculty', displayOrder: '5' }),
+    it('j1', { title: 'Junior A', role: 'Dean', group: 'dean', tier: 'junior', message: 'Junior quote <b>x</b>', bio: 'About A', displayOrder: '1' }),
+    it('s2', { title: 'Dr. Naeem', role: 'Convener', group: 'director', tier: 'senior', message: '', displayOrder: '2' }),
+  ] }));
+  const d = dom.window.document;
+  const sections = [...d.querySelectorAll('#leadershipMessages > section')];
+  assert.deepEqual(sections.map(x => x.querySelector('h2').textContent), ['Top Leadership', 'Junior Leadership']);
+  assert.deepEqual([...sections[0].querySelectorAll('.msg-name')].map(n => n.textContent), ['Dr. CM Nadeem Faisal', 'Dr. Naeem'], 'top = large bars, in order');
+  assert.match(sections[0].textContent, /Keep creating/);
+  assert.equal(sections[0].querySelectorAll('.msg-text').length, 1, 'no quote, no quote block');
+  assert.equal(sections[1].querySelectorAll('.msg-name').length, 0, 'junior are not large bars');
+  assert.deepEqual([...sections[1].querySelectorAll('h3')].map(h => h.textContent), ['Junior A', 'Junior B']);
+  assert.equal(sections[1].querySelectorAll('b').length, 0, 'quotes are plain text');
+  assert.ok(sections[1].querySelector('article').getAttribute('role') === 'button', 'a junior with a biography can be opened');
+  assert.deepEqual([...d.querySelectorAll('#featuredPanel h3')].map(h => h.textContent), ['Faculty One']);
+  assert.equal(d.querySelector('#featuredSection h2').textContent, 'Faculty');
+  // junior cards are physically smaller than the top bars
+  assert.ok(sections[1].querySelector('.w-20.h-20') && !sections[1].querySelector('.w-44'));
+  assert.ok(sections[0].querySelector('.w-44'));
+  dom.window.close();
+});
+
+const leader = (id, title, tier, order, extra = {}) => ({ id, version: 1, kind: 'featured', status: 'published', data: { title, role: 'R', group: 'hod', tier, message: '', bio: '', link: '', displayOrder: String(order), image: '', alt: '', ...extra } });
+
+test('admin Leadership: three sections, compact rows, edit opens the form, arrows stay in the section', async () => {
+  const existing = [leader('f', 'Faculty', 'faculty', 1), leader('s1', 'Naeem', 'senior', 2), leader('s2', 'Nadeem', 'senior', 3), leader('j', 'Asif', 'junior', 4)];
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: existing, nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  const heads = [...d.querySelectorAll('#lead-list .lead-section-head h3')].map(h => h.textContent);
+  assert.deepEqual(heads, ['Top leadership (2)', 'Junior leadership (1)', 'Faculty (1)']);
+  const rows = [...d.querySelectorAll('#lead-list .lead-row')];
+  assert.deepEqual(rows.map(r => r.querySelector('.lead-info strong').textContent), ['Naeem', 'Nadeem', 'Asif', 'Faculty']);
+  assert.ok(rows.every(r => r.querySelector('.lead-form').hidden), 'rows start compact');
+  const btn = (row, label) => [...row.querySelectorAll('.lead-actions button')].find(b => b.getAttribute('aria-label')?.startsWith(label));
+  btn(rows[0], 'Edit').click(); assert.equal(rows[0].querySelector('.lead-form').hidden, false);
+  assert.match(rows[0].textContent, /Top leadership section/);
+  assert.equal(btn(rows[0], 'Move up').disabled, true); assert.equal(btn(rows[1], 'Move down').disabled, true, 'cannot cross into the next section');
+  assert.equal(btn(rows[0], 'Move down').disabled, false);
+  assert.equal(d.getElementById('lead-defaults'), null);
+  dom.window.close();
+});
+
+test('admin Leadership: quick hide/show, move, and adding to a section', async () => {
+  const saves = [];
+  const existing = [leader('s1', 'Naeem', 'senior', 1), leader('s2', 'Nadeem', 'senior', 2), leader('old', 'Old Entry', '', 3, { message: 'q' })];
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: existing, nextCursor: null } : action === 'content' ? (saves.push(o.body), { id: 'n', version: 1 }) : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  const rows = () => [...d.querySelectorAll('#lead-list .lead-row')];
+  const btn = (row, label) => [...row.querySelectorAll('.lead-actions button')].find(b => b.getAttribute('aria-label')?.startsWith(label));
+  btn(rows()[1], 'Hide').click(); await tick(); await tick(); await tick();
+  assert.equal(saves[0].content.status, 'draft'); assert.equal(saves[0].content.data.tier, 'senior'); assert.equal(saves[0].id, 's2');
+  saves.length = 0;
+  btn(rows()[1], 'Move up').click(); await tick(); await tick(); await tick();
+  assert.deepEqual(saves.map(s => [s.id, s.content.data.displayOrder]), [['s2', '1'], ['s1', '2']]);
+  saves.length = 0;
+  // An older entry without a section can still be moved: it is filled in from its quote.
+  btn(rows()[2], 'Move up').click(); await tick(); await tick(); await tick();
+  assert.ok(saves.every(s => ['senior', 'junior', 'faculty'].includes(s.content.data.tier)));
+  saves.length = 0;
+  // Add a person to Junior: opens a form with Junior preselected, saved after everyone else.
+  const juniorAdd = [...d.querySelectorAll('#lead-list .lead-section-head button')].find(b => /Junior leadership/.test(b.getAttribute('aria-label')));
+  juniorAdd.click();
+  const fresh = d.querySelector('#lead-list [data-tier=junior] .lead-row');
+  assert.equal(fresh.querySelector('[id$="-tier"]').value, 'junior');
+  fresh.querySelector('input').value = 'Toqeer';
+  const field = suffix => fresh.querySelector('[id$="-' + suffix + '"]');
+  field('role').value = 'Coordinator'; field('quote').value = 'Hi'; field('bio').value = 'Bio'; field('link').value = 'https://example.com/t';
+  [...fresh.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
+  const data = saves[0].content.data;
+  assert.deepEqual([data.title, data.tier, data.displayOrder, data.message, data.link, saves[0].id], ['Toqeer', 'junior', '4', 'Hi', 'https://example.com/t', null]);
+  dom.window.close();
+  const empty = await admin(async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'content' ? (saves.push(o), {}) : { items: [], nextCursor: null });
+  saves.length = 0;
+  await empty.window.document.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  assert.equal(saves.length, 0, 'nobody is added behind your back');
+  assert.equal(empty.window.document.querySelectorAll('#lead-list .empty-state').length, 3);
+  empty.window.close();
 });
