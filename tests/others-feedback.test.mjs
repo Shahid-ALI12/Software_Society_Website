@@ -51,6 +51,14 @@ test('Projects and Credits render admin data in display order, with safe links o
   assert.ok(d.querySelector('#creditsList blockquote'));
   // Studies line under the role: semester and section joined by a middot.
   assert.match(d.getElementById('creditsList').textContent, /6th · Section B/);
+  // The member's link is an icon button, not raw text: GitHub brand icon,
+  // real href kept, hostname only in the tooltip — never printed as text.
+  const iconBtn = d.querySelector('#creditsList a[target="_blank"]');
+  assert.ok(iconBtn);
+  assert.equal(iconBtn.href, 'https://github.com/devone');
+  assert.equal(iconBtn.rel, 'noopener noreferrer');
+  assert.ok(iconBtn.querySelector('i.fab.fa-github'));
+  assert.doesNotMatch(d.getElementById('creditsList').textContent, /github\.com/);
   dom.window.close();
 });
 

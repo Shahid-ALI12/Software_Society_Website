@@ -442,9 +442,14 @@ function renderCredits(){
  if(!items.length){el.innerHTML='<p class="empty-state" style="grid-column:1/-1;">Credits have not been added yet.</p>';return;}
  el.innerHTML=items.map(c=>{
   const link=safeLink(c.link);let host='';try{host=new URL(link).hostname.replace(/^www\./,'');}catch{}
+  // Link renders as a social icon, not raw text: GitHub and LinkedIn get
+  // their brand mark, any other link (portfolio, blog…) a globe. The real
+  // URL stays in the href and the hostname only in the tooltip/aria-label.
+  const h=(host||'').toLowerCase();
+  const icon=h.includes('github.com')?'fab fa-github':h.includes('linkedin.com')?'fab fa-linkedin-in':'fas fa-globe';
   // Studies line under the role: "6th Semester · Section B" — either part is optional.
   const meta=[c.semester&&esc(c.semester),c.section&&`Section ${esc(c.section)}`].filter(Boolean).join(' &#183; ');
-  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(c.role)}</p>${meta?`<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${meta}</p>`:''}${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-xs font-semibold text-slate-600 dark:text-slate-300 hover:underline break-all">${esc(host)}</a>`:''}</article>`;}).join('');
+  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(c.role)}</p>${meta?`<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${meta}</p>`:''}${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(host)||'member link'}" title="${esc(host)||'Link'}" class="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-brand-700 transition hover:bg-brand-700 hover:text-white dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-brand-600 dark:hover:text-white"><i class="${icon} text-base" aria-hidden="true"></i></a>`:''}</article>`;}).join('');
 }
 // Home > What people are saying. Only admin-approved, published feedback ever reaches this list;
 // the section stays hidden while there is none. Text is escaped, never inserted as HTML.
