@@ -793,3 +793,31 @@ test('admin Leadership: quick hide/show, move, and adding to a section', async (
   assert.equal(empty.window.document.querySelectorAll('#lead-list .empty-state').length, 3);
   empty.window.close();
 });
+
+// ---------- Reloading a page must never show "Page not found" ----------
+test('the 404 page sends real site pages back to the app, and leaves other addresses as 404', () => {
+  const html = readFileSync('public/404.html', 'utf8');
+  const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const run = pathname => { const out = []; new Function('location', code)({ pathname, replace: u => out.push(u) }); return out; };
+  for (const p of ['/events', '/updates', '/notices', '/others', '/others/credits', '/others/projects', '/others/feedback', '/others/suggestion', '/others/contact/', '/contact'])
+    assert.deepEqual(run(p), ['/?redirect=' + encodeURIComponent(p)], p);
+  for (const p of ['/nothing', '/others/unknown', '/admin/x', '/events/extra/deep', '//evil.example', '/api/portal']) assert.deepEqual(run(p), [], p);
+  assert.match(html, /Page not found/);
+});
+
+test('the app restores the real address after that redirect, and ignores anything unsafe', async () => {
+  const ok = await home(live({}), 'https://society.example/?redirect=%2Fothers%2Fcredits');
+  assert.equal(ok.window.location.pathname, '/others/credits');
+  assert.ok(ok.window.document.getElementById('tab-others').classList.contains('active'));
+  assert.equal(ok.window.document.getElementById('othersCredits').hidden, false);
+  assert.equal(ok.window.location.search, '');
+  ok.window.close();
+  const upd = await home(live({}), 'https://society.example/?redirect=%2Fupdates');
+  assert.ok(upd.window.document.getElementById('tab-notices').classList.contains('active')); upd.window.close();
+  for (const bad of ['//evil.example', 'https://evil.example', '/%2F%2Fevil.example', '/a/b/c', 'javascript:alert(1)']) {
+    const x = await home(live({}), 'https://society.example/?redirect=' + encodeURIComponent(bad));
+    assert.equal(x.window.location.hostname, 'society.example', bad);
+    assert.ok(x.window.document.getElementById('tab-home').classList.contains('active'), bad + ' falls back to Home');
+    x.window.close();
+  }
+});

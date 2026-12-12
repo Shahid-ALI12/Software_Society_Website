@@ -517,6 +517,9 @@ function openBioModal(member){
 // The tabs this single page serves, and the clean URL path each one lives at. "home" is the root ("/");
 // every other tab gets a real path (e.g. "/events") instead of a "/#tab" hash, so the address bar, bookmarks,
 // shared links and back/forward all restore the right page. vercel.json rewrites these paths to index.html.
+// Restore the address after the 404 page's safety-net redirect (see public/404.html): "/?redirect=/others/credits"
+// becomes "/others/credits" again. Only a plain same-site path is accepted, never another site.
+{const wanted=new URLSearchParams(window.location.search).get('redirect');if(wanted&&/^\/[a-z]+(\/[a-z]+)?\/?$/.test(wanted))window.history.replaceState(null,'',wanted);}
 const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','feedback','contact','others'];
 // The Notices tab is called Updates on the site: its address is /updates (the old /notices address still opens it).
 const tabSlugs={notices:'updates'};

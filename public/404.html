@@ -15,6 +15,15 @@
  a.plain{background:none;color:#8a2a2e;padding:10px 4px;margin-left:8px}
  @media (prefers-color-scheme:dark){body{background:#0f0d0c;color:#f5f5f4}main{background:#1a1716;border-color:#3a3532}p{color:#a8a29e}a.plain{color:#d69a99}}
 </style>
+<script>
+// Safety net: if the host does not rewrite a real page of this site (for example /others/credits) to the app on reload,
+// send the visitor to the app with the address kept, so a reload or a shared link still opens the right page.
+// Anything that is not a page of this site stays a normal "Page not found".
+(function () {
+  var known = /^\/(events|updates|notices|cabinet|alumni|about|suggestion|feedback|contact|others(\/(projects|credits|suggestion|feedback|contact))?)\/?$/;
+  if (known.test(location.pathname)) location.replace('/?redirect=' + encodeURIComponent(location.pathname));
+})();
+</script>
 </head>
 <body>
 <main>
