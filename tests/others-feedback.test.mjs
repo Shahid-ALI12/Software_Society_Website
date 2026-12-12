@@ -523,7 +523,7 @@ test('message blocks are built from Leadership people who have a quote, in admin
   assert.deepEqual(blocks.map(b => b.querySelector('.msg-name').textContent), ['Dr. Muhammad Asif', 'Third Person']);
   assert.equal(blocks[0].querySelectorAll('b').length, 0, 'quote is plain text');
   assert.match(blocks[0].textContent, /First <b>quote<\/b>/);
-  assert.equal(d.querySelectorAll('#featuredPanel article').length, 3, 'everyone still appears in the grid');
+  assert.deepEqual([...d.querySelectorAll('#featuredPanel h3')].map(h => h.textContent), ['No Quote'], 'people without a quote are the grid; people with one are the blocks above');
   dom.window.close();
 });
 
@@ -588,4 +588,88 @@ test('admin Inbox shows only contact messages and suggestions; feedback and alum
   const text = d.getElementById('inbox-list').textContent;
   assert.match(text, /suggestion text here/); assert.doesNotMatch(text, /feedback text here/);
   dom.window.close();
+});
+
+test('Asif and Naeem keep showing above; the Leadership grid below holds other people only (no sample duplicates)', async () => {
+  const dom = await home(async (action, o) => o.kind === 'settings' ? { data: { currentSession: '2025-2026', photos: {}, texts: { hodName: 'Dr. Muhammad Asif', hodMessage: 'HOD words', convenierName: 'Dr. Muhammad Naeem', convenierMessage: 'Convener words' } }, version: 1 } : o.kind === 'featured' ? { items: [it('n', { title: 'Nadeem Faisal', role: 'Lecturer', group: 'director', displayOrder: '1' })], nextCursor: null } : { items: [], nextCursor: null });
+  const d = dom.window.document;
+  assert.deepEqual([...d.querySelectorAll('#leadershipMessages .msg-name')].map(n => n.textContent), ['Dr. Muhammad Asif', 'Dr. Muhammad Naeem']);
+  assert.deepEqual([...d.querySelectorAll('#featuredPanel h3')].map(h => h.textContent), ['Nadeem Faisal']);
+  dom.window.close();
+  const empty = await home(live({}));
+  assert.equal(empty.window.document.getElementById('featuredSection').hidden, true, 'no invented people while nobody was added');
+  assert.deepEqual(seedContent.featured, []);
+  empty.window.close();
+});
+
+test('Leadership card in admin says where the person will appear', async () => {
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: [{ id: 'a', version: 1, kind: 'featured', status: 'published', data: { title: 'A', role: 'HOD', group: 'hod', message: '', bio: '', link: '', displayOrder: '1', image: '', alt: '' } }], nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  const card = d.querySelector('#lead-list article');
+  assert.match(card.textContent, /card in the Department Leadership grid/);
+  const quote = card.querySelector('[id$="-quote"]'); quote.value = 'Hello'; quote.dispatchEvent(new dom.window.Event('input'));
+  assert.match(card.textContent, /message block/);
+  dom.window.close();
+});
+
+// ---------- Dashboard ----------
+test('dashboard shows content counts, what is waiting, and opens the right place', async () => {
+  const stats = { content: { events: { total: 5, published: 4 }, feedback: { total: 2, published: 2 }, projects: { total: null, published: null } }, pending: { feedback: 3, alumni: 0, contact: 1, suggestion: 2 } };
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'stats' ? stats : action === 'inbox' ? { items: [], nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); await tick(); await tick();
+  dom.window.Element.prototype.scrollIntoView = () => {};
+  const d = dom.window.document;
+  assert.ok(!d.getElementById('dashboard-panel').hidden); assert.ok(d.getElementById('content-panel').hidden, 'opens on the dashboard');
+  assert.ok(d.querySelector('.admin-tabs button[data-panel=dashboard-panel]').classList.contains('active'));
+  const alerts = [...d.querySelectorAll('#dash-attention .dash-alert')].map(a => a.textContent);
+  assert.equal(alerts.length, 2); assert.match(alerts[0], /3.*Feedback waiting/); assert.match(alerts[1], /3.*Messages and suggestions/);
+  const cards = [...d.querySelectorAll('#dash-grid .dash-card')];
+  assert.equal(cards.length, kinds.length);
+  assert.match(cards[0].textContent, /4.*Events.*1 hidden or draft/);
+  assert.match(cards.find(c => /Projects/.test(c.textContent)).querySelector('.count').textContent, /-/, 'unknown count shows a dash, not an error');
+  // "Add" on Events opens the Content tab on events with a blank form.
+  [...cards[0].querySelectorAll('button')].find(b => /Add/.test(b.textContent)).click(); await tick(); await tick(); await tick();
+  assert.ok(!d.getElementById('content-panel').hidden); assert.equal(d.getElementById('content-kind').value, 'events');
+  assert.equal(d.getElementById('editor-title').textContent, 'New item');
+  dom.window.close();
+});
+
+test('dashboard for an editor hides admin-only numbers and shortcuts; a quiet inbox says so', async () => {
+  const ed = await admin(async action => action === 'me' ? { role: 'editor', uploadsEnabled: false } : action === 'stats' ? { content: {}, pending: {} } : { items: [], nextCursor: null });
+  await tick(); await tick();
+  const d = ed.window.document;
+  assert.equal(d.getElementById('dash-attention').hidden, true);
+  assert.doesNotMatch(d.getElementById('dash-shortcuts').textContent, /users and roles|Home photos/);
+  ed.window.close();
+  const ad = await admin(async action => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'stats' ? { content: {}, pending: { feedback: 0, alumni: 0, contact: 0, suggestion: 0 } } : { items: [], nextCursor: null });
+  await tick(); await tick();
+  assert.match(ad.window.document.getElementById('dash-attention').textContent, /all caught up/);
+  ad.window.close();
+});
+
+test('content list shows a picture beside items that have one, and a safe placeholder otherwise', async () => {
+  const items = [
+    { id: 'p1', version: 1, kind: 'projects', status: 'published', data: { title: 'With photo', description: 'd', team: '', link: '', displayOrder: '1', image: '/assets/software-lab.svg', alt: 'x' } },
+    { id: 'p2', version: 1, kind: 'projects', status: 'published', data: { title: 'No photo', description: 'd', team: '', link: '', displayOrder: '2', image: '', alt: '' } },
+    { id: 'p3', version: 1, kind: 'projects', status: 'published', data: { title: 'Bad photo', description: 'd', team: '', link: '', displayOrder: '3', image: 'javascript:alert(1)', alt: '' } }];
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'projects' ? { items, nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  d.getElementById('content-kind').value = 'projects'; await d.getElementById('content-kind').onchange(); await tick();
+  const rows = [...d.querySelectorAll('#content-list .content-list-item')];
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].querySelector('img.content-thumb').getAttribute('src'), '/assets/software-lab.svg');
+  assert.equal(rows[1].querySelector('img'), null); assert.ok(rows[1].querySelector('.content-thumb'));
+  assert.equal(rows[2].querySelector('img'), null, 'an unsafe image address is never loaded');
+  dom.window.close();
+});
+
+test('stats is for editors and admins only, and a failing count does not break the dashboard numbers', async () => {
+  assert.equal((await server().handle(req('stats', { auth: true }))).status, 403);
+  const ed = server({ role: 'editor' }); assert.equal((await ed.handle(req('stats', { auth: true }))).status, 200);
+  assert.deepEqual(ed.calls[0].args, [false], 'editors never get submission counts');
+  const ad = server({ role: 'admin' }); await ad.handle(req('stats', { auth: true })); assert.deepEqual(ad.calls[0].args, [true]);
+  const repo = createRepository({ collection: () => ({ where: function () { return this; }, count: () => ({ get: async () => { throw new Error('index missing'); } }) }) });
+  const out = await repo.stats(true);
+  assert.equal(out.content.events.total, null); assert.equal(out.pending.feedback, null);
 });

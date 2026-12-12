@@ -387,3 +387,40 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 
 /* Admin: count of items waiting for review */
 .tab-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #b91c1c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+/* ===== Admin dashboard ===== */
+.dash-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; margin-bottom: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 3px 16px 3px 3px; box-shadow: inset 3px 0 0 #8a2a2e; }
+.dash-logo { width: 56px; height: 56px; object-fit: contain; flex: none; }
+.dash-hero h2 { font-size: 22px; font-weight: 800; color: #1c1917; }
+.dash-hero p { font-size: 14px; color: #64748b; margin-top: 2px; }
+.dash-view { margin-left: auto; }
+.dash-heading { font-size: 15px; font-weight: 700; color: #44403c; margin: 26px 0 12px; }
+.dash-attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 4px; }
+.dash-alert { text-align: left; padding: 14px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 14px; transition: transform .15s ease, border-color .15s ease; }
+.dash-alert:hover { transform: translateY(-2px); border-color: #b91c1c; }
+.dash-alert .num { font-size: 28px; font-weight: 800; color: #b91c1c; line-height: 1; min-width: 34px; }
+.dash-alert .txt { font-size: 13px; font-weight: 600; color: #44403c; line-height: 1.35; }
+.dash-alert.calm { background: #f0fdf4; border-color: #bbf7d0; cursor: default; }
+.dash-alert.calm .num { color: #15803d; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.dash-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 3px 14px 3px 3px; padding: 16px; display: flex; flex-direction: column; gap: 12px; position: relative; box-shadow: inset 3px 0 0 #8a2a2e; }
+.dash-card .top { display: flex; align-items: center; gap: 12px; }
+.dash-card .ico { width: 42px; height: 42px; border-radius: 10px; background: rgba(138,42,46,.09); color: #8a2a2e; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+.dash-card .count { font-size: 26px; font-weight: 800; line-height: 1; color: #1c1917; }
+.dash-card .label { font-size: 13px; font-weight: 600; color: #57534e; margin-top: 3px; }
+.dash-card .sub { font-size: 12px; color: #78716c; }
+.dash-card .acts { display: flex; gap: 8px; margin-top: auto; }
+.dash-card .acts button { flex: 1; justify-content: center; padding: 8px 10px; font-size: 13px; }
+.dash-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.dash-shortcuts button { justify-content: flex-start; text-align: left; padding: 12px 14px; }
+/* Thumbnails in content lists */
+.content-list-item.has-thumb { grid-template-columns: 52px 1fr; column-gap: 14px; align-items: center; }
+.content-list-item.has-thumb .content-thumb { grid-row: span 2; }
+.content-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 18px; }
+/* Desktop: the section tabs become a left sidebar so the panel is the focus */
+@media (min-width: 1024px) {
+  #admin-panel:not([hidden]) { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+  #admin-panel > .admin-tabs { flex-direction: column; flex-wrap: nowrap; position: sticky; top: 96px; margin: 0; }
+  #admin-panel > .admin-tabs button { width: 100%; justify-content: flex-start; }
+  #admin-panel > .manage-panel { grid-column: 2; }
+}

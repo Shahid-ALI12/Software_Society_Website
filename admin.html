@@ -41,6 +41,7 @@
 
             <!-- Premium tab switcher with icons — organized in logical groups -->
             <div class="admin-tabs" role="group" aria-label="Manage sections">
+                <button data-panel="dashboard-panel"><i class="fas fa-gauge-high"></i> Dashboard</button>
                 <button data-panel="content-panel"><i class="fas fa-pen-to-square"></i> Content</button>
                 <button data-panel="photos-panel" data-admin-only><i class="fas fa-image"></i> Photos &amp; Messages</button>
                 <button data-panel="users-panel" data-admin-only><i class="fas fa-users"></i> Users &amp; Roles</button>
@@ -50,8 +51,25 @@
                 <button data-panel="leadership-panel"><i class="fas fa-landmark"></i> Leadership</button>
             </div>
 
+            <!-- 0. DASHBOARD -->
+            <section id="dashboard-panel" class="manage-panel">
+                <div class="dash-hero">
+                    <img src="/assets/society-logo.png" alt="" class="dash-logo">
+                    <div>
+                        <h2 id="dash-title">Welcome back</h2>
+                        <p id="dash-intro">Here is what is on your website and what needs you today.</p>
+                    </div>
+                    <a href="/" target="_blank" rel="noopener" class="secondary-button dash-view"><i class="fas fa-globe"></i> View website</a>
+                </div>
+                <div id="dash-attention" class="dash-attention" hidden></div>
+                <h3 class="dash-heading">Your website content</h3>
+                <div id="dash-grid" class="dash-grid"></div>
+                <h3 class="dash-heading">Shortcuts</h3>
+                <div id="dash-shortcuts" class="dash-shortcuts"></div>
+            </section>
+
             <!-- 1. CONTENT PANEL -->
-            <section id="content-panel" class="manage-panel">
+            <section id="content-panel" class="manage-panel" hidden>
                 <div class="panel-header">
                     <div class="panel-title"><i class="fas fa-pen-to-square"></i> Content Management</div>
                     <p class="panel-desc">Create and manage events, notices, blog posts, cabinet members, gallery and alumni profiles.</p>
@@ -208,7 +226,7 @@
             <section id="leadership-panel" class="manage-panel" hidden>
                 <div class="panel-header">
                     <div class="panel-title"><i class="fas fa-landmark"></i> Department Leadership</div>
-                    <p class="panel-desc">Everyone shown under Department Leadership on the Home page, in this order. Give a person a Featured quote to also get a message block on the Home page. Use the arrows to move a card and + to add another person.</p>
+                    <p class="panel-desc">People with a Featured quote appear on Home as a large message block (like the HOD and Convener). People without a quote appear as cards under Department Leadership. Use the arrows to change the order and + to add another person.</p>
                 </div>
                 <div id="lead-defaults" class="editor-card mb-4" hidden>
                     <p class="text-sm text-slate-700">No leadership entries exist yet. Add Dr. Muhammad Asif (HOD) and Dr. Muhammad Naeem (Convener) now. This copies their names, photos, messages, biographies and links already saved under Photos &amp; Messages, so nothing is retyped and they can be managed here.</p>

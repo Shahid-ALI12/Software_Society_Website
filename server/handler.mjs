@@ -3,7 +3,7 @@ import { readJsonBody,validateContact,validateSuggestion } from './security/subm
 import { errorResponse,RequestError } from './security/errors.mjs';
 import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
-const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write',users:'users:manage','assign-role':'users:manage'};
+const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
 async function assignRole(auth,uid,role,actorUid){
@@ -34,7 +34,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
   try{
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
-   const reads=['public','me','list','inbox','settings-read','users'];
+   const reads=['public','me','list','stats','inbox','settings-read','users'];
    if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
@@ -80,6 +80,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    if(action==='settings-read')result=await repo.settings();
    else if(action==='me')result={uid:user.uid,role:user.role,uploadsEnabled};
    else if(action==='list'){if(!kinds.includes(kind))throw invalid();result=await repo.content(kind,url.searchParams.get('cursor'),false);}
+   else if(action==='stats')result=await repo.stats(user.role==='admin');
    else if(action==='inbox')result=await repo.inbox(url.searchParams.get('cursor'));
    else if(action==='users'){
     // listUsers signature is (maxResults, pageToken). Wrap in try/catch so a

@@ -110,7 +110,9 @@ async function loadContent(append=false){const result=await api('list',{kind:$('
  }
  if(orderedKinds.includes(kind))items=items.slice().sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
  state.items=items;
- for(const item of items){const row=node('div',null,'flex items-stretch gap-2');const b=node('button',null,'content-list-item flex-1');b.type='button';const title=node('strong',item.data.title,'font-semibold text-slate-900');const statusBadge=node('span',item.status,'status-badge '+item.status);b.append(title,statusBadge);b.onclick=()=>{document.querySelectorAll('.content-list-item').forEach(el=>el.classList.remove('active'));b.classList.add('active');editor(item);$('content-form').scrollIntoView({behavior:'smooth',block:'start'});};row.append(b);
+ for(const item of items){const row=node('div',null,'flex items-stretch gap-2');const b=node('button',null,'content-list-item flex-1');b.type='button';const title=node('strong',item.data.title,'font-semibold text-slate-900');const statusBadge=node('span',item.status,'status-badge '+item.status);
+  if(fields[kind]?.image!==undefined){const src=safeImage(item.data.image),th=src?node('img',null,'content-thumb'):node('span',null,'content-thumb');if(src){th.src=src;th.alt='';th.loading='lazy';th.onerror=()=>{th.replaceWith(Object.assign(node('span',null,'content-thumb'),{innerHTML:'<i class="fas fa-image"></i>'}));};}else th.innerHTML='<i class="fas fa-image"></i>';b.classList.add('has-thumb');b.append(th);}
+  b.append(title,statusBadge);b.onclick=()=>{document.querySelectorAll('.content-list-item').forEach(el=>el.classList.remove('active'));b.classList.add('active');editor(item);$('content-form').scrollIntoView({behavior:'smooth',block:'start'});};row.append(b);
   if(orderedKinds.includes(kind)){const at=items.indexOf(item);for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=items.length;m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(items,at,dir);await loadContent();$('admin-status').textContent='Order saved.';});row.append(m);}}
   $('content-list').append(row);}
  if(!$('content-list').children.length){
@@ -338,6 +340,7 @@ function leadCard(item,at,total){
  card.append(head,name,role,group,vis,ph,quote,bio,link);$('lead-list').append(card);
  quote.lastChild.rows=3;quote.lastChild.maxLength=1500;bio.lastChild.rows=4;bio.lastChild.maxLength=4000;link.lastChild.type='url';link.lastChild.maxLength=500;link.lastChild.placeholder='https://';
  quote.lastChild.value=item?.data.message||'';bio.lastChild.value=item?.data.bio||'';link.lastChild.value=item?.data.link||'';
+ const where=node('p',null,'text-sm text-slate-500');const showWhere=()=>{where.textContent=quote.lastChild.value.trim()?'Shows on Home as a message block with their quote (above Department Leadership).':'Shows as a card in the Department Leadership grid on Home.';};showWhere();quote.lastChild.addEventListener('input',showWhere);head.after(where);
  name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
  sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
  $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
@@ -372,11 +375,54 @@ $('lead-defaults-btn').onclick=()=>task(async()=>{
  await loadLeadership();$('admin-status').textContent='Added. Use + to add Nadeem Faisal or anyone else.';
 });
 
+
+// ===== Dashboard =====
+// First screen after sign-in: what is waiting for you, how much is on the website, and one-click shortcuts.
+const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Notices'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
+async function showPanel(id){const b=document.querySelector('.admin-tabs button[data-panel="'+id+'"]');if(b&&!b.hidden)await b.onclick();}
+// Open the Content tab on one type, optionally with an empty "New item" form ready.
+async function openContent(kind,create){await showPanel('content-panel');$('content-kind').value=kind;await $('content-kind').onchange();if(create)$('new-item').onclick();}
+function dashButton(label,icon,onClick,primary){const b=node('button',null,primary?'primary-button':'secondary-button');b.type='button';b.innerHTML='<i class="fas '+icon+'"></i> ';b.append(label);b.onclick=onClick;return b;}
+async function loadDashboard(){
+ const hello=state.role==='admin'?'Welcome back, admin':'Welcome back';$('dash-title').textContent=hello;
+ let stats={content:{},pending:{}};
+ try{stats=await api('stats',{authenticated:true});}catch{$('dash-intro').textContent='Counts could not be loaded right now. You can still use every section.';}
+ const num=v=>v===null||v===undefined?'-':String(v);
+ // Needs attention (admins decide on submissions)
+ const att=$('dash-attention');att.replaceChildren();att.hidden=state.role!=='admin';
+ if(state.role==='admin'){
+  const items=[['feedback','Feedback waiting for review','feedback-panel'],['alumni','Alumni applications waiting','alumni-panel'],['contact+suggestion','Messages and suggestions to read','inbox-panel']];
+  let any=false;
+  for(const [key,text,panel]of items){const n=key.split('+').reduce((sum,k)=>sum+(Number(stats.pending?.[k])||0),0);if(!n)continue;any=true;
+   const a=node('button',null,'dash-alert');a.type='button';a.append(node('span',String(n),'num'),node('span',text,'txt'));a.onclick=()=>showPanel(panel);att.append(a);}
+  if(!any){const c=node('div',null,'dash-alert calm');c.append(node('span','0','num'),node('span','Nothing is waiting for you. You are all caught up.','txt'));att.append(c);}
+ }
+ // Content tiles
+ const grid=$('dash-grid');grid.replaceChildren();
+ for(const kind of kinds){
+  const [icon,label]=kindMeta[kind]||['fa-file',kind],c=stats.content?.[kind]||{},card=node('article',null,'dash-card');
+  const top=node('div',null,'top'),ico=node('span',null,'ico');ico.innerHTML='<i class="fas '+icon+'"></i>';
+  const meta=node('div');meta.append(node('div',num(c.published),'count'),node('div',label,'label'));top.append(ico,meta);
+  const hidden=c.total!=null&&c.published!=null?c.total-c.published:0;
+  card.append(top,node('div',c.total==null?'':(hidden>0?hidden+' hidden or draft':'All published'),'sub'));
+  const acts=node('div',null,'acts');
+  const manage=kind==='featured'?'leadership-panel':kind==='feedback'&&state.role==='admin'?'feedback-panel':null;
+  if(kind!=='feedback')acts.append(dashButton('Add','fa-plus',()=>kind==='featured'?showPanel('leadership-panel').then(()=>$('lead-add').onclick()):openContent(kind,true),true));
+  acts.append(dashButton('Manage','fa-pen',()=>manage?showPanel(manage):openContent(kind,false)));
+  card.append(acts);grid.append(card);
+ }
+ // Shortcuts
+ const sc=$('dash-shortcuts');sc.replaceChildren();
+ const shortcuts=[['Change Home photos and About text','fa-image','photos-panel',true],['Manage users and roles','fa-users','users-panel',true],['Leadership and message blocks','fa-landmark','leadership-panel',false]];
+ for(const [label,icon,panel,adminOnly]of shortcuts){if(adminOnly&&state.role!=='admin')continue;sc.append(dashButton(label,icon,()=>showPanel(panel)));}
+ const view=node('a',null,'secondary-button');view.href='/';view.target='_blank';view.rel='noopener';view.innerHTML='<i class="fas fa-globe"></i> Open the live website';sc.append(view);
+}
+
 $('users-refresh').onclick=()=>task(()=>loadUsers());$('users-more').onclick=()=>task(()=>loadUsers(true));
 // loadUsers already shows the API error message in admin-status via task().
 // The 503 from the server now carries a friendly 'Could not load the user
 // list...' message instead of a bare 500, so editors see what to do next.
-document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>task(async()=>{document.querySelectorAll('.manage-panel').forEach(p=>p.hidden=p.id!==b.dataset.panel);document.querySelectorAll('.admin-tabs button').forEach(btn=>btn.classList.toggle('active',btn===b));if(b.dataset.panel==='photos-panel')await loadPhotos();if(b.dataset.panel==='inbox-panel')await inbox();if(b.dataset.panel==='users-panel')await loadUsers();if(b.dataset.panel==='alumni-panel')await loadAlumniReview();if(b.dataset.panel==='feedback-panel')await loadFeedbackPanel();if(b.dataset.panel==='leadership-panel')await loadLeadership();$('admin-status').textContent='Ready.';}));
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>task(async()=>{document.querySelectorAll('.manage-panel').forEach(p=>p.hidden=p.id!==b.dataset.panel);document.querySelectorAll('.admin-tabs button').forEach(btn=>btn.classList.toggle('active',btn===b));if(b.dataset.panel==='dashboard-panel')await loadDashboard();if(b.dataset.panel==='photos-panel')await loadPhotos();if(b.dataset.panel==='inbox-panel')await inbox();if(b.dataset.panel==='users-panel')await loadUsers();if(b.dataset.panel==='alumni-panel')await loadAlumniReview();if(b.dataset.panel==='feedback-panel')await loadFeedbackPanel();if(b.dataset.panel==='leadership-panel')await loadLeadership();$('admin-status').textContent='Ready.';}));
 // Mark the Content tab as active on initial load.
-document.querySelector('.admin-tabs button[data-panel="content-panel"]')?.classList.add('active');
-await task(async()=>{const user=await api('me',{authenticated:true});if(!['admin','editor'].includes(user.role))throw new Error('Your account has no management role. Ask the society owner to grant access.');state.role=user.role;state.uploadsEnabled=user.uploadsEnabled===true;$('admin-panel').hidden=false;document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=user.role!=='admin');editor();await loadContent();refreshBadges();$('admin-status').textContent='Signed in as '+user.role+'.';});
+document.querySelector('.admin-tabs button[data-panel="dashboard-panel"]')?.classList.add('active');
+await task(async()=>{const user=await api('me',{authenticated:true});if(!['admin','editor'].includes(user.role))throw new Error('Your account has no management role. Ask the society owner to grant access.');state.role=user.role;state.uploadsEnabled=user.uploadsEnabled===true;$('admin-panel').hidden=false;document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=user.role!=='admin');editor();await loadContent();refreshBadges();await loadDashboard();$('admin-status').textContent='Signed in as '+user.role+'.';});

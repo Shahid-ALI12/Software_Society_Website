@@ -374,7 +374,10 @@ const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
 function renderFeatured(){
  const wrap=$('featuredSection');
  if(!wrap)return;
- const all=content('featured').map(p=>({...p,group:featuredGroups[p.group]?p.group:'other'})).sort(byOrder);
+ // People with a quote get their own message block above, so the grid shows everyone else. Until anyone has a quote
+ // (the older HOD/Convener blocks are showing instead) the grid shows all of them.
+ const people=content('featured'),hasBlocks=people.some(p=>p.message);
+ const all=people.filter(p=>!hasBlocks||!p.message).map(p=>({...p,group:featuredGroups[p.group]?p.group:'other'})).sort(byOrder);
  if(!all.length){wrap.hidden=true;return;}
  wrap.hidden=false;
  const groups=Object.keys(featuredGroups).filter(g=>all.some(p=>p.group===g));

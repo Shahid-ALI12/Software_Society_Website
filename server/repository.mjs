@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, FieldPath } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { RequestError } from './security/errors.mjs';
-import { fields, settingFields, settingTextFields } from '../shared/content-schema.js';
+import { fields, kinds, settingFields, settingTextFields } from '../shared/content-schema.js';
 import { invalid,identifier } from './schema.mjs';
 const pageSize=24;
 function cursorDecode(s){
@@ -33,6 +33,15 @@ export function createRepository(db){
   async submit(uid,kind,data,key){
    const id=createHash('sha256').update(uid+':'+kind+':'+key).digest('hex'),ref=db.collection('submissions').doc(id),hash=createHash('sha256').update(JSON.stringify(data)).digest('hex');
    return db.runTransaction(async tx=>{const old=await tx.get(ref);if(old.exists){if(old.data().hash!==hash)throw new RequestError(409,'conflict','This submission identifier was already used.');return {id};}tx.create(ref,{uid,kind,data,hash,status:'pending',version:1,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return {id};});
+  },
+  // Dashboard numbers. Uses count queries, so no documents are downloaded. A count that fails is reported as null
+  // (the dashboard shows a dash) instead of failing the whole dashboard. Waiting items are counted for admins only.
+  async stats(includePending){
+   const count=async q=>{try{return (await q.count().get()).data().count;}catch{return null;}};
+   const content=db.collection('content'),subs=db.collection('submissions'),out={content:{},pending:{}};
+   await Promise.all(kinds.map(async k=>{const [total,published]=await Promise.all([count(content.where('kind','==',k)),count(content.where('kind','==',k).where('status','==','published'))]);out.content[k]={total,published};}));
+   if(includePending)await Promise.all(['feedback','alumni','contact','suggestion'].map(async k=>{out.pending[k]=await count(subs.where('kind','==',k).where('status','==','pending'));}));
+   return out;
   },
   async inbox(cursor){const q=db.collection('submissions').orderBy('updatedAt','desc').orderBy(FieldPath.documentId());return page(await withCursor(q,cursor).limit(pageSize+1).get(),true);},
   // Permanent delete of a feedback submission. Only feedback can be deleted this way: contact messages,

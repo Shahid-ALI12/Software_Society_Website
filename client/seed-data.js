@@ -38,7 +38,8 @@ export const seedCabinet = [
   person('2024-2025', 'exec', 3, 5, 'Iqra Parvez', 'Media Lead', 'female')
 ];
 
-export const seedFeatured = [
+// Leadership samples were removed: the people shown come from the admin Leadership tab only.
+export const seedFeaturedSamples = [
   item('feat-hod', { title: 'Dr. Muhammad Asif', role: 'Head of Department, NTU Faisalabad', group: 'hod', displayOrder: '1', image: '', alt: '' }),
   item('feat-convener', { title: 'Dr. Muhammad Naeem', role: 'Program Director BSCS and Convener, SE Society', group: 'director', displayOrder: '1', image: '', alt: '' })
 ];
@@ -52,4 +53,4 @@ export const seedPosts = [
 // Alumni samples were removed: the directory only ever shows real, approved alumni.
 export const seedAlumni = [];
 
-export const seedContent = { events: seedEvents, notices: seedNotices, posts: seedPosts, cabinet: seedCabinet, gallery: [], alumni: seedAlumni, featured: seedFeatured, projects: [], credits: [], feedback: [] };
+export const seedContent = { events: seedEvents, notices: seedNotices, posts: seedPosts, cabinet: seedCabinet, gallery: [], alumni: seedAlumni, featured: [], projects: [], credits: [], feedback: [] };
