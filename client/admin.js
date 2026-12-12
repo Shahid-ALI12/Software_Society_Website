@@ -20,24 +20,27 @@ async function resizeAndUpload(file,max){
  return (await api('upload',{method:'POST',authenticated:true,body:{base64}})).url;
 }
 function photo(label,prefix,max){
- const box=node('div',null,'photo-field'),url=input(label+' URL',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
+ // Upload-from-PC is the primary, first thing shown — pasting a hosted URL
+ // is a fallback for when you already have one, not the main path.
+ const box=node('div',null,'photo-field');
+ const url=input(label+' URL (optional — only if you already have a hosted link)',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
  const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
  const refresh=()=>{const v=safeImage(url.lastChild.value);preview.hidden=!v;if(v)preview.src=v;};url.lastChild.addEventListener('input',refresh);
- const hint=node('p',state.uploadsEnabled?'Choose a JPEG, PNG or WebP up to 10 MB. Large photos are resized before upload.':'PC uploads are not active yet. Ask the owner to finish photo storage setup, or paste a hosted photo URL.','text-sm text-slate-600');
- const fileWrap=node('label','Choose photo from PC','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileWrap.append(file);
- const button=node('button','Upload selected photo','secondary-button');button.type='button';
+ const fileWrap=node('label',label+': choose from your PC','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileWrap.append(file);
+ const button=node('button','Upload selected photo','primary-button');button.type='button';
+ const hint=node('p',state.uploadsEnabled?'Choose a JPEG, PNG or WebP up to 10 MB. Large photos are resized before upload.':'PC uploads are not active yet. Ask the owner to finish photo storage setup, or paste a hosted photo URL below instead.','text-sm text-slate-600');
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
   const f=file.files[0];if(!f)throw new Error('Choose a photo from your PC first.');
   url.lastChild.value=await resizeAndUpload(f,max);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
  });
- box.append(preview,url,alt,hint,fileWrap,button);box.refresh=refresh;return box;
+ box.append(preview,fileWrap,button,hint,url,alt);box.refresh=refresh;return box;
 }
 // Attach a PDF to an update: choose a file, it is uploaded and its link is put in the box above. The server checks
 // the file itself (must be a real PDF, 3 MB at most, no scripts). Without uploads enabled, a Google Drive link works.
 function docUploader(urlField){
  const box=node('div',null,'photo-field space-y-2'),fileWrap=node('label','Choose a PDF from your PC','field-label'),file=node('input');file.type='file';file.accept='application/pdf,.pdf';fileWrap.append(file);
- const button=node('button','Upload PDF','secondary-button');button.type='button';
+ const button=node('button','Upload PDF','primary-button');button.type='button';
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  const clear=node('button','Remove document','secondary-button');clear.type='button';clear.onclick=()=>{urlField.value='';if($('field-attachmentName'))$('field-attachmentName').value='';$('admin-status').textContent='Document removed. Click Save or Publish to apply.';};
  button.onclick=()=>task(async()=>{
@@ -58,9 +61,9 @@ function editor(item){
  // multi-file uploader plus a paste-URLs textarea with live thumbnails.
  const wrap=node('div',null,'photo-field space-y-2');
  const ta=node('textarea');ta.id='field-'+key;ta.name='field-'+key;ta.rows=3;ta.maxLength=4000;ta.placeholder='Upload event photos below, or paste image URLs separated by commas';ta.value=item?.data[key]||'';
- const lbl=node('label',label,'field-label');lbl.append(ta);
- const fileWrap=node('label','Choose event photos (you can select many at once)','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.multiple=true;fileWrap.append(file);
- const button=node('button','Upload selected photos','secondary-button');button.type='button';
+ const lbl=node('label',label+' (optional — only if you already have hosted links)','field-label');lbl.append(ta);
+ const fileWrap=node('label','Choose event photos from your PC (you can select many at once)','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.multiple=true;fileWrap.append(file);
+ const button=node('button','Upload selected photos','primary-button');button.type='button';
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
   if(!file.files.length)throw new Error('Choose event photos first.');
@@ -74,8 +77,8 @@ function editor(item){
  const preview=node('div');preview.className='flex flex-wrap gap-2';preview.hidden=true;
  const refresh=()=>{const urls=ta.value.split(',').map(s=>s.trim()).filter(Boolean);preview.replaceChildren(...urls.map(u=>{const img=node('img');img.alt='Event photo preview';img.className='photo-preview';const v=safeImage(u);if(v)img.src=v;return img;}));preview.hidden=!urls.length;};
  ta.addEventListener('input',refresh);
- const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas.','text-sm text-slate-600');
- wrap.append(lbl,fileWrap,button,preview,hint);refresh();
+ const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas below instead.','text-sm text-slate-600');
+ wrap.append(fileWrap,button,hint,preview,lbl);refresh();
  $('editor-fields').append(wrap);
 }else{const wrap=input(label,'field-'+key,['description','body','bio','message','team','quote'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date'||key==='applyDeadline')wrap.lastChild.type='date';
 // status: the admin decides whether the event belongs under "Upcoming" or

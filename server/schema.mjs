@@ -16,7 +16,12 @@ export function imageURL(value, required=false) {
  const v=text(value,2000,required?1:0); if(!v) return '';
  let u; try{u=new URL(v);}catch{throw invalid();}
  // Never fetch arbitrary URLs on the server. Limit browser images to established image providers.
- if(u.protocol!=='https:' || u.username || u.password || u.port || !['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)) throw invalid('Use an HTTPS photo URL from Unsplash, Pexels, Cloudinary or this project’s Firebase Storage.');
+ // images.unsplash.com/images.pexels.com/res.cloudinary.com: stock photo sites.
+ // firebasestorage.googleapis.com: this project's own uploads (see path check below).
+ // lh3.googleusercontent.com: Google Photos/Drive "share" links use this host.
+ // i.imgur.com/raw.githubusercontent.com: common free image hosts people already use.
+ const allowedImageHosts=['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com','lh3.googleusercontent.com','i.imgur.com','raw.githubusercontent.com'];
+ if(u.protocol!=='https:' || u.username || u.password || u.port || !allowedImageHosts.includes(u.hostname)) throw invalid('Use an HTTPS photo URL from Unsplash, Pexels, Cloudinary, Google Photos/Drive, Imgur, GitHub or this project’s Firebase Storage — or upload the photo from your PC instead.');
  if(u.hostname==='firebasestorage.googleapis.com' && !u.pathname.startsWith('/v0/b/softwarewebsite-861b4.firebasestorage.app/o/')) throw invalid();
  return u.href;
 }
