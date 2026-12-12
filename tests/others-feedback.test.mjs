@@ -34,7 +34,7 @@ test('Projects and Credits render admin data in display order, with safe links o
       it('p2', { title: 'Second', description: 'B', displayOrder: '2', link: 'https://github.com/x/second', team: 'Ali, Sara' }),
       it('p1', { title: 'First', description: 'A', displayOrder: '1', link: 'javascript:alert(1)', team: '' }),
     ],
-    credits: [it('c1', { title: 'Dev One', role: 'Developer', link: 'https://github.com/devone', displayOrder: '1' }), it('c2', { title: 'Bad Link', role: 'Designer', link: 'data:text/html,x', displayOrder: '2' })],
+    credits: [it('c1', { title: 'Dev One', role: 'Developer', quote: 'I built this site for the society.', link: 'https://github.com/devone', displayOrder: '1' }), it('c2', { title: 'Bad Link', role: 'Designer', link: 'data:text/html,x', displayOrder: '2' })],
   }));
   const d = dom.window.document;
   const titles = [...d.querySelectorAll('#projectsGrid h3')].map(h => h.textContent);
@@ -46,6 +46,9 @@ test('Projects and Credits render admin data in display order, with safe links o
   assert.match(d.getElementById('projectsGrid').textContent, /Ali, Sara/);
   assert.equal(d.querySelectorAll('#creditsList a').length, 1);
   assert.match(d.getElementById('creditsList').textContent, /Developer/);
+  // The member's quote renders (curly-quoted) between the role and the link.
+  assert.match(d.getElementById('creditsList').textContent, /I built this site for the society\./);
+  assert.ok(d.querySelector('#creditsList blockquote'));
   dom.window.close();
 });
 

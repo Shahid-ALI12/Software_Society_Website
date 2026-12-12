@@ -25,7 +25,7 @@ export const fields = {
  // Others > Projects: society and student projects. `link` is an optional repo or demo page (https only).
  projects: { title: 'Project title', description: 'Description', team: 'Team members (comma-separated names, optional)', link: 'Repo or demo link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Others > Credits: the people who built and maintain this website.
- credits: { title: 'Full name', role: 'Role (e.g. Developer, Designer)', link: 'GitHub, LinkedIn or portfolio link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ credits: { title: 'Full name', role: 'Role (e.g. Developer, Designer)', quote: 'A short quote from this member (optional)', link: 'GitHub, LinkedIn or portfolio link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Approved visitor feedback shown on the Home page. Created by the server when an admin
  // approves a pending submission. Only these fields are ever public: no email, no IP.
  feedback: { title: 'Name', role: 'Role (e.g. Student, Alumni)', message: 'Feedback', rating: 'Rating (1 to 5, optional)', displayOrder: 'Display order on Home (number, lower shows first)' }
