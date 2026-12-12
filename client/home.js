@@ -72,7 +72,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipMessages();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -367,6 +367,9 @@ function renderAlumni(){if(!$('alumniGrid'))return;
 }
 // Lower displayOrder shows first; items without a number count as 0 and keep the order the API gave them.
 const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
+// Which Home section a Leadership person belongs to. Older entries without a tier: a person with a quote was a message
+// block (senior), everyone else a faculty card, so nothing moves unexpectedly.
+const tierOf=p=>['senior','junior','faculty'].includes(p.tier)?p.tier:(p.message?'senior':'faculty');
 // Department Leadership: ONE list ordered by the admin's display order (so Asif, Naeem, Nadeem Faisal
 // follow the numbers set in the admin panel). The chips only filter that list. "All" is the default;
 // the chips appear only when two or more groups have people. A person whose group is not a known
@@ -374,10 +377,8 @@ const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
 function renderFeatured(){
  const wrap=$('featuredSection');
  if(!wrap)return;
- // People with a quote get their own message block above, so the grid shows everyone else. Until anyone has a quote
- // (the older HOD/Convener blocks are showing instead) the grid shows all of them.
- const people=content('featured'),hasBlocks=people.some(p=>p.message);
- const all=people.filter(p=>!hasBlocks||!p.message).map(p=>({...p,group:featuredGroups[p.group]?p.group:'other'})).sort(byOrder);
+ // Faculty cards only: Senior and Junior leadership are the bars above (renderLeadershipBars).
+ const all=content('featured').filter(p=>tierOf(p)==='faculty').map(p=>({...p,group:featuredGroups[p.group]?p.group:'other'})).sort(byOrder);
  if(!all.length){wrap.hidden=true;return;}
  wrap.hidden=false;
  const groups=Object.keys(featuredGroups).filter(g=>all.some(p=>p.group===g));
@@ -390,33 +391,26 @@ function renderFeatured(){
 }
 // Opens the biography window for a person shown in the leadership grid or a message block.
 function openLeader(i){const p=i<0?(state.messageLeaders||[])[-i-1]:(state.leaders||[])[i];if(p)openBioModal(p);}
-// Message blocks under the cabinet strip. One block for every Leadership person who has a quote, in admin order,
-// so there can be one, two or five and nothing is fixed in the page. Until an admin adds a quote to a Leadership
-// person, the older HOD/Convener text saved under Photos & Messages is shown instead, so nothing disappears.
-function renderLeadershipMessages(){
+// Senior and Junior leadership: one large bar per person (photo, name, role and, when given, a quote), in admin order.
+// There can be any number in either section; an empty section is not shown at all. Nothing here is fixed in the page.
+function renderLeadershipBars(){
  const box=$('leadershipMessages');if(!box)return;
- let people=content('featured').filter(p=>p.message).sort(byOrder).map(p=>({...p,badge:'Message',tone:p.group==='hod'?'amber':'emerald'}));
- if(!people.length){
-  const t=state.settings?.texts||{},ph=state.settings?.photos||{};
-  people=[
-   {title:t.hodName||'Dr. Muhammad Asif',role:t.hodTitle||'Head of Department, NTU Faisalabad',message:t.hodMessage||'Welcome to the official portal of SE Society. Our mission is to bridge academia and industry by empowering students with hands-on technical skills, research methodologies, and ethical engineering principles.',bio:t.hodBio,link:t.hodLink,image:ph.hod?.url,alt:ph.hod?.alt,badge:'HOD Message',tone:'amber',fallback:'/assets/avatar-hod.svg'},
-   {title:t.convenierName||'Dr. Muhammad Naeem',role:t.convenierTitle||'Program Director & Convener, SE Society, NTU Faisalabad',message:t.convenierMessage||'SE Society is a place where ideas turn into working software. Through hackathons, workshops and peer learning, we give every student room to build, make mistakes and learn from one another. Bring your curiosity, join a team and create something you are proud of.',bio:t.convenierBio,link:t.convenierLink,image:ph.convenier?.url,alt:ph.convenier?.alt,badge:'Convener Message',tone:'emerald',fallback:'/assets/avatar-convener.svg'}
-  ];
- }
- state.messageLeaders=people;
- box.innerHTML=people.map((p,i)=>{
-  const src=safeImage(p.image)||p.fallback||'/assets/avatar-hod.svg';
-  return `<section class="reveal-up message-card${p.tone==='emerald'?' convenier':''} rounded-2xl p-8 sm:p-10 md:p-12 border border-slate-200 dark:border-slate-800">
-   <span class="quote-mark" aria-hidden="true">&rdquo;</span>
+ const people=content('featured'),seniors=people.filter(p=>tierOf(p)==='senior').sort(byOrder),juniors=people.filter(p=>tierOf(p)==='junior').sort(byOrder);
+ state.messageLeaders=[...seniors,...juniors];
+ const bar=(p,i,compact)=>{
+  const src=safeImage(p.image)||'/assets/avatar-hod.svg',photoSize=compact?'w-32 h-32 sm:w-40 sm:h-40':'w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60',pad=compact?'p-6 sm:p-8':'p-8 sm:p-10 md:p-12',tone=p.group==='hod'?'amber':'emerald';
+  return `<section class="reveal-up message-card${tone==='emerald'?' convenier':''} rounded-2xl ${pad} border border-slate-200 dark:border-slate-800">
+   ${p.message?'<span class="quote-mark" aria-hidden="true">&rdquo;</span>':''}
    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pl-3">
-    <div class="photo-frame w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60"${p.bio||p.link?` style="cursor:pointer" title="Click to view biography" onclick="openLeader(-${i+1})"`:''}><img src="${esc(src)}" data-fallback="${esc(p.fallback||'/assets/avatar-hod.svg')}" alt="${esc(p.alt||p.title)}"></div>
+    <div class="photo-frame ${photoSize}"${p.bio||p.link?` style="cursor:pointer" title="Click to view biography" onclick="openLeader(-${i+1})"`:''}><img src="${esc(src)}" data-fallback="/assets/avatar-hod.svg" alt="${esc(p.alt||p.title)}"></div>
     <div class="space-y-4 text-center md:text-left flex-1">
-     <span class="pill-badge ${p.tone}"><span class="dot"></span>${esc(p.badge)}</span>
-     <p class="msg-text italic">\u201C${esc(p.message)}\u201D</p>
-     <div class="pt-2 border-t border-slate-200 dark:border-slate-700"><p class="msg-name mt-3">${esc(p.title)}</p><p class="msg-title mt-1">${esc(p.role)}</p></div>
+     ${p.message?`<span class="pill-badge ${tone}"><span class="dot"></span>Message</span><p class="msg-text italic">\u201C${esc(p.message)}\u201D</p>`:''}
+     <div class="${p.message?'pt-2 border-t border-slate-200 dark:border-slate-700':''}"><p class="msg-name ${p.message?'mt-3':''}">${esc(p.title)}</p><p class="msg-title mt-1">${esc(p.role)}</p></div>
     </div>
    </div>
-  </section>`;}).join('');
+  </section>`;};
+ const section=(title,list,offset,compact)=>list.length?`<section class="space-y-6"><h2 class="text-2xl font-bold text-slate-900 dark:text-white">${title}</h2>${list.map((p,i)=>bar(p,offset+i,compact)).join('')}</section>`:'';
+ box.innerHTML=section('Senior Leadership',seniors,0,false)+section('Junior Leadership',juniors,seniors.length,true);
 }
 // Others > Projects. Order, visibility and content are all admin-controlled.
 function renderProjects(){

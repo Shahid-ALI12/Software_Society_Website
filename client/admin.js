@@ -333,6 +333,9 @@ $('feedback-refresh')?.addEventListener('click',()=>task(loadFeedbackPanel));
 // One card per person, in display order. The + button adds another slot, so the list never has a fixed size.
 // Order, tab, photo and visibility are all edited here; nothing about these people is hardcoded in the site.
 let leadKey=0,leadItems=[];
+// Where each person appears on Home. Older entries without a tier: a quote meant a message block, so they stay "senior".
+const leadTiers={senior:'Senior leadership (large bar)',junior:'Junior leadership (large bar)',faculty:'Faculty (card)'};
+const leadTierOf=it=>Object.keys(leadTiers).includes(it?.data.tier)?it.data.tier:(it?.data.message?'senior':'faculty');
 function leadCard(item,at,total){
  const k='lead-'+(++leadKey),card=node('article',null,'editor-card');card.dataset.slot=k;
  const head=node('div',null,'flex items-center justify-between gap-3');head.append(node('strong',item?item.data.title||'Untitled':'New person','font-semibold'),node('span',item?(item.status==='published'?'shown':item.status==='draft'?'hidden':'archived'):'not saved yet','status-badge '+(item?.status||'draft')));
@@ -340,11 +343,13 @@ function leadCard(item,at,total){
  for(const [v,l]of Object.entries(featuredGroups)){const o=node('option',l);o.value=v;sel.append(o);}group.append(sel);
  const vis=node('label','Visibility','field-label'),vsel=node('select');vsel.id=k+'-status';for(const [v,l]of [['published','Shown on the website'],['draft','Hidden (draft)']]){const o=node('option',l);o.value=v;vsel.append(o);}vis.append(vsel);
  const ph=photo('Photo',k+'-photo',640);
- const quote=input('Featured quote (optional): shows a message block on the Home page',k+'-quote',true),bio=input('Biography (optional): shown when the card is clicked',k+'-bio',true),link=input('Faculty page link (optional, https://...)',k+'-link');
- card.append(head,name,role,group,vis,ph,quote,bio,link);$('lead-list').append(card);
+ const tierWrap=node('label','Section on Home','field-label'),tsel=node('select');tsel.id=k+'-tier';for(const [v,l]of Object.entries(leadTiers)){const o=node('option',l);o.value=v;tsel.append(o);}tierWrap.append(tsel);
+ const quote=input('Quote (optional): shown inside the bar',k+'-quote',true),bio=input('Biography (optional): shown when the card is clicked',k+'-bio',true),link=input('Faculty page link (optional, https://...)',k+'-link');
+ card.append(head,name,role,tierWrap,group,vis,ph,quote,bio,link);$('lead-list').append(card);
  quote.lastChild.rows=3;quote.lastChild.maxLength=1500;bio.lastChild.rows=4;bio.lastChild.maxLength=4000;link.lastChild.type='url';link.lastChild.maxLength=500;link.lastChild.placeholder='https://';
  quote.lastChild.value=item?.data.message||'';bio.lastChild.value=item?.data.bio||'';link.lastChild.value=item?.data.link||'';
- const where=node('p',null,'text-sm text-slate-500');const showWhere=()=>{where.textContent=quote.lastChild.value.trim()?'Shows on Home as a message block with their quote (above Department Leadership).':'Shows as a card in the Department Leadership grid on Home.';};showWhere();quote.lastChild.addEventListener('input',showWhere);head.after(where);
+ tsel.value=item?leadTierOf(item):'faculty';
+ const where=node('p',null,'text-sm text-slate-500');const showWhere=()=>{where.textContent={senior:'Shows on Home in the Senior Leadership section, as a large bar with photo, name, role and quote.',junior:'Shows on Home in the Junior Leadership section, as a large bar with photo, name, role and quote.',faculty:'Shows on Home in the Faculty section, as a card. The Tab below filters the Faculty cards.'}[tsel.value];};showWhere();tsel.addEventListener('change',showWhere);head.after(where);
  name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
  sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
  $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
@@ -352,37 +357,23 @@ function leadCard(item,at,total){
  const save=node('button','Save','primary-button');save.type='button';
  save.onclick=()=>task(async()=>{
   const title=name.lastChild.value.trim();if(!title)throw new Error('Enter the full name first.');
-  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,message:quote.lastChild.value.trim(),bio:bio.lastChild.value.trim(),link:link.lastChild.value.trim(),displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
+  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,tier:tsel.value,message:quote.lastChild.value.trim(),bio:bio.lastChild.value.trim(),link:link.lastChild.value.trim(),displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
   await api('content',{method:'POST',authenticated:true,body:{id:item?.id||null,version:item?.version||0,content:{kind:'featured',status:vsel.value,data}}});
   await loadLeadership();$('admin-status').textContent='Saved. Changes appear on the website within 30 seconds.';});
  bar.append(save);
  if(item){
-  for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=leadItems.length;m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(leadItems,at,dir);await loadLeadership();$('admin-status').textContent='Order saved.';});bar.append(m);}
+  for(const [dir,icon,label]of [[-1,'fa-arrow-up','Move up'],[1,'fa-arrow-down','Move down']]){const m=node('button',null,'secondary-button');m.type='button';m.setAttribute('aria-label',label+': '+item.data.title);m.innerHTML='<i class="fas '+icon+'"></i>';const off=at+dir<0||at+dir>=leadItems.length||leadTierOf(leadItems[at+dir])!==leadTierOf(item);m.disabled=off;m.dataset.unavailable=String(off);m.onclick=()=>task(async()=>{await moveItem(leadItems,at,dir);await loadLeadership();$('admin-status').textContent='Order saved.';});bar.append(m);}
   const del=node('button',null,'danger-button');del.type='button';del.hidden=state.role!=='admin';del.innerHTML='<i class="fas fa-trash"></i> Delete';
   del.onclick=()=>confirmAction('Delete '+item.data.title+' permanently? This cannot be undone.',async()=>{await api('delete',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,permanent:true}});await loadLeadership();$('admin-status').textContent='Deleted.';});bar.append(del);
  }else{const drop=node('button','Remove slot','secondary-button');drop.type='button';drop.onclick=()=>{card.remove();};bar.append(drop);}
  card.append(bar);return card;
 }
 async function loadLeadership(){
- const fetchAll=async()=>(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
- leadItems=await fetchAll();
- if(!leadItems.length&&state.role==='admin'&&!wasSeeded()){markSeeded();try{await addDefaultLeaders();leadItems=await fetchAll();$('admin-status').textContent='Dr. Muhammad Asif and Dr. Muhammad Naeem were added from your saved HOD and Convener details.';}catch{/* the + button still works */}}
+ const rank=it=>Object.keys(leadTiers).indexOf(leadTierOf(it));
+ leadItems=(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>rank(a)-rank(c)||(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
  $('lead-list').replaceChildren();leadItems.forEach((it,at)=>leadCard(it,at,leadItems.length));
 }
 $('lead-add').onclick=()=>{const c=leadCard(null,leadItems.length,leadItems.length);c.scrollIntoView?.({behavior:'smooth',block:'center'});c.querySelector('input')?.focus();};
-// The two people the site already names (HOD and Convener) are added automatically the first time the Leadership
-// tab opens with an empty list: names, photos, messages, biographies and links come from the older Photos & Messages
-// text, so nothing is retyped. After that they are ordinary cards. A browser flag stops them being re-added if someone
-// later deletes them on purpose.
-const seededKey='se-leadership-seeded';
-const wasSeeded=()=>{try{return window.localStorage.getItem(seededKey)==='1';}catch{return false;}};
-const markSeeded=()=>{try{window.localStorage.setItem(seededKey,'1');}catch{/* private mode: fine */}};
-async function addDefaultLeaders(){
- const set=await api('settings-read',{authenticated:true}),t=set.data?.texts||{},ph=set.data?.photos||{};
- const https=u=>/^https:\/\//.test(u||'')?u:'';
- const people=[{title:t.hodName||'Dr. Muhammad Asif',role:t.hodTitle||'Head of Department, NTU Faisalabad',group:'hod',photo:ph.hod,message:(t.hodMessage||'').slice(0,1500),bio:t.hodBio||'',link:https(t.hodLink)},{title:t.convenierName||'Dr. Muhammad Naeem',role:t.convenierTitle||'Program Director BSCS and Convener, SE Society',group:'director',photo:ph.convenier,message:(t.convenierMessage||'').slice(0,1500),bio:t.convenierBio||'',link:https(t.convenierLink)}];
- for(const [i,p]of people.entries())await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'featured',status:'published',data:{title:p.title,role:p.role,group:p.group,message:p.message,bio:p.bio,link:p.link,displayOrder:String(i+1),image:p.photo?.url||'',alt:p.photo?.url?(p.photo.alt||p.title):''}}}});
-}
 
 
 // ===== Dashboard =====

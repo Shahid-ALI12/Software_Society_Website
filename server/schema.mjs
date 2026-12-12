@@ -1,5 +1,5 @@
 import { RequestError } from './security/errors.mjs';
-import { fields, kinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders } from '../shared/content-schema.js';
+import { fields, kinds, settingFields, settingTextFields, featuredGroups, featuredTiers, eventCategories, cabinetGenders } from '../shared/content-schema.js';
 import { linkInText } from './security/submissions.mjs';
 export const invalid = (message='Check the submitted fields.') => new RequestError(400, 'invalid_input', message);
 function field(label, fn){try{return fn();}catch(e){if(e instanceof RequestError)throw invalid(label+': '+e.message);throw e;}}
@@ -97,6 +97,7 @@ export function validateContent(body){
   data.row=rowNum;
  }
  if(body.kind==='feedback'&&data.message.length<10)throw invalid('Feedback text must be at least 10 characters.');
+ if(body.kind==='featured' && !Object.keys(featuredTiers).includes(data.tier))throw invalid('Choose where this person appears: senior leadership, junior leadership or faculty.');
  if(body.kind==='featured' && !Object.keys(featuredGroups).includes(data.group))throw invalid('Choose a valid featured tab (e.g. hod, director, patron, dean).');
  return {kind:body.kind,status:body.status,data};
 }

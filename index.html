@@ -508,8 +508,8 @@
         .nav-dropdown { position: relative; }
         .nav-dropdown-panel { display: none; position: absolute; top: 100%; right: 0; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #e7e5e4; border-radius: 3px 14px 3px 3px; box-shadow: 0 12px 28px -14px rgba(15,13,12,.4); z-index: 60; }
         .nav-dropdown:hover .nav-dropdown-panel, .nav-dropdown:focus-within .nav-dropdown-panel, .nav-dropdown.open .nav-dropdown-panel { display: block; }
-        .nav-dropdown-panel button { display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 600; color: #44403c; border-radius: 6px; }
-        .nav-dropdown-panel button:hover, .nav-dropdown-panel button[aria-current="page"] { background: rgba(138,42,46,.08); color: #8a2a2e; }
+        .nav-dropdown-panel button, .nav-dropdown-panel a { display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 600; color: #44403c; border-radius: 6px; }
+        .nav-dropdown-panel a:hover, .nav-dropdown-panel button:hover, .nav-dropdown-panel button[aria-current="page"] { background: rgba(138,42,46,.08); color: #8a2a2e; }
         /* Theme toggle */
         .nav-theme-btn {
             background: #f5f5f4;
@@ -583,6 +583,7 @@
                             <button type="button" role="menuitem" data-others-item="suggestion" onclick="switchTab('suggestion')">Suggestion Box</button>
                             <button type="button" role="menuitem" data-others-item="feedback" onclick="switchTab('feedback')">Feedback</button>
                             <button type="button" role="menuitem" data-others-item="contact" onclick="switchTab('contact')">Contact Us</button>
+                            <a role="menuitem" href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer">StudyNest <i class="fas fa-arrow-up-right-from-square" style="font-size:10px;margin-left:4px"></i></a>
                         </div>
                     </div>
                 </nav>
@@ -614,6 +615,7 @@
             <button onclick="switchTab('suggestion')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Suggestion Box</button>
             <button onclick="switchTab('feedback')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Feedback</button>
             <button onclick="switchTab('contact')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Contact Us</button>
+            <a href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer" class="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">StudyNest <i class="fas fa-arrow-up-right-from-square" style="font-size:10px;margin-left:4px"></i></a>
         </div>
 
     <!-- MAIN CONTENT CONTAINER -->
@@ -647,14 +649,14 @@
                 </div>
             </section>
 
-            <!-- Leadership messages: one quote block per Leadership person who has a quote (managed in admin > Leadership) -->
+            <!-- Senior and Junior leadership bars (managed in admin > Leadership) -->
             <div id="leadershipMessages" class="space-y-12"></div>
 
             <!-- Featured People Section (HOD, Director, Patron, Dean, etc.) -->
             <section id="featuredSection" class="reveal-up space-y-6" hidden>
                 <div>
-                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Department Leadership</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Meet the faculty and patrons guiding the society.</p>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Faculty</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">The faculty and patrons guiding the society.</p>
                 </div>
                 <div id="featuredTabs" class="flex bg-slate-200 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold flex-wrap gap-1"></div>
                 <div id="featuredPanel" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6"></div>

@@ -21,7 +21,7 @@ export const fields = {
  alumni: { title: 'Full name', batch: 'Batch', role: 'Role and company', linkedin: 'LinkedIn URL', image: 'Photo URL', alt: 'Photo description' },
  // Featured people shown on the landing-page leadership strip (HOD, Director, Patron, Dean, etc.).
  // `group` controls which tab the person appears under; `displayOrder` sorts within a tab.
- featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', message: 'Featured quote (optional: shows a message block on Home)', bio: 'Biography (optional: shown when the card is clicked)', link: 'Faculty page link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', tier: 'Section on Home (senior, junior or faculty)', message: 'Quote (optional, shown inside the bar)', bio: 'Biography (optional: shown when the card is clicked)', link: 'Faculty page link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Others > Projects: society and student projects. `link` is an optional repo or demo page (https only).
  projects: { title: 'Project title', description: 'Description', team: 'Team members (comma-separated names, optional)', link: 'Repo or demo link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Others > Credits: the people who built and maintain this website.
@@ -44,6 +44,9 @@ export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'
 export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
+// Where a Leadership person appears on Home: Senior and Junior leadership are large bars (photo, name, role, quote);
+// Faculty are the smaller cards, filterable by `group`.
+export const featuredTiers = {senior:'Senior leadership',junior:'Junior leadership',faculty:'Faculty'};
 export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office',other:'Other'};
 
 // Event categories: the key is stored, the label is shown to visitors.
