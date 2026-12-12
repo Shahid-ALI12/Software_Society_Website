@@ -440,17 +440,53 @@ function renderCredits(){
  const el=$('creditsList');if(!el)return;
  const items=content('credits').sort(byOrder);
  if(!items.length){el.innerHTML='<p class="empty-state" style="grid-column:1/-1;">Credits have not been added yet.</p>';return;}
- el.innerHTML=items.map(c=>{
-  const link=safeLink(c.link);let host='';try{host=new URL(link).hostname.replace(/^www\./,'');}catch{}
-  // Link renders as a social icon, not raw text: GitHub and LinkedIn get
-  // their brand mark, any other link (portfolio, blog…) a globe. The real
-  // URL stays in the href and the hostname only in the tooltip/aria-label.
-  const h=(host||'').toLowerCase();
-  const icon=h.includes('github.com')?'fab fa-github':h.includes('linkedin.com')?'fab fa-linkedin-in':'fas fa-globe';
-  // Studies line under the role: "6th Semester · Section B" — either part is optional.
-  const meta=[c.semester&&esc(c.semester),c.section&&`Section ${esc(c.section)}`].filter(Boolean).join(' &#183; ');
-  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(c.role)}</p>${meta?`<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${meta}</p>`:''}${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(host)||'member link'}" title="${esc(host)||'Link'}" class="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-brand-700 transition hover:bg-brand-700 hover:text-white dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-brand-600 dark:hover:text-white"><i class="${icon} text-base" aria-hidden="true"></i></a>`:''}</article>`;}).join('');
+ el.innerHTML=items.map((c,i)=>{
+  // Minimal card — photo, name and quote only, like the leadership strip.
+  // Role, studies (semester/section) and links live in the profile modal
+  // that opens on click/tap, same interaction as the cabinet biographies.
+  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view profile" aria-label="View profile of ${esc(c.title)}" data-credit-index="${i}"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}</article>`;}).join('');
 }
+// Credits profile modal — mirrors the cabinet/leadership biography modal but
+// shows the member's studies (semester, section), quote and their links with
+// a brand icon (GitHub / LinkedIn / globe). i indexes the display-ordered list.
+function openCredit(i){
+ const c=content('credits').sort(byOrder)[i];
+ if(c)openCreditModal(c);
+}
+function openCreditModal(c){
+ const box=$('bioModalContent');if(!box)return;
+ const link=safeLink(c.link);let host='',icon='fas fa-globe',brand='Portfolio';
+ if(link)try{
+  host=new URL(link).hostname.replace(/^www\./,'');
+  const h=host.toLowerCase();
+  if(h.includes('github.com')){icon='fab fa-github';brand='GitHub';}
+  else if(h.includes('linkedin.com')){icon='fab fa-linkedin-in';brand='LinkedIn';}
+ }catch{}
+ const studies=[c.semester&&`Semester ${esc(c.semester)}`,c.section&&`Section ${esc(c.section)}`].filter(Boolean).join(' &#183; ');
+ box.innerHTML=`
+  <div class="flex flex-col items-center text-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+   <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden shadow-xl">${avatar(c)}</div>
+   <div>
+    <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">${esc(c.title)}</h2>
+    ${c.role?`<p class="text-sm text-brand-700 dark:text-brand-400 font-semibold mt-1">${esc(c.role)}</p>`:''}
+    ${studies?`<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${studies}</p>`:''}
+   </div>
+  </div>
+  ${c.quote?`<blockquote class="text-center text-base leading-relaxed text-slate-700 dark:text-slate-200 italic whitespace-pre-wrap pt-1">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}
+  ${link?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800 text-center"><p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Find ${esc(c.title)} on:</p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-brand-700 dark:text-brand-300 text-sm font-semibold hover:bg-brand-700 hover:text-white dark:hover:bg-brand-600 dark:hover:text-white transition"><i class="${icon}" aria-hidden="true"></i>${esc(brand)} &#183; ${esc(host)}</a></div>`:''}
+ `;
+ openModal('bioModal');
+}
+// Click / keyboard wiring for the minimal credit cards: delegated listeners
+// (like the event cards) so the handlers survive every re-render of the grid.
+document.addEventListener('click',e=>{
+ const card=e.target.closest('[data-credit-index]');
+ if(card&&!e.target.closest('a'))openCredit(Number(card.dataset.creditIndex));
+});
+document.addEventListener('keydown',e=>{
+ const card=e.target.closest?.('[data-credit-index]');
+ if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCredit(Number(card.dataset.creditIndex));}
+});
 // Home > What people are saying. Only admin-approved, published feedback ever reaches this list;
 // the section stays hidden while there is none. Text is escaped, never inserted as HTML.
 function renderFeedback(){
@@ -544,7 +580,7 @@ function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,
 function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
 function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
-Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader});
+Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));

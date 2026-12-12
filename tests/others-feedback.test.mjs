@@ -44,21 +44,25 @@ test('Projects and Credits render admin data in display order, with safe links o
   assert.equal(links[0].href, 'https://github.com/x/second');
   assert.equal(links[0].rel, 'noopener noreferrer');
   assert.match(d.getElementById('projectsGrid').textContent, /Ali, Sara/);
-  assert.equal(d.querySelectorAll('#creditsList a').length, 1);
-  assert.match(d.getElementById('creditsList').textContent, /Developer/);
-  // The member's quote renders (curly-quoted) between the role and the link.
+  // The credits card is minimal — photo, name and quote only. Role, studies
+  // and link details stay off the card and appear in the profile modal.
   assert.match(d.getElementById('creditsList').textContent, /I built this site for the society\./);
   assert.ok(d.querySelector('#creditsList blockquote'));
-  // Studies line under the role: semester and section joined by a middot.
-  assert.match(d.getElementById('creditsList').textContent, /6th · Section B/);
-  // The member's link is an icon button, not raw text: GitHub brand icon,
-  // real href kept, hostname only in the tooltip — never printed as text.
-  const iconBtn = d.querySelector('#creditsList a[target="_blank"]');
-  assert.ok(iconBtn);
-  assert.equal(iconBtn.href, 'https://github.com/devone');
-  assert.equal(iconBtn.rel, 'noopener noreferrer');
-  assert.ok(iconBtn.querySelector('i.fab.fa-github'));
-  assert.doesNotMatch(d.getElementById('creditsList').textContent, /github\.com/);
+  assert.equal(d.querySelectorAll('#creditsList a').length, 0);
+  assert.doesNotMatch(d.getElementById('creditsList').textContent, /Developer|github\.com|Section B/);
+  assert.equal(d.querySelector('#creditsList article').getAttribute('role'), 'button'); // clickable, like leadership cards
+  // Clicking the card opens the profile modal with everything arranged.
+  d.querySelector('#creditsList article').click();
+  assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+  const modal = d.getElementById('bioModalContent');
+  assert.match(modal.textContent, /Dev One/);
+  assert.match(modal.textContent, /Developer/);
+  assert.match(modal.textContent, /Semester 6th · Section B/);
+  const linkBtn = modal.querySelector('a[target="_blank"]');
+  assert.equal(linkBtn.href, 'https://github.com/devone');
+  assert.equal(linkBtn.rel, 'noopener noreferrer');
+  assert.ok(linkBtn.querySelector('i.fab.fa-github'));
+  assert.match(linkBtn.textContent, /GitHub · github\.com/);
   dom.window.close();
 });
 
