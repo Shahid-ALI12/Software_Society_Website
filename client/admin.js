@@ -165,7 +165,7 @@ async function loadUsers(append=false){const result=await api('users',{cursor:ap
  if(!$('users-list').children.length)$('users-list').append(node('p','No users yet. Users will appear here after they sign up on the account page.','empty-state'));
  state.usersCursor=result.nextPageToken;$('users-more').hidden=!result.nextPageToken;}
 async function inbox(append=false){const result=await api('inbox',{cursor:append?state.inboxCursor:null,authenticated:true});if(!append)$('inbox-list').replaceChildren();
- for(const item of result.items){const card=node('article',null,'inbox-card');
+ for(const item of result.items.filter(i=>['contact','suggestion'].includes(i.kind))){const card=node('article',null,'inbox-card');
   const kindBadge=node('span',item.kind,'inbox-kind');kindBadge.innerHTML='<i class="fas '+(item.kind==='contact'?'fa-envelope':item.kind==='suggestion'?'fa-lightbulb':item.kind==='alumni'?'fa-user-graduate':'fa-inbox')+'"></i> '+item.kind;
   card.append(kindBadge);
   const statusBadge=node('span',item.status,'user-role '+(item.status==='pending'?'member':item.status==='approved'?'editor':item.status==='rejected'?'admin':'member'));
@@ -173,7 +173,7 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
   for(const[key,value]of Object.entries(item.data)){const row=node('div',null,'inbox-row');row.innerHTML='<span class="label">'+key+':</span> '+String(value).replace(/</g,'&lt;').replace(/>/g,'&gt;');card.append(row);}
   if(item.status==='pending'){const controls=node('div',null,'role-controls');for(const status of ['alumni','feedback'].includes(item.kind)?['approved','rejected']:['reviewed','rejected']){const b=node('button',null,'role-btn');b.innerHTML='<i class="fas '+(status==='approved'?'fa-check':status==='rejected'?'fa-xmark':'fa-check-double')+'"></i> '+status;b.onclick=()=>task(async()=>{await api('moderate',{method:'POST',authenticated:true,body:{id:item.id,version:item.version,status}});await inbox();$('admin-status').textContent='Review saved.';});controls.append(b);}card.append(controls);}
   $('inbox-list').append(card);}
- if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No submissions yet. New contact messages, suggestions and alumni applications will appear here.','empty-state'));
+ if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
 // Plain names in the picker; the stored kind names stay the same.
 const kindLabels={events:'Events',notices:'Notices',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
@@ -334,7 +334,10 @@ function leadCard(item,at,total){
  for(const [v,l]of Object.entries(featuredGroups)){const o=node('option',l);o.value=v;sel.append(o);}group.append(sel);
  const vis=node('label','Visibility','field-label'),vsel=node('select');vsel.id=k+'-status';for(const [v,l]of [['published','Shown on the website'],['draft','Hidden (draft)']]){const o=node('option',l);o.value=v;vsel.append(o);}vis.append(vsel);
  const ph=photo('Photo',k+'-photo',640);
- card.append(head,name,role,group,vis,ph);$('lead-list').append(card);
+ const quote=input('Featured quote (optional): shows a message block on the Home page',k+'-quote',true),bio=input('Biography (optional): shown when the card is clicked',k+'-bio',true),link=input('Faculty page link (optional, https://...)',k+'-link');
+ card.append(head,name,role,group,vis,ph,quote,bio,link);$('lead-list').append(card);
+ quote.lastChild.rows=3;quote.lastChild.maxLength=1500;bio.lastChild.rows=4;bio.lastChild.maxLength=4000;link.lastChild.type='url';link.lastChild.maxLength=500;link.lastChild.placeholder='https://';
+ quote.lastChild.value=item?.data.message||'';bio.lastChild.value=item?.data.bio||'';link.lastChild.value=item?.data.link||'';
  name.lastChild.value=item?.data.title||'';name.lastChild.required=true;name.lastChild.maxLength=200;role.lastChild.value=item?.data.role||'';role.lastChild.maxLength=200;
  sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
  $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
@@ -342,7 +345,7 @@ function leadCard(item,at,total){
  const save=node('button','Save','primary-button');save.type='button';
  save.onclick=()=>task(async()=>{
   const title=name.lastChild.value.trim();if(!title)throw new Error('Enter the full name first.');
-  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
+  const url=$(k+'-photo-url').value,data={title,role:role.lastChild.value.trim(),group:sel.value,message:quote.lastChild.value.trim(),bio:bio.lastChild.value.trim(),link:link.lastChild.value.trim(),displayOrder:String(item?(Number(item.data.displayOrder)||at+1):total+1),image:url,alt:url?($(k+'-photo-alt').value||title):''};
   await api('content',{method:'POST',authenticated:true,body:{id:item?.id||null,version:item?.version||0,content:{kind:'featured',status:vsel.value,data}}});
   await loadLeadership();$('admin-status').textContent='Saved. Changes appear on the website within 30 seconds.';});
  bar.append(save);
@@ -363,8 +366,9 @@ $('lead-add').onclick=()=>{const c=leadCard(null,leadItems.length,leadItems.leng
 // from Photos & Messages so nothing is retyped. Offered only while the list is empty.
 $('lead-defaults-btn').onclick=()=>task(async()=>{
  const set=await api('settings-read',{authenticated:true}),t=set.data?.texts||{},ph=set.data?.photos||{};
- const people=[{title:t.hodName||'Dr. Muhammad Asif',role:'Head of Department, NTU Faisalabad',group:'hod',photo:ph.hod},{title:t.convenierName||'Dr. Muhammad Naeem',role:'Program Director BSCS and Convener, SE Society',group:'director',photo:ph.convenier}];
- for(const [i,p]of people.entries())await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'featured',status:'published',data:{title:p.title,role:p.role,group:p.group,displayOrder:String(i+1),image:p.photo?.url||'',alt:p.photo?.url?(p.photo.alt||p.title):''}}}});
+ const https=u=>/^https:\/\//.test(u||'')?u:'';
+ const people=[{title:t.hodName||'Dr. Muhammad Asif',role:t.hodTitle||'Head of Department, NTU Faisalabad',group:'hod',photo:ph.hod,message:(t.hodMessage||'').slice(0,1500),bio:t.hodBio||'',link:https(t.hodLink)},{title:t.convenierName||'Dr. Muhammad Naeem',role:t.convenierTitle||'Program Director BSCS and Convener, SE Society',group:'director',photo:ph.convenier,message:(t.convenierMessage||'').slice(0,1500),bio:t.convenierBio||'',link:https(t.convenierLink)}];
+ for(const [i,p]of people.entries())await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'featured',status:'published',data:{title:p.title,role:p.role,group:p.group,message:p.message,bio:p.bio,link:p.link,displayOrder:String(i+1),image:p.photo?.url||'',alt:p.photo?.url?(p.photo.alt||p.title):''}}}});
  await loadLeadership();$('admin-status').textContent='Added. Use + to add Nadeem Faisal or anyone else.';
 });
 

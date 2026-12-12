@@ -117,6 +117,9 @@
                         <button type="button" id="new-session-btn" class="secondary-button"><i class="fas fa-plus"></i> Start a new session</button>
                         <p class="text-sm text-slate-500">Old sessions are never deleted. They stay viewable on the Cabinet page as archives.</p>
                     </div>
+                    <details class="editor-card">
+                        <summary class="section-subhead" style="cursor:pointer">Old HOD and Convener text (only used until you add quotes in Leadership)</summary>
+                        <p class="text-sm text-slate-500 mt-2">The Home page now builds these message blocks from the Leadership tab. Use that tab instead. This old text is shown only while no Leadership person has a quote, and the Leadership tab can copy it for you.</p>
                     <div class="editor-card">
                         <div class="section-subhead">HOD Message Block</div>
                         <p class="text-sm text-slate-500 -mt-2">Photo, name, title, welcome message, biography and faculty link.</p>
@@ -133,6 +136,7 @@
                             <div id="convenier-text-fields" class="space-y-4"></div>
                         </div>
                     </div>
+                    </details>
                     <div class="editor-card">
                         <div class="section-subhead">About Page Text</div>
                         <p class="text-sm text-slate-500 -mt-2">Introduction, vision and mission. Empty fields keep the default text.</p>
@@ -162,7 +166,7 @@
             <section id="inbox-panel" class="manage-panel" hidden>
                 <div class="panel-header">
                     <div class="panel-title"><i class="fas fa-inbox"></i> Private Inbox</div>
-                    <p class="panel-desc">Contact messages and suggestions from users. No emails are sent automatically.</p>
+                    <p class="panel-desc">Contact messages and suggestions (ideas and requests) from visitors. Feedback and alumni applications have their own tabs. No emails are sent automatically.</p>
                 </div>
                 <button id="inbox-refresh" class="secondary-button mb-4"><i class="fas fa-rotate"></i> Refresh inbox</button>
                 <div id="inbox-list" class="space-y-4"></div>
@@ -204,10 +208,10 @@
             <section id="leadership-panel" class="manage-panel" hidden>
                 <div class="panel-header">
                     <div class="panel-title"><i class="fas fa-landmark"></i> Department Leadership</div>
-                    <p class="panel-desc">The people shown in the Department Leadership section of the Home page, in this order. Use the arrows to move a card, the + button to add another person.</p>
+                    <p class="panel-desc">Everyone shown under Department Leadership on the Home page, in this order. Give a person a Featured quote to also get a message block on the Home page. Use the arrows to move a card and + to add another person.</p>
                 </div>
                 <div id="lead-defaults" class="editor-card mb-4" hidden>
-                    <p class="text-sm text-slate-700">No leadership entries exist yet. Add Dr. Muhammad Asif (HOD) and Dr. Muhammad Naeem (Convener) now, using the names and photos already saved under Photos &amp; Messages, so they can be managed here.</p>
+                    <p class="text-sm text-slate-700">No leadership entries exist yet. Add Dr. Muhammad Asif (HOD) and Dr. Muhammad Naeem (Convener) now. This copies their names, photos, messages, biographies and links already saved under Photos &amp; Messages, so nothing is retyped and they can be managed here.</p>
                     <button type="button" id="lead-defaults-btn" class="primary-button mt-3" data-admin-only><i class="fas fa-user-plus"></i> Add Asif and Naeem</button>
                 </div>
                 <div id="lead-list" class="space-y-4"></div>

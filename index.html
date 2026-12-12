@@ -506,7 +506,7 @@
         .nav-btn-premium.active::before { opacity: 0; }
         /* Others dropdown (desktop): opens on hover, focus or click */
         .nav-dropdown { position: relative; }
-        .nav-dropdown-panel { display: none; position: absolute; top: 100%; right: 0; min-width: 160px; padding: 6px; background: #fff; border: 1px solid #e7e5e4; border-radius: 3px 14px 3px 3px; box-shadow: 0 12px 28px -14px rgba(15,13,12,.4); z-index: 60; }
+        .nav-dropdown-panel { display: none; position: absolute; top: 100%; right: 0; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #e7e5e4; border-radius: 3px 14px 3px 3px; box-shadow: 0 12px 28px -14px rgba(15,13,12,.4); z-index: 60; }
         .nav-dropdown:hover .nav-dropdown-panel, .nav-dropdown:focus-within .nav-dropdown-panel, .nav-dropdown.open .nav-dropdown-panel { display: block; }
         .nav-dropdown-panel button { display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 600; color: #44403c; border-radius: 6px; }
         .nav-dropdown-panel button:hover, .nav-dropdown-panel button[aria-current="page"] { background: rgba(138,42,46,.08); color: #8a2a2e; }
@@ -575,14 +575,14 @@
                     <button onclick="switchTab('cabinet')" class="nav-btn-premium nav-btn" data-target="cabinet">Cabinet</button>
                     <button onclick="switchTab('alumni')" class="nav-btn-premium nav-btn" data-target="alumni">Alumni</button>
                     <button onclick="switchTab('about')" class="nav-btn-premium nav-btn" data-target="about">About</button>
-                    <button onclick="switchTab('suggestion')" class="nav-btn-premium nav-btn" data-target="suggestion">Suggestion</button>
-                    <button onclick="switchTab('feedback')" class="nav-btn-premium nav-btn" data-target="feedback">Feedback</button>
-                    <button onclick="switchTab('contact')" class="nav-btn-premium nav-btn" data-target="contact">Contact</button>
                     <div class="nav-dropdown" id="othersMenu">
                         <button type="button" class="nav-btn-premium nav-btn" data-target="others" aria-haspopup="true" aria-expanded="false" aria-controls="othersPanel" onclick="toggleOthersMenu(event)">Others <i class="fas fa-chevron-down" style="font-size:10px;margin-left:4px"></i></button>
                         <div class="nav-dropdown-panel" id="othersPanel" role="menu">
                             <button type="button" role="menuitem" data-others-item="projects" onclick="switchTab('others','projects')">Projects</button>
                             <button type="button" role="menuitem" data-others-item="credits" onclick="switchTab('others','credits')">Credits</button>
+                            <button type="button" role="menuitem" data-others-item="suggestion" onclick="switchTab('suggestion')">Suggestion Box</button>
+                            <button type="button" role="menuitem" data-others-item="feedback" onclick="switchTab('feedback')">Feedback</button>
+                            <button type="button" role="menuitem" data-others-item="contact" onclick="switchTab('contact')">Contact Us</button>
                         </div>
                     </div>
                 </nav>
@@ -609,11 +609,11 @@
             <button onclick="switchTab('cabinet')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Cabinet Directory</button>
             <button onclick="switchTab('alumni')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Alumni Directory</button>
             <button onclick="switchTab('about')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">About Society</button>
+            <button onclick="switchTab('others','projects')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Projects</button>
+            <button onclick="switchTab('others','credits')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Credits</button>
             <button onclick="switchTab('suggestion')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Suggestion Box</button>
             <button onclick="switchTab('feedback')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Feedback</button>
             <button onclick="switchTab('contact')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Contact Us</button>
-            <button onclick="switchTab('others','projects')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Projects</button>
-            <button onclick="switchTab('others','credits')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Credits</button>
         </div>
 
     <!-- MAIN CONTENT CONTAINER -->
@@ -647,41 +647,8 @@
                 </div>
             </section>
 
-            <!-- HOD Message Section -->
-            <section class="reveal-up message-card rounded-2xl p-8 sm:p-10 md:p-12 border border-slate-200 dark:border-slate-800">
-                <span class="quote-mark" aria-hidden="true">&rdquo;</span>
-                <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pl-3">
-                    <div class="photo-frame w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60" style="cursor:pointer;" onclick="openSettingsBioModal('hod')" title="Click to view biography">
-                        <img data-site-photo="hod" src="/assets/avatar-hod.svg" data-fallback="/assets/avatar-hod.svg" alt="HOD portrait">
-                    </div>
-                    <div class="space-y-4 text-center md:text-left flex-1">
-                        <span class="pill-badge amber"><span class="dot"></span>HOD Message</span>
-                        <p id="hod-message" class="msg-text italic">&ldquo;Welcome to the official portal of SE Society. Our mission is to bridge academia and industry by empowering students with hands-on technical skills, research methodologies, and ethical engineering principles.&rdquo;</p>
-                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <p id="hod-name" class="msg-name mt-3">Dr. Muhammad Asif</p>
-                            <p id="hod-title" class="msg-title mt-1">Head of Department, NTU Faisalabad</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Convener Message Section (mirrors HOD block; admin-editable) -->
-            <section class="reveal-up message-card convenier rounded-2xl p-8 sm:p-10 md:p-12 border border-slate-200 dark:border-slate-800">
-                <span class="quote-mark" aria-hidden="true">&rdquo;</span>
-                <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pl-3">
-                    <div class="photo-frame w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60" style="cursor:pointer;" onclick="openSettingsBioModal('convenier')" title="Click to view biography">
-                        <img data-site-photo="convenier" src="/assets/avatar-convener.svg" data-fallback="/assets/avatar-convener.svg" alt="Convener portrait">
-                    </div>
-                    <div class="space-y-4 text-center md:text-left flex-1">
-                        <span class="pill-badge emerald"><span class="dot"></span>Convener Message</span>
-                        <p id="convenier-message" class="msg-text italic">&ldquo;SE Society is a place where ideas turn into working software. Through hackathons, workshops and peer learning, we give every student room to build, make mistakes and learn from one another. Bring your curiosity, join a team and create something you are proud of.&rdquo;</p>
-                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <p id="convenier-name" class="msg-name mt-3">Dr. Muhammad Naeem</p>
-                            <p id="convenier-title" class="msg-title mt-1">Program Director &amp; Convener, SE Society, NTU Faisalabad</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <!-- Leadership messages: one quote block per Leadership person who has a quote (managed in admin > Leadership) -->
+            <div id="leadershipMessages" class="space-y-12"></div>
 
             <!-- Featured People Section (HOD, Director, Patron, Dean, etc.) -->
             <section id="featuredSection" class="reveal-up space-y-6" hidden>
@@ -918,7 +885,7 @@
         <div id="tab-suggestion" class="tab-content space-y-8">
             <div class="text-center max-w-2xl mx-auto space-y-2">
                 <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Suggestion Box</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Share your ideas, feedback, or feature requests with the SE Society team.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Have an idea or a request? Suggest an event, a workshop, a change to the website or a way to improve the society. Want to share your experience instead? <button type="button" onclick="switchTab('feedback')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Give feedback</button>.</p>
             </div>
 
             <div class="max-w-2xl mx-auto w-full">
@@ -926,10 +893,10 @@
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Category</label>
                         <select id="sugCategory" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <option value="general">General Feedback</option>
-                            <option value="event">Event Suggestion</option>
-                            <option value="website">Website Feedback</option>
-                            <option value="academic">Academic / Mentorship</option>
+                            <option value="general">General idea</option>
+                            <option value="event">Event or workshop idea</option>
+                            <option value="website">Website improvement</option>
+                            <option value="academic">Academic or mentorship request</option>
                             <option value="other">Other</option>
                         </select>
                     </div>
@@ -946,8 +913,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Detailed Feedback</label>
-                    <textarea id="sugMessage" rows="5" placeholder="Share your suggestions, feature requests, or queries..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
+                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Your suggestion</label>
+                    <textarea id="sugMessage" rows="5" placeholder="Describe your idea or request: what should we do, and why would it help?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
                 </div>
 
                 <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="sugWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
@@ -959,7 +926,7 @@
         <div id="tab-feedback" class="tab-content space-y-8">
             <div class="text-center max-w-2xl mx-auto space-y-2">
                 <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Share Your Feedback</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Tell us what the society or this website has meant to you. The team reads every message before anything is shown on the site. Have an idea or a request instead? Use the <button type="button" onclick="switchTab('suggestion')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Suggestion Box</button>.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Tell us about your experience with the society or this website: what worked, what did not. The team reads every message before anything is shown on the site. Want to propose something new instead? Use the <button type="button" onclick="switchTab('suggestion')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Suggestion Box</button>.</p>
             </div>
             <div class="max-w-2xl mx-auto w-full">
                 <form id="feedbackForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">

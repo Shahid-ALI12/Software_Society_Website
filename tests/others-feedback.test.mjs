@@ -78,15 +78,41 @@ test('Others has clean URLs: /others, /others/credits, and the page opens on the
   deep.window.close();
 });
 
-test('nav (desktop and mobile) links to Others and Feedback; Vercel rewrites serve them', () => {
+test('Suggestion, Feedback and Contact live in the Others menu (desktop and phone) and are no longer top-level', () => {
   const html = readFileSync('index.html', 'utf8');
-  for (const t of ['others', 'feedback']) {
-    assert.match(html, new RegExp(`data-target="${t}"`));
-    
+  for (const t of ['suggestion', 'feedback', 'contact']) {
+    assert.match(html, new RegExp(`data-others-item="${t}"`), t + ' is in the dropdown');
+    assert.doesNotMatch(html, new RegExp(`nav-btn" data-target="${t}"`), t + ' is not a top-level button');
+    assert.match(html, new RegExp(`onclick="switchTab\\('${t}'\\)" class="w-full`), t + ' is in the phone menu');
   }
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const sources = vercel.rewrites.map(r => r.source).join(' ');
-  assert.match(sources, /feedback/); assert.match(sources, /others/); assert.match(sources, /others\/\(projects\|credits\)/);
+  assert.match(sources, /others\/\(projects\|credits\|suggestion\|feedback\|contact\)/);
+});
+
+test('Suggestion and Feedback are clearly different forms', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const suggestion = html.slice(html.indexOf('id="tab-suggestion"'), html.indexOf('id="tab-feedback"'));
+  assert.doesNotMatch(suggestion, /General Feedback|Website Feedback|Detailed Feedback/);
+  assert.match(suggestion, /idea or a request/);
+  const feedback = html.slice(html.indexOf('id="tab-feedback"'), html.indexOf('id="tab-others"'));
+  assert.match(feedback, /experience/); assert.match(feedback, /id="fbConsent"/);
+});
+
+test('Suggestion, Feedback and Contact open at /others/<name>, including from a typed or old address', async () => {
+  const dom = await home(live({})); const w = dom.window, d = w.document;
+  w.switchTab('feedback');
+  assert.equal(w.location.pathname, '/others/feedback');
+  assert.ok(d.getElementById('tab-feedback').classList.contains('active'));
+  assert.equal(d.querySelector('[data-others-item=feedback]').getAttribute('aria-current'), 'page');
+  assert.ok(d.querySelector('.nav-btn[data-target=others]').classList.contains('active'), 'Others stays lit');
+  w.close();
+  for (const [url, tab] of [['https://society.example/others/contact', 'contact'], ['https://society.example/suggestion', 'suggestion']]) {
+    const x = await home(live({}), url);
+    assert.ok(x.window.document.getElementById('tab-' + tab).classList.contains('active'), url);
+    assert.equal(x.window.location.pathname, '/others/' + tab, 'old address is rewritten to the new one');
+    x.window.close();
+  }
 });
 
 // ---------- Feedback on Home ----------
@@ -430,7 +456,7 @@ test('alumni sample names are gone; the project never ships placeholder people',
 test('Others is a dropdown: click opens it, choosing an item opens that page and closes the menu', async () => {
   const dom = await home(live({})); const d = dom.window.document;
   const menu = d.getElementById('othersMenu'), trigger = menu.querySelector('[aria-haspopup]');
-  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 2);
+  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 5);
   // (jsdom does not run inline onclick attributes, so the page functions are called as the buttons would.)
   dom.window.toggleOthersMenu();
   assert.ok(menu.classList.contains('open')); assert.equal(trigger.getAttribute('aria-expanded'), 'true');
@@ -441,7 +467,7 @@ test('Others is a dropdown: click opens it, choosing an item opens that page and
   dom.window.toggleOthersMenu(); d.body.click();
   assert.ok(!menu.classList.contains('open'));
   // Phone menu lists the two pages directly.
-  assert.match(d.getElementById('mobileMenu').textContent, /Projects[\s\S]*Credits/);
+  assert.match(d.getElementById('mobileMenu').textContent, /Projects[\s\S]*Credits[\s\S]*Suggestion Box[\s\S]*Feedback[\s\S]*Contact Us/);
   dom.window.close();
 });
 
@@ -482,5 +508,84 @@ test('admin shows plain content names and a count of items waiting for review', 
   assert.ok(labels.includes('Projects (Others)') && labels.includes('Department leadership'));
   assert.equal(d.querySelector('[data-panel=feedback-panel] .tab-badge').textContent, '2');
   assert.equal(d.querySelector('[data-panel=alumni-panel] .tab-badge').textContent, '1');
+  dom.window.close();
+});
+
+// ---------- Leadership messages (replace the fixed HOD / Convener blocks) ----------
+test('message blocks are built from Leadership people who have a quote, in admin order, with no fixed count', async () => {
+  const dom = await home(live({ featured: [
+    it('c', { title: 'Third Person', role: 'Patron', group: 'patron', message: 'Third quote', displayOrder: '3' }),
+    it('a', { title: 'Dr. Muhammad Asif', role: 'HOD', group: 'hod', message: 'First <b>quote</b>', bio: 'Long bio', link: 'https://ntu.edu.pk/asif', displayOrder: '1' }),
+    it('x', { title: 'No Quote', role: 'Staff', group: 'dean', message: '', displayOrder: '2' }),
+  ] }));
+  const d = dom.window.document;
+  const blocks = [...d.querySelectorAll('#leadershipMessages section')];
+  assert.deepEqual(blocks.map(b => b.querySelector('.msg-name').textContent), ['Dr. Muhammad Asif', 'Third Person']);
+  assert.equal(blocks[0].querySelectorAll('b').length, 0, 'quote is plain text');
+  assert.match(blocks[0].textContent, /First <b>quote<\/b>/);
+  assert.equal(d.querySelectorAll('#featuredPanel article').length, 3, 'everyone still appears in the grid');
+  dom.window.close();
+});
+
+test('until a Leadership person has a quote, the older HOD and Convener text still shows (nothing disappears)', async () => {
+  const dom = await home(async (action, o) => o.kind === 'settings' ? { data: { currentSession: '2025-2026', photos: { hod: { url: '', alt: '' } }, texts: { hodName: 'Dr. Real HOD', hodMessage: 'Saved HOD words', convenierName: 'Dr. Real Convener', convenierMessage: 'Saved convener words' } }, version: 1 } : { items: [], nextCursor: null });
+  const blocks = [...dom.window.document.querySelectorAll('#leadershipMessages section')];
+  assert.equal(blocks.length, 2);
+  assert.match(blocks[0].textContent, /Dr. Real HOD[\s\S]*|Saved HOD words/);
+  assert.match(blocks[0].textContent, /Saved HOD words/); assert.match(blocks[1].textContent, /Saved convener words/);
+  dom.window.close();
+});
+
+test('clicking a leader opens a biography window with only a safe https link', async () => {
+  const dom = await home(live({ featured: [
+    it('a', { title: 'Dr. Asif', role: 'HOD', group: 'hod', bio: 'Born and raised.', link: 'https://ntu.edu.pk/asif', displayOrder: '1' }),
+    it('b', { title: 'Dr. Naeem', role: 'Convener', group: 'director', bio: 'Another bio.', link: 'javascript:alert(1)', displayOrder: '2' }),
+    it('c', { title: 'Plain', role: 'Staff', group: 'dean', displayOrder: '3' }),
+  ] }));
+  const d = dom.window.document, w = dom.window;
+  const cards = [...d.querySelectorAll('#featuredPanel article')];
+  assert.ok(cards[0].getAttribute('role') === 'button' && cards[1].getAttribute('role') === 'button');
+  assert.equal(cards[2].getAttribute('role'), null, 'a card with nothing to show is not clickable');
+  w.openLeader(0);
+  assert.match(d.getElementById('bioModalContent').textContent, /Born and raised/);
+  assert.equal(d.querySelector('#bioModalContent a').href, 'https://ntu.edu.pk/asif');
+  w.openLeader(1);
+  assert.equal(d.querySelectorAll('#bioModalContent a').length, 0, 'unsafe link is dropped');
+  w.close();
+});
+
+test('admin Leadership: quote, biography and link are saved, and the import copies the old HOD/Convener text', async () => {
+  const saves = [];
+  const api = async (action, o = {}) => {
+    if (action === 'me') return { role: 'admin', uploadsEnabled: false };
+    if (action === 'settings-read') return { data: { photos: { hod: { url: '', alt: '' }, convenier: { url: '', alt: '' } }, texts: { hodName: 'Dr. Muhammad Asif', hodTitle: 'HOD', hodMessage: 'Old HOD words', hodBio: 'Old bio', hodLink: 'https://ntu.edu.pk/asif', convenierName: 'Dr. Muhammad Naeem', convenierMessage: 'Old convener words', convenierLink: 'http://insecure.example' } }, version: 1 };
+    if (action === 'content') { saves.push(o.body); return { id: 'n', version: 1 }; }
+    return { items: [], nextCursor: null };
+  };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
+  d.getElementById('lead-defaults-btn').click(); await tick(); await tick(); await tick();
+  assert.deepEqual(saves.map(s => [s.content.data.message, s.content.data.bio, s.content.data.link]), [['Old HOD words', 'Old bio', 'https://ntu.edu.pk/asif'], ['Old convener words', '', '']]);
+  saves.length = 0;
+  d.getElementById('lead-add').click();
+  const card = d.querySelectorAll('#lead-list article')[2] || d.querySelector('#lead-list article:last-child');
+  card.querySelector('input').value = 'New Person';
+  const field = suffix => card.querySelector('[id$="-' + suffix + '"]');
+  field('quote').value = 'My quote'; field('bio').value = 'My bio'; field('link').value = 'https://example.com/me';
+  [...card.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
+  const data = saves[0].content.data;
+  assert.equal(data.message, 'My quote'); assert.equal(data.bio, 'My bio'); assert.equal(data.link, 'https://example.com/me');
+  dom.window.close();
+});
+
+test('admin Inbox shows only contact messages and suggestions; feedback and alumni have their own tabs', async () => {
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'inbox' ? { items: [
+    { id: 'a', version: 1, kind: 'feedback', status: 'pending', data: { name: 'F', message: 'feedback text here', consent: true } },
+    { id: 'b', version: 1, kind: 'suggestion', status: 'pending', data: { name: 'S', email: 's@s.co', category: 'event', message: 'suggestion text here' } },
+    { id: 'c', version: 1, kind: 'alumni', status: 'pending', data: { name: 'A' } }], nextCursor: null } : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=inbox-panel]').onclick(); await tick();
+  const text = d.getElementById('inbox-list').textContent;
+  assert.match(text, /suggestion text here/); assert.doesNotMatch(text, /feedback text here/);
   dom.window.close();
 });

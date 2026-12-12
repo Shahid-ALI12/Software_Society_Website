@@ -21,7 +21,7 @@ export const fields = {
  alumni: { title: 'Full name', batch: 'Batch', role: 'Role and company', linkedin: 'LinkedIn URL', image: 'Photo URL', alt: 'Photo description' },
  // Featured people shown on the landing-page leadership strip (HOD, Director, Patron, Dean, etc.).
  // `group` controls which tab the person appears under; `displayOrder` sorts within a tab.
- featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
+ featured: { title: 'Full name', role: 'Position / title', group: 'Tab (e.g. hod, director, patron, dean)', message: 'Featured quote (optional: shows a message block on Home)', bio: 'Biography (optional: shown when the card is clicked)', link: 'Faculty page link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Others > Projects: society and student projects. `link` is an optional repo or demo page (https only).
  projects: { title: 'Project title', description: 'Description', team: 'Team members (comma-separated names, optional)', link: 'Repo or demo link (https://..., optional)', displayOrder: 'Display order (number, lower shows first)', image: 'Photo URL', alt: 'Photo description' },
  // Others > Credits: the people who built and maintain this website.
