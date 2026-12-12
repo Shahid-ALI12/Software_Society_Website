@@ -292,7 +292,7 @@ function openEventModal(ev){
  `;
  openModal('bioModal');
 }
-function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p></article>`).join('')||empty;}
+function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p>${safeLink(n.attachment)?`<a href="${esc(safeLink(n.attachment))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-file-lines"></i> ${esc(n.attachmentName||'Open document')}</a>`:''}</article>`).join('')||empty;}
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
  const sessions=[...new Set(content('cabinet').map(m=>m.session))].sort().reverse();const previous=select.value;
@@ -522,11 +522,13 @@ function openBioModal(member){
 // every other tab gets a real path (e.g. "/events") instead of a "/#tab" hash, so the address bar, bookmarks,
 // shared links and back/forward all restore the right page. vercel.json rewrites these paths to index.html.
 const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','feedback','contact','others'];
+// The Notices tab is called Updates on the site: its address is /updates (the old /notices address still opens it).
+const tabSlugs={notices:'updates'};
 // Others has two content pages (/others/projects, /others/credits); Suggestion, Feedback and Contact also live
 // in the Others menu, so their addresses are /others/<name>.
 const othersSubs=['projects','credits'];
 const othersTabs=['suggestion','feedback','contact'];
-function pathForTab(tab,sub){return tab==='home'?'/':othersTabs.includes(tab)?'/others/'+tab:tab==='others'?'/others/'+(sub==='credits'?'credits':'projects'):'/'+tab;}
+function pathForTab(tab,sub){return tab==='home'?'/':tabSlugs[tab]?'/'+tabSlugs[tab]:othersTabs.includes(tab)?'/others/'+tab:tab==='others'?'/others/'+(sub==='credits'?'credits':'projects'):'/'+tab;}
 function applyOthers(sub){
  if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
  if($('othersProjects'))$('othersProjects').hidden=sub!=='projects';if($('othersCredits'))$('othersCredits').hidden=sub!=='credits';
@@ -560,7 +562,7 @@ function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 // Work out which tab a URL path points at: "/events" -> "events", "/" (or
 // anything we don't recognise, e.g. a stray trailing slash) -> "home".
 function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');if(parts[0]==='others'&&othersTabs.includes(parts[1]))return {tab:parts[1],sub:'projects'};
- const tab=tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
+ const tab=parts[0]==='updates'?'notices':tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
 // Switch between Projects and Credits without scrolling the page back to the top.
 function switchOthers(sub){applyOthers(sub);const path=pathForTab('others',state.othersSub);if(window.location.pathname!==path)history.pushState({tab:'others',sub:state.othersSub},'',path);}
 // Listen for popstate so when the user hits the phone's native Back button

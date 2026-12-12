@@ -33,6 +33,24 @@ function photo(label,prefix,max){
  });
  box.append(preview,url,alt,hint,fileWrap,button);box.refresh=refresh;return box;
 }
+// Attach a PDF to an update: choose a file, it is uploaded and its link is put in the box above. The server checks
+// the file itself (must be a real PDF, 3 MB at most, no scripts). Without uploads enabled, a Google Drive link works.
+function docUploader(urlField){
+ const box=node('div',null,'photo-field space-y-2'),fileWrap=node('label','Choose a PDF from your PC','field-label'),file=node('input');file.type='file';file.accept='application/pdf,.pdf';fileWrap.append(file);
+ const button=node('button','Upload PDF','secondary-button');button.type='button';
+ for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
+ const clear=node('button','Remove document','secondary-button');clear.type='button';clear.onclick=()=>{urlField.value='';if($('field-attachmentName'))$('field-attachmentName').value='';$('admin-status').textContent='Document removed. Click Save or Publish to apply.';};
+ button.onclick=()=>task(async()=>{
+  const f=file.files[0];if(!f)throw new Error('Choose a PDF from your PC first.');
+  if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error('Only PDF documents can be attached.');
+  if(f.size>3*1024*1024)throw new Error('Choose a PDF smaller than 3 MB.');
+  const base64=await new Promise((resolve,reject)=>{const r=new window.FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});
+  urlField.value=(await api('upload-document',{method:'POST',authenticated:true,body:{base64,name:f.name}})).url;
+  const nameField=$('field-attachmentName');if(nameField&&!nameField.value)nameField.value=f.name.replace(/\.pdf$/i,'').slice(0,100);
+  file.value='';$('admin-status').textContent='PDF uploaded. Click Save or Publish to attach it to this update.';
+ });
+ box.append(fileWrap,button,clear,node('p',state.uploadsEnabled?'PDF only, up to 3 MB. Visitors will see a button that opens it.':'PDF uploads are not active yet. Paste a Google Drive share link above instead.','text-sm text-slate-600'));return box;
+}
 function editor(item){
  state.id=item?.id||null;state.version=item?.version||0;const kind=$('content-kind').value;$('editor-title').textContent=item?'Edit item':'New item';$('editor-fields').replaceChildren();
  for(const [key,label] of Object.entries(fields[kind])){if(key==='alt')continue;if(key==='image'){const p=photo('Photo','item-photo',['cabinet','alumni','featured','credits'].includes(kind)?640:undefined);$('editor-fields').append(p);$('item-photo-url').value=item?.data.image||'';$('item-photo-alt').value=item?.data.alt||'';p.refresh();}else if(key==='photos'){
@@ -65,7 +83,7 @@ function editor(item){
 // implies so editing an old event does not silently move it between tabs.
 if(key==='status'){const select=node('select');select.id='field-status';const options=[['upcoming','Upcoming — event is yet to happen (shows under Upcoming)'],['past','Past highlight — event already happened (shows under Past Highlights)']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}const today=new Date().toISOString().slice(0,10);const derived=!item?'upcoming':(item.data.date&&/^\d{4}-\d{2}-\d{2}$/.test(item.data.date)&&new Date(item.data.date)>=new Date(today)?'upcoming':'past');select.value=['upcoming','past'].includes(item?.data.status)?item.data.status:derived;wrap.replaceChild(select,wrap.lastChild);}
 if((key==='category'&&kind==='events')||(key==='gender'&&kind==='cabinet')){const select=node('select');select.id='field-'+key;for(const [value,label]of Object.entries(key==='category'?eventCategories:cabinetGenders)){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||(key==='category'?'other':'');wrap.replaceChild(select,wrap.lastChild);}
-if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||($('current-session')?.value||'2026-2027');}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='rating'){const select=node('select');select.id='field-rating';for(const [value,label]of [['','No rating'],['5','5 out of 5'],['4','4 out of 5'],['3','3 out of 5'],['2','2 out of 5'],['1','1 out of 5']]){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data.rating||'';wrap.replaceChild(select,wrap.lastChild);}if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder=kind==='events'?'https://forms.gle/... — registration or apply page (leave empty if not needed)':'https://github.com/... — optional, https only';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);}}
+if(key==='session'){wrap.lastChild.placeholder='2026-2027';wrap.lastChild.pattern='20[0-9]{2}-20[0-9]{2}';wrap.lastChild.value=item?.data[key]||($('current-session')?.value||'2026-2027');}if(key==='group'){const select=node('select');select.id='field-group';const options=kind==='featured'?Object.entries(featuredGroups):Object.entries({core:'Main Body (President, VP, etc.)',exec:'Heads',general:'General Members'});for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||options[0][0];wrap.replaceChild(select,wrap.lastChild);}if(key==='placement'){const select=node('select');select.id='field-placement';const options=[['both','Both — Homepage + Cabinet page'],['homepage','Homepage only'],['cabinet','Cabinet page only']];for(const [value,label]of options){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data[key]||'both';wrap.replaceChild(select,wrap.lastChild);}if(key==='displayOrder')wrap.lastChild.type='number';if(key==='rating'){const select=node('select');select.id='field-rating';for(const [value,label]of [['','No rating'],['5','5 out of 5'],['4','4 out of 5'],['3','3 out of 5'],['2','2 out of 5'],['1','1 out of 5']]){const option=node('option',label);option.value=value;select.append(option);}select.value=item?.data.rating||'';wrap.replaceChild(select,wrap.lastChild);}if(key==='link'){wrap.lastChild.type='url';wrap.lastChild.maxLength=500;wrap.lastChild.placeholder=kind==='events'?'https://forms.gle/... — registration or apply page (leave empty if not needed)':'https://github.com/... — optional, https only';}if(key==='row'){wrap.lastChild.type='number';wrap.lastChild.min='1';wrap.lastChild.max='20';wrap.lastChild.step='1';wrap.lastChild.value=item?.data[key]||'1';wrap.lastChild.placeholder='1';}wrap.lastChild.required=['title','date','session','group'].includes(key);$('editor-fields').append(wrap);if(key==='attachment'){wrap.lastChild.type='url';wrap.lastChild.placeholder='https://... (filled automatically when you upload a PDF)';$('editor-fields').append(docUploader(wrap.lastChild));}}}
  $('content-status').value=item?.status||'draft';
  // Show delete buttons only when editing an existing item. Editors see "Archive" (soft
  // delete), admins also see "Delete forever" (permanent). Both ask for confirmation.
@@ -178,7 +196,7 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
 // Plain names in the picker; the stored kind names stay the same.
-const kindLabels={events:'Events',notices:'Notices',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
+const kindLabels={events:'Events',notices:'Updates (with documents)',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
 for(const kind of kinds){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
  // Show cabinet filter + search only when cabinet is selected
@@ -360,25 +378,30 @@ function leadCard(item,at,total){
  card.append(bar);return card;
 }
 async function loadLeadership(){
- leadItems=(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ const fetchAll=async()=>(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ leadItems=await fetchAll();
+ if(!leadItems.length&&state.role==='admin'&&!wasSeeded()){markSeeded();try{await addDefaultLeaders();leadItems=await fetchAll();$('admin-status').textContent='Dr. Muhammad Asif and Dr. Muhammad Naeem were added from your saved HOD and Convener details.';}catch{/* the + button still works */}}
  $('lead-list').replaceChildren();leadItems.forEach((it,at)=>leadCard(it,at,leadItems.length));
- $('lead-defaults').hidden=leadItems.length>0||state.role!=='admin';
 }
 $('lead-add').onclick=()=>{const c=leadCard(null,leadItems.length,leadItems.length);c.scrollIntoView?.({behavior:'smooth',block:'center'});c.querySelector('input')?.focus();};
-// One-click setup for the two people the site already names (HOD and Convener): reads their names and photos
-// from Photos & Messages so nothing is retyped. Offered only while the list is empty.
-$('lead-defaults-btn').onclick=()=>task(async()=>{
+// The two people the site already names (HOD and Convener) are added automatically the first time the Leadership
+// tab opens with an empty list: names, photos, messages, biographies and links come from the older Photos & Messages
+// text, so nothing is retyped. After that they are ordinary cards. A browser flag stops them being re-added if someone
+// later deletes them on purpose.
+const seededKey='se-leadership-seeded';
+const wasSeeded=()=>{try{return window.localStorage.getItem(seededKey)==='1';}catch{return false;}};
+const markSeeded=()=>{try{window.localStorage.setItem(seededKey,'1');}catch{/* private mode: fine */}};
+async function addDefaultLeaders(){
  const set=await api('settings-read',{authenticated:true}),t=set.data?.texts||{},ph=set.data?.photos||{};
  const https=u=>/^https:\/\//.test(u||'')?u:'';
  const people=[{title:t.hodName||'Dr. Muhammad Asif',role:t.hodTitle||'Head of Department, NTU Faisalabad',group:'hod',photo:ph.hod,message:(t.hodMessage||'').slice(0,1500),bio:t.hodBio||'',link:https(t.hodLink)},{title:t.convenierName||'Dr. Muhammad Naeem',role:t.convenierTitle||'Program Director BSCS and Convener, SE Society',group:'director',photo:ph.convenier,message:(t.convenierMessage||'').slice(0,1500),bio:t.convenierBio||'',link:https(t.convenierLink)}];
  for(const [i,p]of people.entries())await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'featured',status:'published',data:{title:p.title,role:p.role,group:p.group,message:p.message,bio:p.bio,link:p.link,displayOrder:String(i+1),image:p.photo?.url||'',alt:p.photo?.url?(p.photo.alt||p.title):''}}}});
- await loadLeadership();$('admin-status').textContent='Added. Use + to add Nadeem Faisal or anyone else.';
-});
+}
 
 
 // ===== Dashboard =====
 // First screen after sign-in: what is waiting for you, how much is on the website, and one-click shortcuts.
-const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Notices'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
+const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Updates'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
 async function showPanel(id){const b=document.querySelector('.admin-tabs button[data-panel="'+id+'"]');if(b&&!b.hidden)await b.onclick();}
 // Open the Content tab on one type, optionally with an empty "New item" form ready.
 async function openContent(kind,create){await showPanel('content-panel');$('content-kind').value=kind;await $('content-kind').onchange();if(create)$('new-item').onclick();}

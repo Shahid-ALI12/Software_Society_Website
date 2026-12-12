@@ -5,7 +5,7 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/(events|notices|cabinet|alumni|about|suggestion|feedback|contact|others)",
+      "source": "/(events|notices|cabinet|alumni|about|suggestion|feedback|contact|others|updates)",
       "destination": "/index.html"
     },
     {

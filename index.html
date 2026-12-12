@@ -571,7 +571,7 @@
                 <nav class="hidden xl:flex items-center space-x-1 lg:space-x-1">
                     <button onclick="switchTab('home')" class="nav-btn-premium nav-btn" data-target="home">Home</button>
                     <button onclick="switchTab('events')" class="nav-btn-premium nav-btn" data-target="events">Events</button>
-                    <button onclick="switchTab('notices')" class="nav-btn-premium nav-btn" data-target="notices">Notices</button>
+                    <button onclick="switchTab('notices')" class="nav-btn-premium nav-btn" data-target="notices">Updates</button>
                     <button onclick="switchTab('cabinet')" class="nav-btn-premium nav-btn" data-target="cabinet">Cabinet</button>
                     <button onclick="switchTab('alumni')" class="nav-btn-premium nav-btn" data-target="alumni">Alumni</button>
                     <button onclick="switchTab('about')" class="nav-btn-premium nav-btn" data-target="about">About</button>
@@ -605,7 +605,7 @@
             <div class="mm-head"><span>Menu</span><button type="button" class="mm-close" aria-label="Close menu" onclick="toggleMobileMenu()"><i class="fas fa-xmark"></i></button></div>
             <button onclick="switchTab('home')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Home</button>
             <button onclick="switchTab('events')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Events & Gallery</button>
-            <button onclick="switchTab('notices')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Notices</button>
+            <button onclick="switchTab('notices')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Updates</button>
             <button onclick="switchTab('cabinet')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Cabinet Directory</button>
             <button onclick="switchTab('alumni')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Alumni Directory</button>
             <button onclick="switchTab('about')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">About Society</button>
@@ -739,10 +739,10 @@
         <div id="tab-notices" class="tab-content space-y-8">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Department Notice Board</h1>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Official announcements, exam schedules, and workshop invites.</p>
+                    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Updates</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Announcements, schedules and workshop invites, with documents you can open or download.</p>
                 </div>
-                <input type="text" id="noticeSearch" onkeyup="searchNotices()" placeholder="Search notices..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <input type="text" id="noticeSearch" onkeyup="searchNotices()" placeholder="Search updates..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
             </div>
 
             <div class="space-y-4" id="noticeContainer">

@@ -435,33 +435,43 @@ test('admin Feedback panel hides, shows and reorders approved items for the Home
   dom.window.close();
 });
 
-test('admin Leadership panel: + adds a slot, saves in order, and can import Asif and Naeem once', async () => {
+test('Asif and Naeem are added to Leadership automatically (once), from the old HOD and Convener text', async () => {
   const saves = []; let existing = [];
   const api = async (action, o = {}) => {
     if (action === 'me') return { role: 'admin', uploadsEnabled: false };
-    if (action === 'settings-read') return { data: { photos: { hod: { url: 'https://images.unsplash.com/asif', alt: 'Dr Asif' }, convenier: { url: '', alt: '' } }, texts: { hodName: 'Dr. Muhammad Asif', convenierName: 'Dr. Muhammad Naeem' } }, version: 1 };
+    if (action === 'settings-read') return { data: { photos: { hod: { url: 'https://images.unsplash.com/asif', alt: 'Dr Asif' }, convenier: { url: '', alt: '' } }, texts: { hodName: 'Dr. Muhammad Asif', hodTitle: 'HOD', hodMessage: 'Old HOD words', hodBio: 'Old bio', hodLink: 'https://ntu.edu.pk/asif', convenierName: 'Dr. Muhammad Naeem', convenierMessage: 'Old convener words', convenierLink: 'http://insecure.example' }, currentSession: '2026-2027' }, version: 1 };
     if (action === 'list' && o.kind === 'featured') return { items: existing, nextCursor: null };
-    if (action === 'content') { saves.push(o.body); return { id: 'new' + saves.length, version: 1 }; }
+    if (action === 'content') { saves.push(o.body); existing = [...existing, { id: 'p' + saves.length, version: 1, kind: 'featured', status: o.body.content.status, data: o.body.content.data }]; return { id: 'n', version: 1 }; }
     return { items: [], nextCursor: null };
   };
   const dom = await admin(api); const d = dom.window.document;
   await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  assert.equal(d.getElementById('lead-defaults').hidden, false, 'import offered while the list is empty');
-  d.getElementById('lead-defaults-btn').click(); await tick(); await tick(); await tick();
-  assert.deepEqual(saves.map(s => [s.content.data.title, s.content.data.group, s.content.data.displayOrder, s.content.status]), [['Dr. Muhammad Asif', 'hod', '1', 'published'], ['Dr. Muhammad Naeem', 'director', '2', 'published']]);
+  assert.deepEqual(saves.map(s => [s.content.data.title, s.content.data.group, s.content.data.displayOrder, s.content.status, s.content.data.message, s.content.data.bio, s.content.data.link]),
+    [['Dr. Muhammad Asif', 'hod', '1', 'published', 'Old HOD words', 'Old bio', 'https://ntu.edu.pk/asif'], ['Dr. Muhammad Naeem', 'director', '2', 'published', 'Old convener words', '', '']]);
   assert.equal(saves[0].content.data.image, 'https://images.unsplash.com/asif');
-  // With people present, the import is hidden and + appends a new slot saved after them.
-  existing = saves.map((s, i) => ({ id: 'p' + i, version: 1, kind: 'featured', status: 'published', data: s.content.data }));
-  saves.length = 0;
+  assert.equal(d.querySelectorAll('#lead-list article').length, 2, 'they appear as normal cards, no import box');
+  assert.equal(d.getElementById('lead-defaults'), null);
+  // Deleting them on purpose must not bring them back on the next visit.
+  existing = []; saves.length = 0;
   await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  assert.equal(d.getElementById('lead-defaults').hidden, true);
-  assert.equal(d.querySelectorAll('#lead-list article').length, 2);
+  assert.equal(saves.length, 0);
+  dom.window.close();
+});
+
+test('Leadership: + adds a person saved after the others, with quote, biography and link', async () => {
+  const saves = [];
+  const existing = [{ id: 'p0', version: 1, kind: 'featured', status: 'published', data: { title: 'Dr. Muhammad Asif', role: 'HOD', group: 'hod', message: '', bio: '', link: '', displayOrder: '1', image: '', alt: '' } }];
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'list' && o.kind === 'featured' ? { items: existing, nextCursor: null } : action === 'content' ? (saves.push(o.body), { id: 'n', version: 1 }) : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
   d.getElementById('lead-add').click();
-  const cards = d.querySelectorAll('#lead-list article'); assert.equal(cards.length, 3);
-  const fresh = cards[2]; fresh.querySelector('input').value = 'Nadeem Faisal';
-  [...fresh.querySelectorAll('input')].find(i => i.id.endsWith('-role')).value = 'Lecturer';
-  [...fresh.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
-  assert.equal(saves[0].content.data.title, 'Nadeem Faisal'); assert.equal(saves[0].content.data.displayOrder, '3'); assert.equal(saves[0].id, null);
+  const card = d.querySelectorAll('#lead-list article')[1];
+  card.querySelector('input').value = 'Nadeem Faisal';
+  const field = suffix => card.querySelector('[id$="-' + suffix + '"]');
+  field('role').value = 'Lecturer'; field('quote').value = 'My quote'; field('bio').value = 'My bio'; field('link').value = 'https://example.com/me';
+  [...card.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
+  const data = saves[0].content.data;
+  assert.deepEqual([data.title, data.displayOrder, data.message, data.bio, data.link, saves[0].id], ['Nadeem Faisal', '2', 'My quote', 'My bio', 'https://example.com/me', null]);
   dom.window.close();
 });
 
@@ -571,30 +581,6 @@ test('clicking a leader opens a biography window with only a safe https link', a
   w.close();
 });
 
-test('admin Leadership: quote, biography and link are saved, and the import copies the old HOD/Convener text', async () => {
-  const saves = [];
-  const api = async (action, o = {}) => {
-    if (action === 'me') return { role: 'admin', uploadsEnabled: false };
-    if (action === 'settings-read') return { data: { photos: { hod: { url: '', alt: '' }, convenier: { url: '', alt: '' } }, texts: { hodName: 'Dr. Muhammad Asif', hodTitle: 'HOD', hodMessage: 'Old HOD words', hodBio: 'Old bio', hodLink: 'https://ntu.edu.pk/asif', convenierName: 'Dr. Muhammad Naeem', convenierMessage: 'Old convener words', convenierLink: 'http://insecure.example' } }, version: 1 };
-    if (action === 'content') { saves.push(o.body); return { id: 'n', version: 1 }; }
-    return { items: [], nextCursor: null };
-  };
-  const dom = await admin(api); const d = dom.window.document;
-  await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
-  d.getElementById('lead-defaults-btn').click(); await tick(); await tick(); await tick();
-  assert.deepEqual(saves.map(s => [s.content.data.message, s.content.data.bio, s.content.data.link]), [['Old HOD words', 'Old bio', 'https://ntu.edu.pk/asif'], ['Old convener words', '', '']]);
-  saves.length = 0;
-  d.getElementById('lead-add').click();
-  const card = d.querySelectorAll('#lead-list article')[2] || d.querySelector('#lead-list article:last-child');
-  card.querySelector('input').value = 'New Person';
-  const field = suffix => card.querySelector('[id$="-' + suffix + '"]');
-  field('quote').value = 'My quote'; field('bio').value = 'My bio'; field('link').value = 'https://example.com/me';
-  [...card.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); await tick(); await tick(); await tick();
-  const data = saves[0].content.data;
-  assert.equal(data.message, 'My quote'); assert.equal(data.bio, 'My bio'); assert.equal(data.link, 'https://example.com/me');
-  dom.window.close();
-});
-
 test('admin Inbox shows only contact messages and suggestions; feedback and alumni have their own tabs', async () => {
   const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: false } : action === 'inbox' ? { items: [
     { id: 'a', version: 1, kind: 'feedback', status: 'pending', data: { name: 'F', message: 'feedback text here', consent: true } },
@@ -689,4 +675,93 @@ test('stats is for editors and admins only, and a failing count does not break t
   const repo = createRepository({ collection: () => ({ where: function () { return this; }, count: () => ({ get: async () => { throw new Error('index missing'); } }) }) });
   const out = await repo.stats(true);
   assert.equal(out.content.events.total, null); assert.equal(out.pending.feedback, null);
+});
+
+// ---------- Updates (formerly Notices) with attached documents ----------
+test('the Notices tab is called Updates everywhere visitors and admins see it, at /updates', async () => {
+  const html = readFileSync('index.html', 'utf8');
+  assert.match(html, /data-target="notices">Updates</);
+  assert.doesNotMatch(html, /Department Notice Board|Search notices/);
+  const dom = await home(live({})); const w = dom.window;
+  w.switchTab('notices');
+  assert.equal(w.location.pathname, '/updates');
+  assert.ok(w.document.getElementById('tab-notices').classList.contains('active'));
+  w.close();
+  for (const url of ['https://society.example/updates', 'https://society.example/notices']) {
+    const x = await home(live({}), url);
+    assert.ok(x.window.document.getElementById('tab-notices').classList.contains('active'), url);
+    assert.equal(x.window.location.pathname, '/updates');
+    x.window.close();
+  }
+  assert.match(JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites.map(r => r.source).join(' '), /updates/);
+  assert.ok(kinds.includes('notices'), 'stored data keeps its kind name, nothing to migrate');
+});
+
+test('an update shows its attached document as a safe link, and nothing when the link is unsafe', async () => {
+  const dom = await home(live({ notices: [
+    it('a', { title: 'With doc', category: 'Exam', date: '', description: 'See attached', attachment: 'https://drive.google.com/file/d/abc/view', attachmentName: 'Date sheet' }),
+    it('b', { title: 'Bad doc', category: 'Exam', date: '', description: 'x', attachment: 'javascript:alert(1)', attachmentName: 'Evil' }),
+    it('c', { title: 'No doc', category: 'Exam', date: '', description: 'x', attachment: '', attachmentName: '' })] }));
+  const cards = [...dom.window.document.querySelectorAll('#noticeContainer article')];
+  const link = cards[0].querySelector('a');
+  assert.equal(link.href, 'https://drive.google.com/file/d/abc/view'); assert.equal(link.rel, 'noopener noreferrer'); assert.match(link.textContent, /Date sheet/);
+  assert.equal(cards[1].querySelector('a'), null); assert.equal(cards[2].querySelector('a'), null);
+  dom.window.close();
+});
+
+test('only PDFs from this site or Google Drive/Docs can be attached to an update', () => {
+  const base = { title: 'U', category: 'Exam', date: '', description: 'd', attachmentName: '' };
+  const ok = attachment => validateContent({ kind: 'notices', status: 'published', data: { ...base, attachment } }).data.attachment;
+  assert.equal(ok(''), '');
+  assert.match(ok('https://drive.google.com/file/d/abc/view'), /^https:\/\/drive\.google\.com/);
+  assert.match(ok('https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2Fabc.pdf?alt=media&token=t'), /public-media%2Fdocs%2F/);
+  for (const bad of ['http://drive.google.com/x', 'https://evil.example/a.pdf', 'javascript:alert(1)', 'https://firebasestorage.googleapis.com/v0/b/other-bucket/o/public-media%2Fdocs%2Fa.pdf', 'https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fa.webp'])
+    assert.throws(() => ok(bad), bad);
+  assert.throws(() => validateContent({ kind: 'notices', status: 'published', data: { ...base, attachment: '', attachmentName: 'x'.repeat(101) } }));
+});
+
+test('PDF upload accepts a real small PDF and refuses everything else', async () => {
+  const { checkPdf } = await import('../server/uploads.mjs');
+  const b64 = text => Buffer.from(text, 'latin1').toString('base64');
+  const pdf = '%PDF-1.4\n1 0 obj<< /Type /Catalog >>endobj\ntrailer<< /Root 1 0 R >>\n%%EOF';
+  const good = checkPdf({ base64: b64(pdf), name: 'Date Sheet (Final).pdf' });
+  assert.equal(good.filename, 'Date Sheet Final.pdf'); assert.equal(good.bytes.length, pdf.length);
+  assert.throws(() => checkPdf({ base64: b64('GIF89a not a pdf'), name: 'x.pdf' }), e => e.code === 'invalid_document' || /PDF/.test(e.message));
+  assert.throws(() => checkPdf({ base64: b64(pdf + '/JavaScript (app.alert(1))'), name: 'x.pdf' }), /scripts or embedded/);
+  assert.throws(() => checkPdf({ base64: b64(pdf + '/Launch'), name: 'x.pdf' }), /scripts or embedded/);
+  assert.throws(() => checkPdf({ base64: Buffer.alloc(3 * 1024 * 1024 + 10, 65).toString('base64'), name: 'x.pdf' }), /smaller than 3 MB/);
+  assert.throws(() => checkPdf({ base64: b64(pdf), name: 'x.pdf', extra: 1 }));
+  assert.throws(() => checkPdf({ base64: '***', name: 'x.pdf' }));
+});
+
+test('document upload is for editors and admins only, and rate limited like photo upload', async () => {
+  const body = { base64: Buffer.from('%PDF-1.4').toString('base64'), name: 'a.pdf' };
+  assert.equal((await server().handle(req('upload-document', { method: 'POST', auth: true, body }))).status, 403);
+  assert.equal((await server().handle(req('upload-document', { method: 'POST', auth: false, body }))).status, 401);
+  const ed = server({ role: 'editor' });
+  const res = await ed.handle(req('upload-document', { method: 'POST', auth: true, body }));
+  assert.ok([200, 500].includes(res.status) || res.status < 600);
+  assert.ok(ed.limits.some(l => l[0] === 'user:u1:upload-document' && l[1] === 10));
+});
+
+test('admin: an update has a PDF uploader that fills the document link, and can remove it', async () => {
+  const calls = [];
+  const api = async (action, o = {}) => { calls.push([action, o.body]); return action === 'me' ? { role: 'admin', uploadsEnabled: true } : action === 'upload-document' ? { url: 'https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2Fx.pdf?alt=media&token=t' } : { items: [], nextCursor: null }; };
+  const dom = await admin(api); const d = dom.window.document;
+  dom.window.Element.prototype.scrollIntoView = () => {};
+  d.getElementById('content-kind').value = 'notices'; await d.getElementById('content-kind').onchange(); await tick();
+  d.getElementById('new-item').onclick();
+  assert.ok(d.getElementById('field-attachment') && d.getElementById('field-attachmentName'));
+  const panel = d.getElementById('editor-fields');
+  const file = panel.querySelector('input[type=file][accept*="pdf"]');
+  assert.ok(file, 'PDF file picker is shown');
+  Object.defineProperty(file, 'files', { value: [new dom.window.File(['%PDF-1.4 hello'], 'Exam Date Sheet.pdf', { type: 'application/pdf' })] });
+  [...panel.querySelectorAll('button')].find(b => b.textContent === 'Upload PDF').click();
+  for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 10));
+  assert.match(d.getElementById('field-attachment').value, /public-media%2Fdocs%2Fx\.pdf/);
+  assert.equal(d.getElementById('field-attachmentName').value, 'Exam Date Sheet');
+  assert.equal(calls.find(c => c[0] === 'upload-document')[1].name, 'Exam Date Sheet.pdf');
+  [...panel.querySelectorAll('button')].find(b => b.textContent === 'Remove document').click();
+  assert.equal(d.getElementById('field-attachment').value, '');
+  dom.window.close();
 });

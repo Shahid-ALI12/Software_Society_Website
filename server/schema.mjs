@@ -36,6 +36,15 @@ export function registrationURL(value) {
  if(u.protocol!=='https:' || u.username || u.password || u.port || !u.hostname.includes('.'))throw invalid('Use a secure https:// registration link, for example https://forms.gle/... or https://www.eventbrite.com/...');
  return u.href;
 }
+// An attached document on an update: a PDF uploaded through this site, or a Google Drive / Docs share link.
+// Nothing else is accepted, so an update can never point visitors at an unknown file host.
+export function documentURL(value) {
+ const v=text(value,700); if(!v)return '';
+ let u;try{u=new URL(v);}catch{throw invalid('Enter a valid document link.');}
+ const own=u.hostname==='firebasestorage.googleapis.com'&&u.pathname.startsWith('/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2F');
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!(own||['drive.google.com','docs.google.com'].includes(u.hostname)))throw invalid('Upload a PDF here, or paste a Google Drive or Google Docs share link.');
+ return u.href;
+}
 export function identifier(v){ if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(v))throw invalid();return v; }
 // Optional photo gallery on events: one string of comma-separated image URLs
 // (posters are session photos taken during the event). Each URL must pass the
@@ -56,7 +65,7 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');

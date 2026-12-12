@@ -3,7 +3,7 @@ import { readJsonBody,validateContact,validateSuggestion } from './security/subm
 import { errorResponse,RequestError } from './security/errors.mjs';
 import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
-const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write',users:'users:manage','assign-role':'users:manage'};
+const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
 async function assignRole(auth,uid,role,actorUid){
@@ -35,7 +35,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
    const reads=['public','me','list','stats','inbox','settings-read','users'];
-   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
+   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
    // Allow the configured site origin AND any Vercel deployment URL for the
@@ -55,7 +55,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    // Vercel overwrites this header at its ingress; never trust generic X-Forwarded-For.
    const ip=production?(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim():'development';
    await limit('ingress:'+ip,600,60);
-   const {auth,repo,upload}=getServices();
+   const {auth,repo,upload,uploadDocument}=getServices();
    if(action==='public'){
     const kind=url.searchParams.get('kind')||'settings';
     if(kind!=='settings'&&!kinds.includes(kind))throw invalid();
@@ -74,7 +74,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    }else{
     const permission=action==='submission'?{contact:'contact:submit',suggestion:'suggestion:submit'}[kind]:actions[action];
     user=await createAuthorizer({auth,projectId:'softwarewebsite-861b4'})(request,permission);
-    await limit('user:'+user.uid+':'+action,action==='submission'?5:action==='upload'?10:['assign-role','delete','submission-delete','moderate','settings'].includes(action)?20:60,action==='submission'?600:60);
+    await limit('user:'+user.uid+':'+action,action==='submission'?5:['upload','upload-document'].includes(action)?10:['assign-role','delete','submission-delete','moderate','settings'].includes(action)?20:60,action==='submission'?600:60);
    }
    let result;
    if(action==='settings-read')result=await repo.settings();
@@ -92,7 +92,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
     result={items:list.users.map(u=>({uid:u.uid,email:u.email,emailVerified:u.emailVerified,disabled:u.disabled,role:u.customClaims?.role||'member'})),nextPageToken:list.pageToken||null};
    }
    else{
-    const body=await readJsonBody(request,action==='upload'?2900000:24000);
+    const body=await readJsonBody(request,action==='upload'?2900000:action==='upload-document'?4400000:24000);
     if(action==='content'){
      exact(body,['id','version','content']);result=await repo.saveContent(user.uid,{id:body.id?identifier(body.id):null,version:version(body.version),content:validateContent(body.content)});
     }else if(action==='delete'){
@@ -149,6 +149,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
      if(body.uid===user.uid)throw new RequestError(400,'invalid_input','You cannot change your own role.');
      result=await assignRole(auth,body.uid,body.role,user.uid);
     }else if(action==='upload')result=await upload(body,user.uid);
+    else if(action==='upload-document')result=await uploadDocument(body,user.uid);
    }
    return Response.json(result,{headers:{'Cache-Control':'private, no-store'}});
   }catch(error){
