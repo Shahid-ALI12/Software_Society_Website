@@ -13,9 +13,12 @@ export function text(value, max=200, min=0) {
  return v;
 }
 // A real internet address: has a dot, is not an IP number, not localhost or an internal name.
+// Files uploaded from a PC when Cloud Storage is not available (see server/uploads.mjs).
+export const mediaPath=/^\/media\/[a-f0-9]{32}$/;
 export function publicHost(h){return typeof h==='string'&&h.includes('.')&&!h.includes(':')&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)&&!/(^|\.)(localhost|local|internal|lan)$/i.test(h);}
 export function imageURL(value, required=false) {
  const v=text(value,2000,required?1:0); if(!v) return '';
+ if(mediaPath.test(v)) return v; // a photo uploaded from a PC and kept by this site
  let u; try{u=new URL(v);}catch{throw invalid();}
  // The server never fetches these. Any public https address is accepted (a plain page cannot run anything from an image URL).
  if(u.protocol!=='https:' || u.username || u.password || u.port || !publicHost(u.hostname)) throw invalid('Use a photo link that starts with https:// (from any website), or upload the photo from your PC.');
@@ -40,6 +43,7 @@ export function registrationURL(value) {
 // An attached document on an update: a PDF uploaded through this site, or a link to a document anywhere on the web.
 export function documentURL(value) {
  const v=text(value,700); if(!v)return '';
+ if(mediaPath.test(v))return v;
  let u;try{u=new URL(v);}catch{throw invalid('Enter a valid document link.');}
  if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!publicHost(u.hostname))throw invalid('Upload a PDF here, or paste a link to the document (Google Drive, a website, anywhere).');
  return u.href;

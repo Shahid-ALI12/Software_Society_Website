@@ -34,7 +34,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
   try{
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
-   const reads=['public','me','list','stats','inbox','settings-read','users'];
+   const reads=['public','media','me','list','stats','inbox','settings-read','users'];
    if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
@@ -56,6 +56,12 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    const ip=production?(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim():'development';
    await limit('ingress:'+ip,600,60);
    const {auth,repo,upload,uploadDocument}=getServices();
+   if(action==='media'){
+    // Public file served from Firestore (see saveMedia). The type comes from the stored record, never the request.
+    const file=await repo.readMedia(url.searchParams.get('id')||'');
+    if(!file)throw new RequestError(404,'not_found','File not found.');
+    return new Response(file.bytes,{status:200,headers:{'Content-Type':file.contentType,'Content-Length':String(file.bytes.length),'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Content-Disposition':'inline'}});
+   }
    if(action==='public'){
     const kind=url.searchParams.get('kind')||'settings';
     if(kind!=='settings'&&!kinds.includes(kind))throw invalid();

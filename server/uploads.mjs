@@ -5,7 +5,7 @@ import { exact, invalid } from './schema.mjs';
 import { RequestError } from './security/errors.mjs';
 export async function normalizeImage(body){
  exact(body,['base64']);
- if(typeof body.base64!=='string'||body.base64.length>2800000||!body.base64.length||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.base64))throw invalid();
+ if(typeof body.base64!=='string'||body.base64.length>2800000||!body.base64.length||body.base64.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.base64))throw invalid();
  const input=Buffer.from(body.base64,'base64');if(input.length>2*1024*1024)throw new RequestError(413,'image_too_large','Choose a photo smaller than 2 MB.');
  try{
   const decoder=sharp(input,{limitInputPixels:24000000,animated:false});
@@ -53,15 +53,26 @@ export function explainStorage(e,name){
  if(code===403||code===401)return new RequestError(503,'storage_forbidden','The website server is not allowed to write to Storage. In Google Cloud Console give its service account the role Storage Object Admin on the bucket '+(name||'')+'. Until then, paste a photo link instead.');
  return new RequestError(503,'storage_unavailable','Photo upload failed. Check Storage configuration and try again.');
 }
-export async function uploadDocument(bucket,body){
- if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Uploads are switched off. Paste a link instead.');
- const {bytes,filename}=checkPdf(body),path='public-media/docs/'+randomUUID()+'.pdf';
- const {file}=await saveToStorage(bucket,path,bytes,{contentType:'application/pdf',contentDisposition:'inline; filename="'+filename+'"',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}});
- try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
+// Cloud Storage is used when it works. When it is not set up (or not allowed), the file is kept in Firestore instead and
+// served from /media/<id>, so PC uploads work without it. After a Storage failure it is not retried for 10 minutes.
+let storageDownUntil=0;
+async function storeFile({bucket,path,bytes,metadata,media}){
+ if(Date.now()>=storageDownUntil){
+  try{const {file}=await saveToStorage(bucket,path,bytes,metadata);
+   try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
+  }catch(e){if(!media)throw e;storageDownUntil=Date.now()+600000;}
+ }
+ try{return {url:'/media/'+await media.save(metadata.contentType,bytes)};}
+ catch(e){console.error('media save failed',String(e?.message||e).slice(0,200));throw new RequestError(503,'storage_unavailable','Upload failed. Please try again, or paste a link instead.');}
 }
-export async function uploadImage(bucket,body){
+export function resetStorageMemory(){storageDownUntil=0;}
+export async function uploadDocument(bucket,body,media){
+ if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Uploads are switched off. Paste a link instead.');
+ const {bytes,filename}=checkPdf(body);
+ return storeFile({bucket,media,bytes,path:'public-media/docs/'+randomUUID()+'.pdf',metadata:{contentType:'application/pdf',contentDisposition:'inline; filename="'+filename+'"',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
+}
+export async function uploadImage(bucket,body,media){
  if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Direct uploads are not enabled yet. Use a supported hosted photo URL instead.');
  const bytes=await normalizeImage(body);
- const {file}=await saveToStorage(bucket,'public-media/'+randomUUID()+'.webp',bytes,{contentType:'image/webp',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}});
- try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
+ return storeFile({bucket,media,bytes,path:'public-media/'+randomUUID()+'.webp',metadata:{contentType:'image/webp',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
 }

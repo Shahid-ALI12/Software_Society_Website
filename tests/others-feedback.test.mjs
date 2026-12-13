@@ -8,7 +8,7 @@ import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFi
 import { escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList } from '../client/api.js';
 import { createHandler } from '../server/handler.mjs';
 import { createRepository } from '../server/repository.mjs';
-import { validateContent, validateFeedback } from '../server/schema.mjs';
+import { validateContent, validateFeedback, imageURL } from '../server/schema.mjs';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
@@ -297,11 +297,12 @@ test('only admins can delete feedback submissions', async () => {
 // ---------- Moderation logic against an in-memory Firestore stand-in ----------
 function memoryDb() {
   const store = new Map(); let n = 0;
-  const ref = path => ({ path, id: path.split('/').pop() });
+  const ref = path => ({ path, id: path.split('/').pop(), get: async () => ({ exists: store.has(path), data: () => store.get(path) }) });
   const coll = name => ({ doc: id => ref(name + '/' + (id || 'auto' + ++n)) });
   const snap = path => ({ exists: store.has(path), data: () => store.get(path) });
   const strip = v => ({ ...v });
   const db = {
+    batch: () => { const ops = []; return { set: (r, v) => { ops.push([r, v]); }, commit: async () => { for (const [r, v] of ops) store.set(r.path, { ...v }); } }; },
     collection: coll, doc: path => ref(path),
     runTransaction: async fn => fn({
       get: async r => snap(r.path),
@@ -889,4 +890,72 @@ test('a missing bucket is retried under the other standard name, then explained 
     await assert.rejects(() => uploadDocument({ name: 'b.firebasestorage.app', file: () => ({ save: async () => { throw new Error('boom'); } }) }, pdf), e => e.code === 'storage_unavailable');
   } finally { console.error = log; if (before !== undefined) process.env.ENABLE_PHOTO_UPLOADS = before; }
   assert.match(readFileSync('server/firebase.mjs', 'utf8'), /process\.env\.FIREBASE_STORAGE_BUCKET/);
+});
+
+// ---------- PC uploads without Cloud Storage: kept in Firestore, served from /media/<id> ----------
+test('files are stored in chunks and read back exactly; bad ids and missing parts give nothing', async () => {
+  const { db, store } = memoryDb(); const repo = createRepository(db);
+  const bytes = Buffer.from(Array.from({ length: 1_700_000 }, (_, i) => i % 251));
+  const id = await repo.saveMedia('application/pdf', bytes);
+  assert.match(id, /^[a-f0-9]{32}$/);
+  assert.equal(store.get('media/' + id).parts, 3);
+  assert.ok([...store.keys()].filter(k => k.startsWith('media/' + id + '-')).every(k => store.get(k).data.length <= 700000), 'each piece fits a Firestore document');
+  const back = await repo.readMedia(id);
+  assert.equal(back.contentType, 'application/pdf'); assert.ok(back.bytes.equals(bytes));
+  for (const bad of ['', 'x', '../x', 'A'.repeat(32), id + '0', null, undefined]) assert.equal(await repo.readMedia(bad), null, String(bad));
+  store.delete('media/' + id + '-1'); assert.equal(await repo.readMedia(id), null, 'a damaged file is not served');
+  await assert.rejects(() => repo.saveMedia('text/html', Buffer.from('<script>')), 'only photos and PDFs');
+  store.set('media/' + 'a'.repeat(32), { contentType: 'text/html', parts: 1 }); assert.equal(await repo.readMedia('a'.repeat(32)), null, 'a non-photo, non-PDF record is never served');
+});
+
+test('/media/<id> serves the stored file publicly with safe headers, and 404s otherwise', async () => {
+  const stored = { contentType: 'image/webp', bytes: Buffer.from('RIFFxxxxWEBP') };
+  const repo = new Proxy({}, { get: (_, name) => async id => name === 'readMedia' ? (id === 'a'.repeat(32) ? stored : null) : { items: [] } });
+  const handle = createHandler({ getServices: () => ({ auth: {}, repo }), limit: async () => {}, siteOrigin: 'https://society.example', production: false });
+  const ok = await handle(new Request('https://society.example/api/portal?action=media&id=' + 'a'.repeat(32)));
+  assert.equal(ok.status, 200); assert.equal(ok.headers.get('content-type'), 'image/webp');
+  assert.match(ok.headers.get('cache-control'), /immutable/); assert.equal(ok.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(ok.headers.get('content-security-policy'), /sandbox/);
+  assert.equal(Buffer.from(await ok.arrayBuffer()).toString(), 'RIFFxxxxWEBP');
+  assert.equal((await handle(new Request('https://society.example/api/portal?action=media&id=' + 'b'.repeat(32)))).status, 404);
+  assert.equal((await handle(new Request('https://society.example/api/portal?action=media&id=../etc'))).status, 404);
+  assert.equal((await handle(new Request('https://society.example/api/portal?action=media&id=' + 'a'.repeat(32), { method: 'POST' }))).status, 405);
+  assert.ok(JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites.some(r => r.source === '/media/:id' && /action=media&id=:id/.test(r.destination)));
+});
+
+test('photos and PDFs fall back to Firestore when Storage is missing, and Storage is not hammered after that', async () => {
+  const { uploadImage, uploadDocument, resetStorageMemory } = await import('../server/uploads.mjs');
+  const sharp = (await import('sharp')).default;
+  const png = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#c00' } }).png().toBuffer();
+  const log = console.error; console.error = () => {};
+  const before = process.env.ENABLE_PHOTO_UPLOADS; delete process.env.ENABLE_PHOTO_UPLOADS;
+  try {
+    resetStorageMemory();
+    let storageTries = 0; const kept = [];
+    const missing = Object.assign(new Error('no bucket'), { code: 404 });
+    const bucket = { name: 'x.firebasestorage.app', file: () => ({ save: async () => { storageTries++; throw missing; } }) };
+    const media = { save: async (type, bytes) => { kept.push([type, bytes.length]); return 'c'.repeat(32); } };
+    const image = await uploadImage(bucket, { base64: png.toString('base64') }, media);
+    assert.deepEqual(image, { url: '/media/' + 'c'.repeat(32) });
+    assert.equal(kept[0][0], 'image/webp');
+    const pdf = await uploadDocument(bucket, { base64: Buffer.from('%PDF-1.4 hello').toString('base64'), name: 'Date Sheet.pdf' }, media);
+    assert.deepEqual(pdf, { url: '/media/' + 'c'.repeat(32) }); assert.equal(kept[1][0], 'application/pdf');
+    assert.equal(storageTries, 1, 'after one failure Storage is skipped for a while');
+    resetStorageMemory();
+    await assert.rejects(() => uploadImage(bucket, { base64: png.toString('base64') }, { save: async () => { throw new Error('db down'); } }), e => e.code === 'storage_unavailable');
+    resetStorageMemory();
+  } finally { console.error = log; resetStorageMemory(); if (before !== undefined) process.env.ENABLE_PHOTO_UPLOADS = before; }
+});
+
+test('an uploaded file address (/media/<id>) is accepted for photos and documents, and nothing sneaky is', () => {
+  const id = 'f'.repeat(32);
+  assert.equal(imageURL('/media/' + id), '/media/' + id);
+  assert.equal(safeImage('/media/' + id), '/media/' + id); assert.equal(safeLink('/media/' + id), '/media/' + id);
+  for (const bad of ['/media/' + 'F'.repeat(32), '/media/' + 'f'.repeat(31), '/media/' + id + '/x', '/media/../' + id, '//media/' + id, '/other/' + id, 'media/' + id]) {
+    assert.throws(() => imageURL(bad), bad); assert.equal(safeImage(bad), '', bad); assert.equal(safeLink(bad), '', bad);
+  }
+  const data = { title: 'U', category: 'Exam', date: '', description: 'd', attachment: '/media/' + id, attachmentName: 'Sheet' };
+  assert.equal(validateContent({ kind: 'notices', status: 'published', data }).data.attachment, '/media/' + id);
+  const credit = { title: 'A', role: 'R', semester: '', section: '', quote: '', link: '', displayOrder: '1', image: '/media/' + id, alt: 'A' };
+  assert.equal(validateContent({ kind: 'credits', status: 'published', data: credit }).data.image, '/media/' + id);
 });

@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/media/:id",
+      "destination": "/api/portal?action=media&id=:id"
+    },
+    {
       "source": "/(events|notices|cabinet|alumni|about|suggestion|feedback|contact|others|updates)",
       "destination": "/index.html"
     },

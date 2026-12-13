@@ -1,5 +1,5 @@
 import { FieldValue, Timestamp, FieldPath } from 'firebase-admin/firestore';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { RequestError } from './security/errors.mjs';
 import { fields, kinds, settingFields, settingTextFields } from '../shared/content-schema.js';
 import { invalid,identifier } from './schema.mjs';
@@ -11,6 +11,7 @@ function cursorDecode(s){
 function document(d,privateFields=false){const v=d.data();return {id:d.id,version:v.version||0,kind:v.kind,status:v.status,data:privateFields?v.data:Object.fromEntries(Object.keys(fields[v.kind]||{}).map(k=>[k,v.data?.[k]??''])),updatedAt:v.updatedAt?.toMillis()||0,...(privateFields?{uid:v.uid}: {})};}
 function page(snapshot,privateFields=false){const docs=snapshot.docs.slice(0,pageSize),last=docs.at(-1);return {items:docs.map(d=>document(d,privateFields)),nextCursor:snapshot.size>pageSize?Buffer.from(JSON.stringify({ms:last.data().updatedAt.toMillis(),id:last.id})).toString('base64url'):null};}
 function withCursor(query,cursor){const c=cursorDecode(cursor);return c?query.startAfter(Timestamp.fromMillis(c.ms),c.id):query;}
+const mediaChunk=700000,mediaTypes=['image/webp','application/pdf'];
 export function createRepository(db){
  const audit=(tx,uid,action,target)=>tx.set(db.collection('auditLogs').doc(),{uid,action,target,at:FieldValue.serverTimestamp()});
  return {
@@ -33,6 +34,23 @@ export function createRepository(db){
   async submit(uid,kind,data,key){
    const id=createHash('sha256').update(uid+':'+kind+':'+key).digest('hex'),ref=db.collection('submissions').doc(id),hash=createHash('sha256').update(JSON.stringify(data)).digest('hex');
    return db.runTransaction(async tx=>{const old=await tx.get(ref);if(old.exists){if(old.data().hash!==hash)throw new RequestError(409,'conflict','This submission identifier was already used.');return {id};}tx.create(ref,{uid,kind,data,hash,status:'pending',version:1,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return {id};});
+  },
+  // Uploaded photos and PDFs kept in Firestore, for when Cloud Storage is not set up. A file is split into chunks
+  // below the 1 MB document limit; the public address is /media/<id> (see the media action). Ids are random.
+  async saveMedia(contentType,bytes){
+   if(!mediaTypes.includes(contentType)||!bytes?.length)throw invalid();
+   const id=randomBytes(16).toString('hex'),parts=Math.ceil(bytes.length/mediaChunk),batch=db.batch();
+   batch.set(db.collection('media').doc(id),{contentType,size:bytes.length,parts,createdAt:FieldValue.serverTimestamp()});
+   for(let n=0;n<parts;n++)batch.set(db.collection('media').doc(id+'-'+n),{data:Buffer.from(bytes.subarray(n*mediaChunk,(n+1)*mediaChunk))});
+   await batch.commit();return id;
+  },
+  async readMedia(id){
+   if(!/^[a-f0-9]{32}$/.test(String(id)))return null;
+   const meta=await db.collection('media').doc(id).get();if(!meta.exists)return null;
+   const m=meta.data();if(!mediaTypes.includes(m.contentType)||!Number.isSafeInteger(m.parts)||m.parts<1||m.parts>10)return null;
+   const chunks=await Promise.all(Array.from({length:m.parts},(_,n)=>db.collection('media').doc(id+'-'+n).get()));
+   if(chunks.some(c=>!c.exists))return null;
+   return {contentType:m.contentType,bytes:Buffer.concat(chunks.map(c=>Buffer.from(c.data().data)))};
   },
   // Dashboard numbers. Uses count queries, so no documents are downloaded. A count that fails is reported as null
   // (the dashboard shows a dash) instead of failing the whole dashboard. Waiting items are counted for admins only.
