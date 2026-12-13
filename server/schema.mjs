@@ -12,17 +12,13 @@ export function text(value, max=200, min=0) {
  if(v.length<min || v.length>max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(v)) throw invalid();
  return v;
 }
+// A real internet address: has a dot, is not an IP number, not localhost or an internal name.
+export function publicHost(h){return typeof h==='string'&&h.includes('.')&&!h.includes(':')&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)&&!/(^|\.)(localhost|local|internal|lan)$/i.test(h);}
 export function imageURL(value, required=false) {
  const v=text(value,2000,required?1:0); if(!v) return '';
  let u; try{u=new URL(v);}catch{throw invalid();}
- // Never fetch arbitrary URLs on the server. Limit browser images to established image providers.
- // images.unsplash.com/images.pexels.com/res.cloudinary.com: stock photo sites.
- // firebasestorage.googleapis.com: this project's own uploads (see path check below).
- // lh3.googleusercontent.com: Google Photos/Drive "share" links use this host.
- // i.imgur.com/raw.githubusercontent.com: common free image hosts people already use.
- const allowedImageHosts=['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com','lh3.googleusercontent.com','i.imgur.com','raw.githubusercontent.com'];
- if(u.protocol!=='https:' || u.username || u.password || u.port || !allowedImageHosts.includes(u.hostname)) throw invalid('Use an HTTPS photo URL from Unsplash, Pexels, Cloudinary, Google Photos/Drive, Imgur, GitHub or this project’s Firebase Storage — or upload the photo from your PC instead.');
- if(u.hostname==='firebasestorage.googleapis.com' && !u.pathname.startsWith('/v0/b/softwarewebsite-861b4.firebasestorage.app/o/')) throw invalid();
+ // The server never fetches these. Any public https address is accepted (a plain page cannot run anything from an image URL).
+ if(u.protocol!=='https:' || u.username || u.password || u.port || !publicHost(u.hostname)) throw invalid('Use a photo link that starts with https:// (from any website), or upload the photo from your PC.');
  return u.href;
 }
 export function linkedIn(value) {
@@ -38,16 +34,14 @@ export function linkedIn(value) {
 export function registrationURL(value) {
  const v=text(value,500); if(!v)return '';
  let u;try{u=new URL(v);}catch{throw invalid('Enter a valid registration URL.');}
- if(u.protocol!=='https:' || u.username || u.password || u.port || !u.hostname.includes('.'))throw invalid('Use a secure https:// registration link, for example https://forms.gle/... or https://www.eventbrite.com/...');
+ if(!['https:','http:'].includes(u.protocol) || u.username || u.password || !publicHost(u.hostname))throw invalid('Enter a web link that starts with https:// (or http://), for example https://forms.gle/...');
  return u.href;
 }
-// An attached document on an update: a PDF uploaded through this site, or a Google Drive / Docs share link.
-// Nothing else is accepted, so an update can never point visitors at an unknown file host.
+// An attached document on an update: a PDF uploaded through this site, or a link to a document anywhere on the web.
 export function documentURL(value) {
  const v=text(value,700); if(!v)return '';
  let u;try{u=new URL(v);}catch{throw invalid('Enter a valid document link.');}
- const own=u.hostname==='firebasestorage.googleapis.com'&&u.pathname.startsWith('/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2F');
- if(u.protocol!=='https:'||u.username||u.password||u.port||!(own||['drive.google.com','docs.google.com'].includes(u.hostname)))throw invalid('Upload a PDF here, or paste a Google Drive or Google Docs share link.');
+ if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!publicHost(u.hostname))throw invalid('Upload a PDF here, or paste a link to the document (Google Drive, a website, anywhere).');
  return u.href;
 }
 export function identifier(v){ if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(v))throw invalid();return v; }

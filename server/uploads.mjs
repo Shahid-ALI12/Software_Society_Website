@@ -28,7 +28,7 @@ export function checkPdf(body){
  return {bytes:input,filename:base+'.pdf'};
 }
 export async function uploadDocument(bucket,body){
- if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Uploads are not enabled yet. Paste a Google Drive share link instead.');
+ if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Uploads are switched off. Paste a link instead.');
  const {bytes,filename}=checkPdf(body),file=bucket.file('public-media/docs/'+randomUUID()+'.pdf');
  try{
   await file.save(bytes,{resumable:false,metadata:{contentType:'application/pdf',contentDisposition:'inline; filename="'+filename+'"',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});

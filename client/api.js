@@ -11,7 +11,9 @@ export async function api(action,{kind,cursor,method='GET',body,key,authenticate
  if(!response.ok){const error=new Error(data.message||'Request failed. Please try again.');error.status=response.status;throw error;}return data;
 }
 export function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-export function safeImage(value){if(typeof value==='string'&&/^\/assets\/[A-Za-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/.test(value))return value;try{const u=new URL(value);return u.protocol==='https:'&&['images.unsplash.com','images.pexels.com','res.cloudinary.com','firebasestorage.googleapis.com'].includes(u.hostname)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
+// A real internet address: has a dot, is not an IP number, not localhost or an internal name. Mirrors the server.
+const publicHost=h=>typeof h==='string'&&h.includes('.')&&!h.includes(':')&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)&&!/(^|\.)(localhost|local|internal|lan)$/i.test(h);
+export function safeImage(value){if(typeof value==='string'&&/^\/assets\/[A-Za-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/.test(value))return value;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&publicHost(u.hostname)?u.href:'';}catch{return '';}}
 export function safeLinkedIn(value){try{const u=new URL(value);return u.protocol==='https:'&&['www.linkedin.com','linkedin.com'].includes(u.hostname)&&u.pathname.startsWith('/in/')?u.href:'';}catch{return '';}}
 // Event photo galleries: a stored comma-separated URL string becomes a bounded
 // list of provider-whitelisted image URLs. Anything unsafe is silently dropped
@@ -20,4 +22,4 @@ export function safeImageList(value){return String(value??'').split(',').map(s=>
 // Public registration/apply links on events. Mirrors server registrationURL():
 // https-only, no embedded credentials — anything else (javascript:, data:, etc.)
 // is dropped so stored content can never create an executable hyperlink.
-export function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')?u.href:'';}catch{return '';}}
+export function safeLink(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&publicHost(u.hostname)?u.href:'';}catch{return '';}}

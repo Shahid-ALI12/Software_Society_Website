@@ -216,12 +216,13 @@ test('Projects, credits and feedback are validated like the other content', () =
   const project = { title: 'Portal', description: 'A thing', team: 'A, B', link: 'https://github.com/x/y', displayOrder: '2', image: '', alt: '' };
   assert.equal(ok('projects', project).data.link, 'https://github.com/x/y');
   assert.throws(() => ok('projects', { ...project, link: 'javascript:alert(1)' }));
-  assert.throws(() => ok('projects', { ...project, link: 'http://insecure.example' }));
+  assert.equal(ok('projects', { ...project, link: 'http://insecure.example/x' }).data.link, 'http://insecure.example/x');
   assert.throws(() => ok('projects', { ...project, displayOrder: '-1' }));
   assert.throws(() => ok('projects', { ...project, extra: 'x' }));
   const credit = { title: 'Dev', role: 'Developer', link: 'https://www.linkedin.com/in/dev', displayOrder: '1', image: '', alt: '' };
   assert.equal(ok('credits', credit).data.role, 'Developer');
-  assert.throws(() => ok('credits', { ...credit, image: 'https://evil.example/a.png', alt: 'x' }));
+  assert.equal(ok('credits', { ...credit, image: 'https://anywhere.example/a.png', alt: 'x' }).data.image, 'https://anywhere.example/a.png');
+  assert.throws(() => ok('credits', { ...credit, image: 'https://192.168.0.1/a.png', alt: 'x' }));
   const fb = { title: 'Sara', role: 'Student', message: 'Really enjoyed the bootcamp.', rating: '5', displayOrder: '1' };
   assert.equal(ok('feedback', fb).data.rating, '5');
   assert.equal(ok('feedback', { ...fb, rating: '' }).data.rating, '');
@@ -603,13 +604,13 @@ test('an update shows its attached document as a safe link, and nothing when the
   dom.window.close();
 });
 
-test('only PDFs from this site or Google Drive/Docs can be attached to an update', () => {
+test('an update can link to a document anywhere on the web; unsafe addresses are refused', () => {
   const base = { title: 'U', category: 'Exam', date: '', description: 'd', attachmentName: '' };
   const ok = attachment => validateContent({ kind: 'notices', status: 'published', data: { ...base, attachment } }).data.attachment;
   assert.equal(ok(''), '');
-  assert.match(ok('https://drive.google.com/file/d/abc/view'), /^https:\/\/drive\.google\.com/);
-  assert.match(ok('https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2Fabc.pdf?alt=media&token=t'), /public-media%2Fdocs%2F/);
-  for (const bad of ['http://drive.google.com/x', 'https://evil.example/a.pdf', 'javascript:alert(1)', 'https://firebasestorage.googleapis.com/v0/b/other-bucket/o/public-media%2Fdocs%2Fa.pdf', 'https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fa.webp'])
+  for (const good of ['https://drive.google.com/file/d/abc/view', 'https://ntu.edu.pk/files/datesheet.pdf', 'http://example.org/a.pdf', 'https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fdocs%2Fabc.pdf?alt=media&token=t', 'https://www.dropbox.com/s/x/y.pdf?dl=0'])
+    assert.equal(ok(good), new URL(good).href);
+  for (const bad of ['javascript:alert(1)', 'data:application/pdf;base64,AAAA', 'https://user:pw@example.com/a.pdf', 'https://localhost/a.pdf', 'https://10.0.0.5/a.pdf', 'not a link', 'ftp://example.com/a.pdf'])
     assert.throws(() => ok(bad), bad);
   assert.throws(() => validateContent({ kind: 'notices', status: 'published', data: { ...base, attachment: '', attachmentName: 'x'.repeat(101) } }));
 });
@@ -820,4 +821,28 @@ test('the app restores the real address after that redirect, and ignores anythin
     assert.ok(x.window.document.getElementById('tab-home').classList.contains('active'), bad + ' falls back to Home');
     x.window.close();
   }
+});
+
+// ---------- Uploads are on, links from anywhere ----------
+test('PC uploads are on unless explicitly switched off', async () => {
+  const { uploadDocument } = await import('../server/uploads.mjs');
+  const saved = [];
+  const bucket = { file: path => ({ save: async (bytes, o) => { saved.push([path, o.metadata.contentType]); }, name: path, bucket: { name: 'b' } }) };
+  const pdf = { base64: Buffer.from('%PDF-1.4 hello').toString('base64'), name: 'a.pdf' };
+  const before = process.env.ENABLE_PHOTO_UPLOADS;
+  try {
+    delete process.env.ENABLE_PHOTO_UPLOADS;
+    await assert.rejects(() => uploadDocument(bucket, pdf), e => e.code !== 'storage_not_configured', 'not blocked by the switch');
+    assert.ok(saved.length === 1 && saved[0][0].startsWith('public-media/docs/'), 'the file was written to storage');
+    process.env.ENABLE_PHOTO_UPLOADS = 'false';
+    await assert.rejects(() => uploadDocument(bucket, pdf), e => e.code === 'storage_not_configured');
+  } finally { if (before === undefined) delete process.env.ENABLE_PHOTO_UPLOADS; else process.env.ENABLE_PHOTO_UPLOADS = before; }
+  assert.match(readFileSync('api/portal.js', 'utf8'), /uploadsEnabled:process\.env\.ENABLE_PHOTO_UPLOADS!==.false./);
+});
+
+test('the site shows photos and opens links from any public website, but never unsafe ones', () => {
+  for (const ok of ['https://i.imgur.com/a.png', 'https://my.example.org/p.jpg', 'https://images.unsplash.com/x']) assert.equal(safeImage(ok), new URL(ok).href);
+  for (const bad of ['http://example.com/a.png', 'javascript:alert(1)', 'https://127.0.0.1/a.png', 'https://localhost/a.png', 'https://u:p@example.com/a.png', 'https://example.com:99/a.png', 'data:image/png;base64,AAAA']) assert.equal(safeImage(bad), '', bad);
+  for (const ok of ['https://github.com/x', 'http://old-site.example.com/page', 'https://www.linkedin.com/in/someone']) assert.equal(safeLink(ok), new URL(ok).href);
+  for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com', 'https://10.1.1.1/x', 'file:///etc/passwd', 'https://u@example.com']) assert.equal(safeLink(bad), '', bad);
 });

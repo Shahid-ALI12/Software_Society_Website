@@ -63,17 +63,19 @@ test('atomic Redis count returns Retry-After when quota is exceeded',async()=>{
  assert.equal(response.status,200);await assert.rejects(limit('user',5,60),e=>e.status===429&&e.retryAfter===42);assert.equal(command[0],'EVAL');
  const {handle:h}=setup({limiter:async()=>{const e=new RequestError(429,'rate_limited','Wait');e.retryAfter=42;throw e;}});assert.equal((await h(request('public'))).headers.get('retry-after'),'42');
 });
-test('URL validators reject executable, credential-bearing and external-bucket URLs',()=>{
- for(const url of ['javascript:alert(1)','data:image/svg+xml,x','https://evil.example/x','https://user@images.unsplash.com/x','https://firebasestorage.googleapis.com/v0/b/other/o/photo'])assert.throws(()=>imageURL(url));
- assert.equal(imageURL('https://images.unsplash.com/photo'), 'https://images.unsplash.com/photo');
- for(const url of ['javascript:alert(1)','http://forms.gle/x','https://user@forms.gle/x','https://forms.gle:8080/x','https://localhost/x'])assert.throws(()=>registrationURL(url));
+test('URL validators accept any public web address but reject executable, credential-bearing and internal ones',()=>{
+ for(const url of ['javascript:alert(1)','data:image/svg+xml,x','http://example.com/a.png','https://user@images.unsplash.com/x','https://example.com:8443/a.png','https://localhost/a.png','https://127.0.0.1/a.png','https://192.168.1.5/a.png','https://[::1]/a.png','https://intranet/a.png','https://printer.local/a.png'])assert.throws(()=>imageURL(url),url);
+ for(const url of ['https://images.unsplash.com/photo','https://my-site.example.com/pic.jpg','https://i.imgur.com/abc.png','https://firebasestorage.googleapis.com/v0/b/any-bucket/o/photo','https://cdn.discordapp.com/attachments/1/2/a.png?ex=1'])assert.equal(imageURL(url),new URL(url).href);
+ for(const url of ['javascript:alert(1)','data:text/html,x','ftp://forms.gle/x','https://user@forms.gle/x','https://localhost/x','https://10.0.0.1/x','file:///etc/passwd'])assert.throws(()=>registrationURL(url),url);
+ for(const url of ['http://forms.gle/x','https://forms.gle:8080/x'])assert.equal(registrationURL(url),new URL(url).href);
  assert.equal(registrationURL('https://forms.gle/apply'),'https://forms.gle/apply');
  assert.equal(registrationURL(''),'');
 });
 test('event photo list normalizes comma-separated URLs and rejects unsafe or oversized lists',()=>{
  assert.equal(imageList(''),'');
  assert.equal(imageList(' https://images.unsplash.com/a , https://images.unsplash.com/b '),'https://images.unsplash.com/a,https://images.unsplash.com/b');
- for(const bad of ['javascript:alert(1)','https://images.unsplash.com/a,javascript:alert(1)','https://evil.example/x'])assert.throws(()=>imageList(bad));
+ for(const bad of ['javascript:alert(1)','https://images.unsplash.com/a,javascript:alert(1)','https://127.0.0.1/x','http://example.com/x'])assert.throws(()=>imageList(bad));
+ assert.equal(imageList('https://example.com/a.jpg,https://i.imgur.com/b.png'),'https://example.com/a.jpg,https://i.imgur.com/b.png');
  assert.throws(()=>imageList(Array.from({length:21},(_,i)=>'https://images.unsplash.com/p'+i).join(',')),/up to 20 event photos/);
 });
 test('schemas reject impossible dates, unexpected fields, consent bypass and huge text',()=>{

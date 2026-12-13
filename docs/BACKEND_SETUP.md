@@ -17,7 +17,7 @@ Code deployment does not create service credentials, enable billing, assign an a
    | `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON service credentials for `softwarewebsite-861b4`; use a dedicated account with only required Firestore, Firebase Auth and optional Storage permissions, never Owner/Editor |
    | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Vercel's Upstash integration adds these server-only Redis credentials automatically. The backend also accepts `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` for manual setups. |
    | `SITE_ORIGIN` | `https://softwarewebsite-brown.vercel.app` |
-   | `ENABLE_PHOTO_UPLOADS` | Keep `false` until Storage is configured; set `true` only after verifying it works |
+   | `ENABLE_PHOTO_UPLOADS` | On by default (uploads from a PC: photos and PDFs). Set to `false` to switch uploads off, for example while Storage is not set up |
 
    Obtain Firebase credentials in Project settings → Service accounts or configure a dedicated service account through Google Cloud IAM. Upload the JSON directly into the Vercel secret field. Use a separately scoped service account for operator role assignment if the runtime account cannot modify users. The runtime only needs Firebase Auth reads for validation; privileged custom-claim writes are for the operator script.
 
