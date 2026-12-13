@@ -9,7 +9,7 @@ export function getFirebase(){
  try{
   const credentials=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   if(credentials.project_id!==projectId)throw new Error('Wrong project');
-  const app=getApps().find(a=>a.name==='society-server')||initializeApp({credential:cert(credentials),projectId,storageBucket:'softwarewebsite-861b4.firebasestorage.app'},'society-server');
+  const app=getApps().find(a=>a.name==='society-server')||initializeApp({credential:cert(credentials),projectId,storageBucket:process.env.FIREBASE_STORAGE_BUCKET||'softwarewebsite-861b4.firebasestorage.app'},'society-server');
   return {auth:getAuth(app),db:getFirestore(app),bucket:getStorage(app).bucket()};
  }catch{throw new RequestError(503,'backend_not_configured','The database connection is not configured yet. Please try again later.');}
 }

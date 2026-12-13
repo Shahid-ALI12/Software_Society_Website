@@ -846,3 +846,47 @@ test('the site shows photos and opens links from any public website, but never u
   for (const ok of ['https://github.com/x', 'http://old-site.example.com/page', 'https://www.linkedin.com/in/someone']) assert.equal(safeLink(ok), new URL(ok).href);
   for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com', 'https://10.1.1.1/x', 'file:///etc/passwd', 'https://u@example.com']) assert.equal(safeLink(bad), '', bad);
 });
+
+// ---------- A chosen photo must never be lost ----------
+test('choosing a photo uploads it at once; saving with an un-uploaded file is refused, not silently saved without it', async () => {
+  const calls = [];
+  const api = async (action, o = {}) => { calls.push([action, o.body]); return action === 'me' ? { role: 'admin', uploadsEnabled: true } : action === 'upload' ? { url: 'https://firebasestorage.googleapis.com/v0/b/softwarewebsite-861b4.firebasestorage.app/o/public-media%2Fp.webp?alt=media&token=t' } : action === 'content' ? { id: 'n', version: 1 } : { items: [], nextCursor: null }; };
+  const dom = await admin(api); const d = dom.window.document;
+  dom.window.Element.prototype.scrollIntoView = () => {};
+  d.getElementById('content-kind').value = 'credits'; await d.getElementById('content-kind').onchange(); await tick();
+  d.getElementById('new-item').onclick();
+  d.getElementById('field-title').value = 'Abdullah Arif'; d.getElementById('field-role').value = 'Lead';
+  const file = d.querySelector('#editor-fields input[type=file][accept*="image"]');
+  Object.defineProperty(file, 'files', { value: [new dom.window.File(['x'], 'me.jpg', { type: 'image/jpeg' })], configurable: true });
+  // Publishing straight after choosing the file (the old trap): must not save a photo-less entry.
+  const form = d.getElementById('content-form');
+  await form.onsubmit({ preventDefault() {}, submitter: { dataset: { publish: 'true' } } }); await tick();
+  assert.equal(calls.filter(c => c[0] === 'content').length, 0, 'nothing is saved while a chosen file is not uploaded');
+  assert.match(d.getElementById('admin-status').textContent, /not uploaded yet/);
+  // Choosing a file triggers the upload by itself.
+  file.dispatchEvent(new dom.window.Event('change'));
+  for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 10));
+  // (jsdom cannot resize images, so the upload itself ends in a message here; what matters is that it started without a click.)
+  assert.doesNotMatch(d.getElementById('admin-status').textContent, /not uploaded yet/, 'choosing the file started the upload by itself');
+  dom.window.close();
+});
+
+// ---------- Storage problems are explained, and the other bucket name is tried ----------
+test('a missing bucket is retried under the other standard name, then explained in plain words', async () => {
+  const { uploadDocument } = await import('../server/uploads.mjs');
+  const pdf = { base64: Buffer.from('%PDF-1.4 hello').toString('base64'), name: 'a.pdf' };
+  const log = console.error; console.error = () => {};
+  const before = process.env.ENABLE_PHOTO_UPLOADS; delete process.env.ENABLE_PHOTO_UPLOADS;
+  try {
+    const tried = [];
+    const missing = Object.assign(new Error('bucket does not exist'), { code: 404 });
+    const mk = name => ({ name, file: p => ({ save: async () => { tried.push(name); throw missing; } }) });
+    const bucket = { ...mk('softwarewebsite-861b4.firebasestorage.app'), storage: { bucket: n => mk(n) } };
+    await assert.rejects(() => uploadDocument(bucket, pdf), e => e.code === 'storage_missing' && /Get started/.test(e.message) && /FIREBASE_STORAGE_BUCKET/.test(e.message));
+    assert.deepEqual(tried, ['softwarewebsite-861b4.firebasestorage.app', 'softwarewebsite-861b4.appspot.com']);
+    const forbidden = Object.assign(new Error('denied'), { code: 403 });
+    await assert.rejects(() => uploadDocument({ name: 'b.firebasestorage.app', file: () => ({ save: async () => { throw forbidden; } }) }, pdf), e => e.code === 'storage_forbidden' && /Storage Object Admin/.test(e.message));
+    await assert.rejects(() => uploadDocument({ name: 'b.firebasestorage.app', file: () => ({ save: async () => { throw new Error('boom'); } }) }, pdf), e => e.code === 'storage_unavailable');
+  } finally { console.error = log; if (before !== undefined) process.env.ENABLE_PHOTO_UPLOADS = before; }
+  assert.match(readFileSync('server/firebase.mjs', 'utf8'), /process\.env\.FIREBASE_STORAGE_BUCKET/);
+});

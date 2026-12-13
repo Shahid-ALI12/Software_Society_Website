@@ -27,19 +27,41 @@ export function checkPdf(body){
  const base=body.name.replace(/\.pdf$/i,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,60)||'update';
  return {bytes:input,filename:base+'.pdf'};
 }
+
+// Writing to Storage, with the two common set-up problems told apart (instead of one vague message):
+//  - the bucket does not exist under that name. Projects made before late 2024 use "<project>.appspot.com", newer ones
+//    "<project>.firebasestorage.app", so the other name is tried once automatically;
+//  - the server account has no permission on the bucket.
+// The real error is written to the server log (no secrets in it) so it can be read in Vercel > Logs.
+const errCode=e=>Number(e?.code||e?.response?.status||0);
+function otherBucketName(name){return name.endsWith('.firebasestorage.app')?name.replace(/\.firebasestorage\.app$/,'.appspot.com'):name.endsWith('.appspot.com')?name.replace(/\.appspot\.com$/,'.firebasestorage.app'):null;}
+export async function saveToStorage(bucket,path,bytes,metadata){
+ const attempt=async b=>{const file=b.file(path);await file.save(bytes,{resumable:false,metadata});return {file};};
+ try{return await attempt(bucket);}
+ catch(first){
+  console.error('storage upload failed',bucket?.name,errCode(first),String(first?.message||first).slice(0,300));
+  const alt=otherBucketName(bucket?.name||'');
+  if(errCode(first)===404&&alt&&bucket.storage?.bucket){
+   try{return await attempt(bucket.storage.bucket(alt));}catch(second){console.error('storage retry failed',alt,errCode(second),String(second?.message||second).slice(0,300));throw explainStorage(second,alt);}
+  }
+  throw explainStorage(first,bucket?.name);
+ }
+}
+export function explainStorage(e,name){
+ const code=errCode(e);
+ if(code===404)return new RequestError(503,'storage_missing','Storage is not set up: the bucket '+(name||'')+' does not exist. In Firebase Console open Storage and click Get started (this may need the Blaze plan), then set FIREBASE_STORAGE_BUCKET in Vercel if the bucket has a different name. Until then, paste a photo link instead.');
+ if(code===403||code===401)return new RequestError(503,'storage_forbidden','The website server is not allowed to write to Storage. In Google Cloud Console give its service account the role Storage Object Admin on the bucket '+(name||'')+'. Until then, paste a photo link instead.');
+ return new RequestError(503,'storage_unavailable','Photo upload failed. Check Storage configuration and try again.');
+}
 export async function uploadDocument(bucket,body){
  if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Uploads are switched off. Paste a link instead.');
- const {bytes,filename}=checkPdf(body),file=bucket.file('public-media/docs/'+randomUUID()+'.pdf');
- try{
-  await file.save(bytes,{resumable:false,metadata:{contentType:'application/pdf',contentDisposition:'inline; filename="'+filename+'"',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
-  return {url:await getDownloadURL(file)};
- }catch{throw new RequestError(503,'storage_unavailable','Document upload failed. Check Storage configuration and try again.');}
+ const {bytes,filename}=checkPdf(body),path='public-media/docs/'+randomUUID()+'.pdf';
+ const {file}=await saveToStorage(bucket,path,bytes,{contentType:'application/pdf',contentDisposition:'inline; filename="'+filename+'"',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}});
+ try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
 }
 export async function uploadImage(bucket,body){
  if(process.env.ENABLE_PHOTO_UPLOADS==='false')throw new RequestError(503,'storage_not_configured','Direct uploads are not enabled yet. Use a supported hosted photo URL instead.');
- const bytes=await normalizeImage(body),file=bucket.file('public-media/'+randomUUID()+'.webp');
- try{
-  await file.save(bytes,{resumable:false,metadata:{contentType:'image/webp',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
-  return {url:await getDownloadURL(file)};
- }catch{throw new RequestError(503,'storage_unavailable','Photo upload failed. Check Storage configuration and try again.');}
+ const bytes=await normalizeImage(body);
+ const {file}=await saveToStorage(bucket,'public-media/'+randomUUID()+'.webp',bytes,{contentType:'image/webp',cacheControl:'public,max-age=31536000,immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}});
+ try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
 }

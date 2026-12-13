@@ -19,6 +19,10 @@ async function resizeAndUpload(file,max){
  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
  return (await api('upload',{method:'POST',authenticated:true,body:{base64}})).url;
 }
+// A file that was chosen but never uploaded would be silently lost when saving. Refuse to save instead, with a clear message.
+function assertNoPendingFiles(root){
+ if([...root.querySelectorAll('input[type=file]')].some(f=>f.files&&f.files.length))throw new Error('A photo or document is chosen but not uploaded yet. Wait for "uploaded" to appear (or click its Upload button), then save again.');
+}
 function photo(label,prefix,max){
  // Upload-from-PC is the primary, first thing shown — pasting a hosted URL
  // is a fallback for when you already have one, not the main path.
@@ -34,6 +38,8 @@ function photo(label,prefix,max){
   const f=file.files[0];if(!f)throw new Error('Choose a photo from your PC first.');
   url.lastChild.value=await resizeAndUpload(f,max);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
  });
+ // Choosing a file uploads it straight away, so nobody can forget the second click and publish without the photo.
+ file.addEventListener('change',()=>{if(file.files[0])button.onclick();});
  box.append(preview,fileWrap,button,hint,url,alt);box.refresh=refresh;return box;
 }
 // Attach a PDF to an update: choose a file, it is uploaded and its link is put in the box above. The server checks
@@ -52,6 +58,7 @@ function docUploader(urlField){
   const nameField=$('field-attachmentName');if(nameField&&!nameField.value)nameField.value=f.name.replace(/\.pdf$/i,'').slice(0,100);
   file.value='';$('admin-status').textContent='PDF uploaded. Click Save or Publish to attach it to this update.';
  });
+ file.addEventListener('change',()=>{if(file.files[0])button.onclick();});
  box.append(fileWrap,button,clear,node('p',state.uploadsEnabled?'PDF only, up to 3 MB. Visitors will see a button that opens it.':'PDF uploads are not active yet. Paste a Google Drive share link above instead.','text-sm text-slate-600'));return box;
 }
 function editor(item){
@@ -207,8 +214,8 @@ $('cabinet-search')?.addEventListener('input',()=>{
 });
 $('new-item').onclick=()=>{editor();$('content-form').scrollIntoView({behavior:'smooth'});};
 $('content-more').onclick=()=>task(()=>loadContent(true));
-$('content-form').onsubmit=e=>{e.preventDefault();if(e.submitter?.dataset.publish==='true')$('content-status').value='published';task(async()=>{const data={};for(const key of Object.keys(fields[$('content-kind').value]))data[key]=$(key==='image'?'item-photo-url':key==='alt'?'item-photo-alt':'field-'+key).value;if(data.image&&!data.alt)data.alt=data.title;const result=await api('content',{method:'POST',authenticated:true,body:{id:state.id,version:state.version,content:{kind:$('content-kind').value,status:$('content-status').value,data}}});state.id=result.id;state.version=result.version;$('editor-title').textContent='Edit item';const visibility=$('content-status').value;const confirmation=visibility==='published'?'Published and saved to the database. Refresh the website after 30 seconds.':visibility==='draft'?'Draft saved to the database. Click Publish to show it on the website.':'Archived and saved to the database. It will no longer appear publicly.';try{await loadContent();$('admin-status').textContent=confirmation;}catch{$('admin-status').textContent=confirmation+' The item list could not refresh; reopen this page.';}});};
-$('photos-form').onsubmit=e=>{e.preventDefault();task(async()=>{const photos={};for(const key of Object.keys(settingFields))photos[key]={url:$('site-'+key+'-url').value,alt:$('site-'+key+'-alt').value||($('site-'+key+'-url').value?settingFields[key]:'')};
+$('content-form').onsubmit=e=>{e.preventDefault();if(e.submitter?.dataset.publish==='true')$('content-status').value='published';task(async()=>{assertNoPendingFiles($('content-form'));const data={};for(const key of Object.keys(fields[$('content-kind').value]))data[key]=$(key==='image'?'item-photo-url':key==='alt'?'item-photo-alt':'field-'+key).value;if(data.image&&!data.alt)data.alt=data.title;const result=await api('content',{method:'POST',authenticated:true,body:{id:state.id,version:state.version,content:{kind:$('content-kind').value,status:$('content-status').value,data}}});state.id=result.id;state.version=result.version;$('editor-title').textContent='Edit item';const visibility=$('content-status').value;const confirmation=visibility==='published'?'Published and saved to the database. Refresh the website after 30 seconds.':visibility==='draft'?'Draft saved to the database. Click Publish to show it on the website.':'Archived and saved to the database. It will no longer appear publicly.';try{await loadContent();$('admin-status').textContent=confirmation;}catch{$('admin-status').textContent=confirmation+' The item list could not refresh; reopen this page.';}});};
+$('photos-form').onsubmit=e=>{e.preventDefault();task(async()=>{assertNoPendingFiles($('photos-form'));const photos={};for(const key of Object.keys(settingFields))photos[key]={url:$('site-'+key+'-url').value,alt:$('site-'+key+'-alt').value||($('site-'+key+'-url').value?settingFields[key]:'')};
  const texts={};for(const key of Object.keys(settingTextFields))texts[key]=$('text-'+key).value;
  const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos,currentSession:$('current-session').value,texts}}});state.settingsVersion=result.version;$('admin-status').textContent='Website photos, logos and About text saved. Changes appear within 30 seconds.';});};
 $('new-session-btn').onclick=()=>{const m=/^(20\d{2})-(20\d{2})$/.exec($('current-session').value.trim());if(!m){$('admin-status').textContent='Enter the current session like 2026-2027 first.';return;}const next=m[2]+'-'+(Number(m[2])+1);confirmAction('Start session '+next+'? The website will show an empty cabinet for '+next+' until you add members. Session '+m[0]+' stays saved and visitors can still view it from the session menu on the Cabinet page.',()=>{$('current-session').value=next;$('photos-form').requestSubmit();});};
