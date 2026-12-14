@@ -14,7 +14,7 @@ export function text(value, max=200, min=0) {
 }
 // A real internet address: has a dot, is not an IP number, not localhost or an internal name.
 // Files uploaded from a PC when Cloud Storage is not available (see server/uploads.mjs).
-export const mediaPath=/^\/media\/[a-f0-9]{32}$/;
+export const mediaPath=/^\/(?:media\/|api\/portal\?action=media&id=)[a-f0-9]{32}$/;
 export function publicHost(h){return typeof h==='string'&&h.includes('.')&&!h.includes(':')&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)&&!/(^|\.)(localhost|local|internal|lan)$/i.test(h);}
 export function imageURL(value, required=false) {
  const v=text(value,2000,required?1:0); if(!v) return '';

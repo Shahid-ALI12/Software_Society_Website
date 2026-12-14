@@ -62,7 +62,7 @@ async function storeFile({bucket,path,bytes,metadata,media}){
    try{return {url:await getDownloadURL(file)};}catch(e){console.error('download url failed',errCode(e),String(e?.message||e).slice(0,200));throw explainStorage(e,bucket?.name);}
   }catch(e){if(!media)throw e;storageDownUntil=Date.now()+600000;}
  }
- try{return {url:'/media/'+await media.save(metadata.contentType,bytes)};}
+ try{return {url:'/api/portal?action=media&id='+await media.save(metadata.contentType,bytes)};}
  catch(e){console.error('media save failed',String(e?.message||e).slice(0,200));throw new RequestError(503,'storage_unavailable','Upload failed. Please try again, or paste a link instead.');}
 }
 export function resetStorageMemory(){storageDownUntil=0;}

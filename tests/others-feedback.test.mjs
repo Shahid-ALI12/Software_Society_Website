@@ -937,10 +937,10 @@ test('photos and PDFs fall back to Firestore when Storage is missing, and Storag
     const bucket = { name: 'x.firebasestorage.app', file: () => ({ save: async () => { storageTries++; throw missing; } }) };
     const media = { save: async (type, bytes) => { kept.push([type, bytes.length]); return 'c'.repeat(32); } };
     const image = await uploadImage(bucket, { base64: png.toString('base64') }, media);
-    assert.deepEqual(image, { url: '/media/' + 'c'.repeat(32) });
+    assert.deepEqual(image, { url: '/api/portal?action=media&id=' + 'c'.repeat(32) });
     assert.equal(kept[0][0], 'image/webp');
     const pdf = await uploadDocument(bucket, { base64: Buffer.from('%PDF-1.4 hello').toString('base64'), name: 'Date Sheet.pdf' }, media);
-    assert.deepEqual(pdf, { url: '/media/' + 'c'.repeat(32) }); assert.equal(kept[1][0], 'application/pdf');
+    assert.deepEqual(pdf, { url: '/api/portal?action=media&id=' + 'c'.repeat(32) }); assert.equal(kept[1][0], 'application/pdf');
     assert.equal(storageTries, 1, 'after one failure Storage is skipped for a while');
     resetStorageMemory();
     await assert.rejects(() => uploadImage(bucket, { base64: png.toString('base64') }, { save: async () => { throw new Error('db down'); } }), e => e.code === 'storage_unavailable');
@@ -951,8 +951,10 @@ test('photos and PDFs fall back to Firestore when Storage is missing, and Storag
 test('an uploaded file address (/media/<id>) is accepted for photos and documents, and nothing sneaky is', () => {
   const id = 'f'.repeat(32);
   assert.equal(imageURL('/media/' + id), '/media/' + id);
-  assert.equal(safeImage('/media/' + id), '/media/' + id); assert.equal(safeLink('/media/' + id), '/media/' + id);
-  for (const bad of ['/media/' + 'F'.repeat(32), '/media/' + 'f'.repeat(31), '/media/' + id + '/x', '/media/../' + id, '//media/' + id, '/other/' + id, 'media/' + id]) {
+  const direct = '/api/portal?action=media&id=' + id;
+  assert.equal(imageURL(direct), direct); assert.equal(safeImage(direct), direct); assert.equal(safeLink(direct), direct);
+  assert.equal(safeImage('/media/' + id), '/api/portal?action=media&id=' + id, 'older /media/ entries open through the API address'); assert.equal(safeLink('/media/' + id), '/api/portal?action=media&id=' + id);
+  for (const bad of ['/api/portal?action=media&id=' + 'F'.repeat(32), '/api/portal?action=public&id=' + id, '/api/portal?action=media&id=' + id + '&x=1', '/media/' + 'F'.repeat(32), '/media/' + 'f'.repeat(31), '/media/' + id + '/x', '/media/../' + id, '//media/' + id, '/other/' + id, 'media/' + id]) {
     assert.throws(() => imageURL(bad), bad); assert.equal(safeImage(bad), '', bad); assert.equal(safeLink(bad), '', bad);
   }
   const data = { title: 'U', category: 'Exam', date: '', description: 'd', attachment: '/media/' + id, attachmentName: 'Sheet' };
@@ -985,5 +987,17 @@ test('photo box: result is shown under the picker, and clicking upload after an 
   Object.defineProperty(file, 'files', { value: [new dom.window.File(['x'], 'me.jpg', { type: 'image/jpeg' })], configurable: true });
   file.dispatchEvent(new dom.window.Event('change')); for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 10));
   assert.match(result.textContent, /Upload failed/); assert.equal(retry.hidden, false);
+  dom.window.close();
+});
+
+test('a photo that cannot load shows a reason under the picker instead of a silent blank', async () => {
+  const dom = await admin(async action => action === 'me' ? { role: 'admin', uploadsEnabled: true } : { items: [], nextCursor: null });
+  const d = dom.window.document; dom.window.Element.prototype.scrollIntoView = () => {};
+  d.getElementById('content-kind').value = 'credits'; await d.getElementById('content-kind').onchange(); await tick();
+  d.getElementById('new-item').onclick();
+  const box = d.querySelector('#editor-fields .photo-field'), url = box.querySelector('[id$="-url"]');
+  url.value = '/api/portal?action=media&id=' + 'a'.repeat(32); url.dispatchEvent(new dom.window.Event('input'));
+  box.querySelector('img.photo-preview').dispatchEvent(new dom.window.Event('error'));
+  assert.match(box.querySelector('[role=status]').textContent, /preview could not load/);
   dom.window.close();
 });

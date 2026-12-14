@@ -29,11 +29,13 @@ function photo(label,prefix,max){
  // status bar, which may be scrolled out of view). The retry button only appears if an upload failed.
  const box=node('div',null,'photo-field');
  const url=input(label+' link (optional: only if you already have one)',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
- const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
- const refresh=()=>{const v=safeImage(url.lastChild.value);preview.hidden=!v;if(v)preview.src=v;};url.lastChild.addEventListener('input',refresh);
- const fileWrap=node('label',label+': choose from your PC','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileWrap.append(file);
  const result=node('p',null,'text-sm font-semibold');result.setAttribute('role','status');result.hidden=true;
  const say=(text,ok)=>{result.hidden=!text;result.textContent=text||'';result.style.color=ok?'#15803d':'#b91c1c';};
+ const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
+ const refresh=()=>{const v=safeImage(url.lastChild.value);preview.hidden=!v;if(v)preview.src=v;};url.lastChild.addEventListener('input',refresh);
+ preview.addEventListener('error',()=>{if(preview.getAttribute('src'))say('The photo is saved but its preview could not load. Open the photo link in a new tab: if it does not show the picture, upload the photo again.',false);});
+ preview.addEventListener('load',()=>{if(/could not load/.test(result.textContent))say('',true);});
+ const fileWrap=node('label',label+': choose from your PC','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileWrap.append(file);
  const button=node('button','Try the upload again','secondary-button');button.type='button';button.hidden=true;
  const hint=node('p',state.uploadsEnabled?'Choose a JPEG, PNG or WebP photo. It uploads by itself; large photos are resized first. Then click Publish or Save.':'PC uploads are switched off. Paste a photo link below instead.','text-sm text-slate-600');
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}

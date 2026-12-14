@@ -58,7 +58,8 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    const {auth,repo,upload,uploadDocument}=getServices();
    if(action==='media'){
     // Public file served from Firestore (see saveMedia). The type comes from the stored record, never the request.
-    const file=await repo.readMedia(url.searchParams.get('id')||'');
+    let file=null;
+    try{file=await repo.readMedia(url.searchParams.get('id')||'');}catch(e){console.error('media read failed',String(e?.message||e).slice(0,200));}
     if(!file)throw new RequestError(404,'not_found','File not found.');
     return new Response(file.bytes,{status:200,headers:{'Content-Type':file.contentType,'Content-Length':String(file.bytes.length),'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Content-Disposition':'inline'}});
    }
