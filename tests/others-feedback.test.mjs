@@ -652,10 +652,11 @@ test('admin: an update has a PDF uploader that fills the document link, and can 
   const file = panel.querySelector('input[type=file][accept*="pdf"]');
   assert.ok(file, 'PDF file picker is shown');
   Object.defineProperty(file, 'files', { value: [new dom.window.File(['%PDF-1.4 hello'], 'Exam Date Sheet.pdf', { type: 'application/pdf' })] });
-  [...panel.querySelectorAll('button')].find(b => b.textContent === 'Upload PDF').click();
+  file.dispatchEvent(new dom.window.Event('change')); // choosing the file uploads it by itself
   for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 10));
   assert.match(d.getElementById('field-attachment').value, /public-media%2Fdocs%2Fx\.pdf/);
   assert.equal(d.getElementById('field-attachmentName').value, 'Exam Date Sheet');
+  assert.match(panel.querySelector('[role=status]').textContent, /Document uploaded/, 'result is shown right under the picker');
   assert.equal(calls.find(c => c[0] === 'upload-document')[1].name, 'Exam Date Sheet.pdf');
   [...panel.querySelectorAll('button')].find(b => b.textContent === 'Remove document').click();
   assert.equal(d.getElementById('field-attachment').value, '');
@@ -958,4 +959,31 @@ test('an uploaded file address (/media/<id>) is accepted for photos and document
   assert.equal(validateContent({ kind: 'notices', status: 'published', data }).data.attachment, '/media/' + id);
   const credit = { title: 'A', role: 'R', semester: '', section: '', quote: '', link: '', displayOrder: '1', image: '/media/' + id, alt: 'A' };
   assert.equal(validateContent({ kind: 'credits', status: 'published', data: credit }).data.image, '/media/' + id);
+});
+
+// ---------- The photo box tells you what happened, right where you are looking ----------
+test('photo box: result is shown under the picker, and clicking upload after an automatic upload is not an error', async () => {
+  const api = async (action, o = {}) => action === 'me' ? { role: 'admin', uploadsEnabled: true } : { items: [], nextCursor: null };
+  const dom = await admin(api); const d = dom.window.document;
+  dom.window.Element.prototype.scrollIntoView = () => {};
+  d.getElementById('content-kind').value = 'credits'; await d.getElementById('content-kind').onchange(); await tick();
+  d.getElementById('new-item').onclick();
+  const box = d.querySelector('#editor-fields .photo-field');
+  const result = box.querySelector('[role=status]'), retry = [...box.querySelectorAll('button')].find(b => /again/.test(b.textContent));
+  assert.equal(result.hidden, true); assert.equal(retry.hidden, true, 'no retry button until something fails');
+  assert.ok(!([...box.querySelectorAll('button')].some(b => /Upload selected photo/.test(b.textContent))), 'no confusing second upload step');
+  // A photo is already there (uploaded automatically) and the button is pressed: friendly message, not "choose a photo first".
+  box.querySelector('[id$="-url"]').value = 'https://example.com/me.jpg';
+  retry.hidden = false; await retry.onclick(); await tick();
+  assert.match(result.textContent, /already uploaded/); assert.doesNotMatch(result.textContent, /Choose a photo/);
+  assert.equal(retry.hidden, true);
+  // Nothing uploaded and nothing chosen: a clear instruction right under the picker.
+  box.querySelector('[id$="-url"]').value = ''; retry.hidden = false; await retry.onclick(); await tick();
+  assert.match(result.textContent, /Choose a photo from your PC first/);
+  // A failed upload shows the reason there and offers the retry.
+  const file = box.querySelector('input[type=file]');
+  Object.defineProperty(file, 'files', { value: [new dom.window.File(['x'], 'me.jpg', { type: 'image/jpeg' })], configurable: true });
+  file.dispatchEvent(new dom.window.Event('change')); for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 10));
+  assert.match(result.textContent, /Upload failed/); assert.equal(retry.hidden, false);
+  dom.window.close();
 });

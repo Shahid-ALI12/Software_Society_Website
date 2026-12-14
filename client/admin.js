@@ -24,42 +24,54 @@ function assertNoPendingFiles(root){
  if([...root.querySelectorAll('input[type=file]')].some(f=>f.files&&f.files.length))throw new Error('A photo or document is chosen but not uploaded yet. Wait for "uploaded" to appear (or click its Upload button), then save again.');
 }
 function photo(label,prefix,max){
- // Upload-from-PC is the primary, first thing shown — pasting a hosted URL
- // is a fallback for when you already have one, not the main path.
+ // Upload-from-PC is the primary, first thing shown; pasting a hosted link is the fallback.
+ // Choosing a file uploads it at once and the result is written right under the picker (not only in the page-top
+ // status bar, which may be scrolled out of view). The retry button only appears if an upload failed.
  const box=node('div',null,'photo-field');
- const url=input(label+' URL (optional — only if you already have a hosted link)',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
+ const url=input(label+' link (optional: only if you already have one)',prefix+'-url'),alt=input('Photo description',prefix+'-alt');
  const preview=node('img');preview.alt='Photo preview';preview.className='photo-preview';preview.hidden=true;
  const refresh=()=>{const v=safeImage(url.lastChild.value);preview.hidden=!v;if(v)preview.src=v;};url.lastChild.addEventListener('input',refresh);
  const fileWrap=node('label',label+': choose from your PC','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileWrap.append(file);
- const button=node('button','Upload selected photo','primary-button');button.type='button';
- const hint=node('p',state.uploadsEnabled?'Choose a JPEG, PNG or WebP up to 10 MB. Large photos are resized before upload.':'PC uploads are not active yet. Ask the owner to finish photo storage setup, or paste a hosted photo URL below instead.','text-sm text-slate-600');
+ const result=node('p',null,'text-sm font-semibold');result.setAttribute('role','status');result.hidden=true;
+ const say=(text,ok)=>{result.hidden=!text;result.textContent=text||'';result.style.color=ok?'#15803d':'#b91c1c';};
+ const button=node('button','Try the upload again','secondary-button');button.type='button';button.hidden=true;
+ const hint=node('p',state.uploadsEnabled?'Choose a JPEG, PNG or WebP photo. It uploads by itself; large photos are resized first. Then click Publish or Save.':'PC uploads are switched off. Paste a photo link below instead.','text-sm text-slate-600');
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
-  const f=file.files[0];if(!f)throw new Error('Choose a photo from your PC first.');
-  url.lastChild.value=await resizeAndUpload(f,max);if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';$('admin-status').textContent='Photo uploaded. Click Publish or Save website photos to make it visible.';
+  const f=file.files[0];
+  if(!f){say(url.lastChild.value?'Photo is already uploaded. Now click Publish or Save to keep it.':'Choose a photo from your PC first.',!!url.lastChild.value);button.hidden=true;return;}
+  say('Uploading photo...',true);
+  try{url.lastChild.value=await resizeAndUpload(f,max);}catch(e){say('Upload failed: '+(e.message||'try again')+' You can click "Try the upload again" or paste a photo link.',false);button.hidden=false;throw e;}
+  if(!alt.lastChild.value)alt.lastChild.value=$('field-title')?.value||label;refresh();file.value='';button.hidden=true;
+  say('Photo uploaded. Now click Publish or Save to keep it.',true);$('admin-status').textContent='Photo uploaded. Click Publish or Save to make it visible.';
  });
- // Choosing a file uploads it straight away, so nobody can forget the second click and publish without the photo.
  file.addEventListener('change',()=>{if(file.files[0])button.onclick();});
- box.append(preview,fileWrap,button,hint,url,alt);box.refresh=refresh;return box;
+ box.append(preview,fileWrap,result,button,hint,url,alt);box.refresh=refresh;return box;
 }
 // Attach a PDF to an update: choose a file, it is uploaded and its link is put in the box above. The server checks
 // the file itself (must be a real PDF, 3 MB at most, no scripts). Without uploads enabled, a Google Drive link works.
 function docUploader(urlField){
  const box=node('div',null,'photo-field space-y-2'),fileWrap=node('label','Choose a PDF from your PC','field-label'),file=node('input');file.type='file';file.accept='application/pdf,.pdf';fileWrap.append(file);
- const button=node('button','Upload PDF','primary-button');button.type='button';
+ const result=node('p',null,'text-sm font-semibold');result.setAttribute('role','status');result.hidden=true;
+ const say=(text,ok)=>{result.hidden=!text;result.textContent=text||'';result.style.color=ok?'#15803d':'#b91c1c';};
+ const button=node('button','Try the upload again','secondary-button');button.type='button';button.hidden=true;
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
- const clear=node('button','Remove document','secondary-button');clear.type='button';clear.onclick=()=>{urlField.value='';if($('field-attachmentName'))$('field-attachmentName').value='';$('admin-status').textContent='Document removed. Click Save or Publish to apply.';};
+ const clear=node('button','Remove document','secondary-button');clear.type='button';clear.onclick=()=>{urlField.value='';if($('field-attachmentName'))$('field-attachmentName').value='';say('Document removed. Click Save or Publish to apply.',true);};
  button.onclick=()=>task(async()=>{
-  const f=file.files[0];if(!f)throw new Error('Choose a PDF from your PC first.');
-  if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error('Only PDF documents can be attached.');
-  if(f.size>3*1024*1024)throw new Error('Choose a PDF smaller than 3 MB.');
-  const base64=await new Promise((resolve,reject)=>{const r=new window.FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});
-  urlField.value=(await api('upload-document',{method:'POST',authenticated:true,body:{base64,name:f.name}})).url;
+  const f=file.files[0];
+  if(!f){say(urlField.value?'Document is already uploaded. Now click Save or Publish to keep it.':'Choose a PDF from your PC first.',!!urlField.value);button.hidden=true;return;}
+  try{
+   if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error('Only PDF documents can be attached.');
+   if(f.size>3*1024*1024)throw new Error('Choose a PDF smaller than 3 MB.');
+   say('Uploading document...',true);
+   const base64=await new Promise((resolve,reject)=>{const r=new window.FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});
+   urlField.value=(await api('upload-document',{method:'POST',authenticated:true,body:{base64,name:f.name}})).url;
+  }catch(e){say('Upload failed: '+(e.message||'try again'),false);button.hidden=false;throw e;}
   const nameField=$('field-attachmentName');if(nameField&&!nameField.value)nameField.value=f.name.replace(/\.pdf$/i,'').slice(0,100);
-  file.value='';$('admin-status').textContent='PDF uploaded. Click Save or Publish to attach it to this update.';
+  file.value='';button.hidden=true;say('Document uploaded. Now click Save or Publish to keep it.',true);$('admin-status').textContent='PDF uploaded. Click Save or Publish to attach it to this update.';
  });
  file.addEventListener('change',()=>{if(file.files[0])button.onclick();});
- box.append(fileWrap,button,clear,node('p',state.uploadsEnabled?'PDF only, up to 3 MB. Visitors will see a button that opens it.':'PDF uploads are not active yet. Paste a Google Drive share link above instead.','text-sm text-slate-600'));return box;
+ box.append(fileWrap,result,button,clear,node('p',state.uploadsEnabled?'PDF only, up to 3 MB. It uploads by itself. Visitors will see a button that opens it.':'PDF uploads are switched off. Paste a link above instead.','text-sm text-slate-600'));return box;
 }
 function editor(item){
  state.id=item?.id||null;state.version=item?.version||0;const kind=$('content-kind').value;$('editor-title').textContent=item?'Edit item':'New item';$('editor-fields').replaceChildren();
