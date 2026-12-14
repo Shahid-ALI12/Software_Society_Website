@@ -23,5 +23,5 @@ export default async function handler(req,res){
   }
   result=await handle(new Request(new URL(req.url,'https://softwarewebsite-brown.vercel.app'),init));
  }catch(error){result=errorResponse(error);}
- res.statusCode=result.status;for(const[key,value]of result.headers)res.setHeader(key,value);res.end(await result.text());
+ res.statusCode=result.status;for(const[key,value]of result.headers)res.setHeader(key,value);res.end(Buffer.from(await result.arrayBuffer()));
 }
