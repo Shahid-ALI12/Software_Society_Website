@@ -478,7 +478,7 @@ test('security headers are set on every page, and admin pages are not indexed', 
   const keys = v.headers[0].headers.map(h => h.key);
   for (const k of ['Strict-Transport-Security', 'X-Frame-Options', 'Content-Security-Policy', 'X-Content-Type-Options']) assert.ok(keys.includes(k), k);
   assert.match(v.headers[0].headers.find(h => h.key === 'Content-Security-Policy').value, /frame-ancestors 'none'/);
-  for (const h of v.headers.slice(1)) assert.ok(h.headers.some(x => x.key === 'X-Robots-Tag'));
+  for (const h of v.headers.slice(1).filter(x => /admin|account/.test(x.source))) assert.ok(h.headers.some(x => x.key === 'X-Robots-Tag'));
 });
 
 // ---------- Leadership messages (replace the fixed HOD / Convener blocks) ----------

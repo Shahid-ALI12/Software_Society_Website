@@ -20,6 +20,13 @@ function hideBrandLoader(){
  setTimeout(()=>{loader.remove?.();},700);
 }
 setTimeout(hideBrandLoader,8000);
+// Logos and site photos: remember the last saved set so a returning visitor sees the real logos
+// on the first paint, instead of waiting for the settings request to finish.
+const PHOTO_CACHE='se-site-photos';
+function applySitePhotos(settings){
+ document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){if(img.getAttribute('src')!==photo.url)img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
+}
+try{const cached=JSON.parse(localStorage.getItem(PHOTO_CACHE)||'null');if(cached)applySitePhotos({photos:cached});}catch{}
 // Scroll-reveal: toggle .is-visible on .reveal-up elements every time they
 // enter/leave the viewport — works in BOTH scroll directions.
 //   - Scrolling DOWN  -> element enters from bottom -> fade IN
@@ -360,9 +367,12 @@ function loadCabinet(){
   }
   const members=rowMap[rowNum].sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0));
   const rowDiv=document.createElement('div');
-  rowDiv.className='cabinet-row';
+  rowDiv.className=rowNum===1?'cab-lead-row':'cab-grid';
   rowDiv.dataset.row=String(rowNum);
-  rowDiv.innerHTML=members.map(m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}" style="cursor:pointer;" title="Click to view biography"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${esc(m.title)}</div><div class="role-label">${esc(m.role)}</div></div></div>`).join('');
+  const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
+  // Row 1 (the president) gets the same treatment as the top leadership: photo, tagline, name, role and a short biography.
+  rowDiv.innerHTML=rowNum===1?members.map(m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${esc(m.title)}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<p class="cab-lead-bio">${esc(brief(m.bio,240))}</p><span class="cab-more">Read full biography</span>`:''}</div></article>`).join('')
+   :members.map(m=>`<div class="cab-card" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-card-photo">${avatar(m)}</div><div class="cab-card-body"><div class="name">${esc(m.title)}</div><div class="role">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`).join('');
   rowsWrap.append(rowDiv);
  });
  // Add click listeners to all cabinet photos — opens the bio modal.
@@ -551,6 +561,7 @@ function openBioModal(member){
    <div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">${esc(member.title)}</h2>
     <p class="text-sm text-brand-700 dark:text-brand-400 font-semibold mt-1">${esc(member.role)}</p>
+    ${member.message?`<p class="text-sm italic text-slate-600 dark:text-slate-300 mt-2">\u201C${esc(member.message)}\u201D</p>`:''}
    </div>
   </div>
   <div class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${member.bio?esc(member.bio):'No biography available yet for this member.'}</div>
@@ -675,7 +686,7 @@ try{
  const [settingsResult,...kindResults]=await Promise.all([settingsReq,...kindReqs]);
  if(settingsResult){
   const settings=settingsResult.data;state.session=settings?.currentSession||'2026-2027';state.settings=settings;
-  document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
+  applySitePhotos(settings);try{localStorage.setItem(PHOTO_CACHE,JSON.stringify(settings?.photos||{}));}catch{}
   {const t=settings?.texts||{};const n=$('contactPersonName'),r=$('contactPersonRole');if(n)n.textContent=t.contactName||'';if(r)r.textContent=t.contactRole||'';}
   const grid=$('aboutInfraGrid');if(grid){grid.querySelectorAll('[data-extra-tile]').forEach(n=>n.remove());[4,5,6].forEach(n=>{const p=settings?.photos?.['campus'+n];const u=p?.url&&safeImage(p.url);if(!u)return;const d=document.createElement('div');d.dataset.extraTile='1';d.dataset.photoTile='';d.className='group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800';const im=document.createElement('img');im.src=u;im.alt=p.alt||'Campus photo';im.loading='lazy';im.className='w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300';d.append(im);grid.append(d);});}
   const infra=$('aboutInfra');if(infra)infra.hidden=!infra.querySelector('[data-photo-tile]:not([hidden])');

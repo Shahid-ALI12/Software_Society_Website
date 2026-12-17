@@ -476,3 +476,32 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
 }
 /* Events: apply deadline or start date within 2 days */
 .event-urgent { letter-spacing: 0; }
+
+/* ===== Cabinet: president bar + member cards ===== */
+#cabinetRows { display: grid; gap: 40px; }
+.cab-lead-row { display: grid; gap: 20px; }
+.cab-lead { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 28px 22px; background: #fff; border: 1px solid #e7e5e4; box-shadow: inset 4px 0 0 #8a2a2e !important; cursor: pointer; text-align: center; transition: border-color .2s; }
+.cab-lead:hover { border-color: #8a2a2e; }
+.cab-lead-photo { width: 168px; height: 210px; flex: none; overflow: hidden; border-radius: 3px 24px 3px 3px; border: 1px solid #e7e5e4; background: #f5e4e2; }
+.cab-lead-photo img, .cab-lead-photo svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cab-lead-text { display: grid; gap: 8px; min-width: 0; }
+.cab-tagline { margin: 0; font-style: italic; font-size: 17px; line-height: 1.5; color: #44403c; }
+.cab-lead-name { margin: 0; font-size: 22px; font-weight: 800; color: #1c1917; }
+.cab-lead-role { margin: 0; font-size: 14px; font-weight: 600; color: #8a2a2e; }
+.cab-lead-bio { margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: #57534e; }
+.cab-more { font-size: 13px; font-weight: 600; color: #8a2a2e; text-decoration: underline; text-underline-offset: 3px; }
+.cab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 176px)); justify-content: center; gap: 18px 16px; }
+.cab-card { display: flex; flex-direction: column; background: #fff; border: 1px solid #e7e5e4; border-radius: 3px 16px 3px 3px; overflow: hidden; cursor: pointer; transition: border-color .2s, transform .2s; }
+.cab-card:hover { border-color: #8a2a2e; transform: translateY(-2px); }
+.cab-card-photo { aspect-ratio: 4 / 5; background: #f5e4e2; overflow: hidden; }
+.cab-card-photo img, .cab-card-photo svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cab-card-body { padding: 10px 12px 12px; border-top: 3px solid #8a2a2e; display: grid; gap: 3px; }
+.cab-card-body .name { font-size: 14px; font-weight: 700; color: #1c1917; line-height: 1.25; }
+.cab-card-body .role { font-size: 12px; font-weight: 600; color: #8a2a2e; line-height: 1.3; }
+.cab-card-tag { margin: 4px 0 0; font-size: 12px; font-style: italic; color: #57534e; line-height: 1.4; }
+@media (min-width: 768px) {
+  .cab-lead { flex-direction: row; text-align: left; gap: 36px; padding: 32px 40px; max-width: 56rem; margin: 0 auto; width: 100%; }
+  .cab-lead-photo { width: 200px; height: 250px; }
+  .cab-lead-name { font-size: 26px; }
+  .cab-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 200px)); gap: 22px 20px; }
+}

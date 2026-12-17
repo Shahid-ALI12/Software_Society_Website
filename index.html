@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Software Engineering Society - NTU Faisalabad</title>
+    <!-- Logos are needed on the very first paint: start fetching them before anything else. -->
+    <link rel="preload" as="image" href="/assets/society-logo.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="/assets/ntu-logo.webp">
     <!-- Preconnect to external origins so DNS + TLS handshakes happen in
          parallel with the HTML parse, shaving ~150-400ms off first paint. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -472,8 +475,8 @@
 
         /* ===== Navbar ===== */
         .premium-nav {
-            background: #faf9f6;
-            border-bottom: 1px solid #e7e5e4;
+            background: #f3ebe4;
+            border-bottom: 1px solid #e3d6cc;
         }
         .dark .premium-nav {
             background: #0f172a;
@@ -544,8 +547,7 @@
     <!-- Brand logo loader overlay (hidden once content is ready) -->
     <div id="brand-loader" aria-hidden="true">
         <div class="loader-glow"></div>
-        <img class="loader-logo" src="/assets/society-logo.webp" alt="SE Society logo">
-        <p class="logo-title">SE Society</p>
+        <img class="loader-logo" src="/assets/society-logo.webp" alt="SE Society logo" width="104" height="104" fetchpriority="high" decoding="async">
         <p class="logo-subtitle">NTU Faisalabad</p>
         <div class="loader-progress" aria-hidden="true"></div>
     </div>
@@ -557,7 +559,7 @@
                 
                 <!-- Logo & Branding -->
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
-                    <img data-site-photo="societyLogo" src="/assets/society-logo.webp" alt="SE Society logo" class="w-11 h-11 sm:w-12 sm:h-12 object-contain">
+                    <img data-site-photo="societyLogo" src="/assets/society-logo.webp" alt="SE Society logo" class="w-11 h-11 sm:w-12 sm:h-12 object-contain" width="48" height="48" loading="eager" fetchpriority="high" decoding="async">
                     <div>
                         <div class="flex items-center space-x-2">
                             <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">SE SOCIETY</span>
@@ -806,21 +808,21 @@
             <!-- Logos with descriptions. Logos and text are editable by admins. -->
             <div id="aboutLogos" class="space-y-5">
                 <div class="about-row rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <div class="about-logo"><img data-site-photo="ntuLogo" src="/assets/ntu-logo.webp" alt="National Textile University logo" loading="lazy"></div>
+                    <div class="about-logo"><img data-site-photo="ntuLogo" src="/assets/ntu-logo.webp" alt="National Textile University logo" loading="eager" decoding="async"></div>
                     <div class="space-y-2">
                         <h3 class="font-serif text-xl font-bold text-slate-900 dark:text-white">National Textile University</h3>
                         <p id="about-ntu" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">National Textile University is a public university in Faisalabad, Pakistan, offering engineering, textile, management and technology programs. It is the home of our society and the academic base for our members.</p>
                     </div>
                 </div>
                 <div class="about-row flip rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <div class="about-logo"><img data-site-photo="daiLogo" src="/assets/dai-logo.webp" alt="Department of AI logo" loading="lazy"></div>
+                    <div class="about-logo"><img data-site-photo="daiLogo" src="/assets/dai-logo.webp" alt="Department of AI logo" loading="eager" decoding="async"></div>
                     <div class="space-y-2">
                         <h3 class="font-serif text-xl font-bold text-slate-900 dark:text-white">Department of Computer Sciences &amp; Department of AI</h3>
                         <p id="about-dai" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">SE Society works under the guidance of the Department of Computer Sciences and the Department of AI at National Textile University, Faisalabad. The departments provide faculty mentorship, labs and academic support for our events, competitions and workshops.</p>
                     </div>
                 </div>
                 <div class="about-row rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <div class="about-logo"><img data-site-photo="societyLogo" src="/assets/society-logo.webp" alt="SE Society logo" loading="lazy"></div>
+                    <div class="about-logo"><img data-site-photo="societyLogo" src="/assets/society-logo.webp" alt="SE Society logo" loading="eager" decoding="async"></div>
                     <div class="space-y-2">
                         <h3 class="font-serif text-xl font-bold text-slate-900 dark:text-white">SE Society (SOSE)</h3>
                         <p id="about-society" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">SE Society is the student body for software engineering at NTU. We run workshops, hackathons, contests and industry sessions that prepare members for real careers.</p>
