@@ -555,3 +555,5 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus { border-color: #
 .nav-dark .premium-nav .nav-btn-premium:not(.active)::after { background: #fff; }
 .nav-dark .premium-nav .nav-btn-premium.active { background: #fff; color: #1c1917; }
 .nav-dark #menuToggle { color: #fff; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+.cab-rows { display: grid; gap: 26px; }
+.cab-photo-wrap .cab-card-tag { text-align: center; max-width: 150px; }

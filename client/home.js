@@ -42,7 +42,7 @@ function staggerIn(){
  if(!('IntersectionObserver' in window)||document.documentElement.classList.contains('no-motion'))return;
  staggerIO=staggerIO||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');staggerIO.unobserve(e.target);}}),{threshold:0.06,rootMargin:'0px 0px -30px 0px'});
  for(const id of staggerIds){const box=document.getElementById(id);if(!box)continue;
-  const kids=id==='cabinetRows'?box.querySelectorAll('.cab-card,.cab-lead,.cab-section-head'):box.children;
+  const kids=id==='cabinetRows'?box.querySelectorAll('.cab-lead,.cab-section-head'):box.children;
   let i=0;for(const k of kids){if(k.dataset.rise||k.classList.contains('empty-state')||k.tagName==='P')continue;k.dataset.rise='1';k.classList.add('rise');k.style.setProperty('--i',String(i++%8));staggerIO.observe(k);}}
 }
 try{const cached=JSON.parse(localStorage.getItem(PHOTO_CACHE)||'null');if(cached)applySitePhotos({photos:cached});}catch{}
@@ -370,18 +370,19 @@ function loadCabinet(){
  const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
  const byOrder=(a,b)=>a._row-b._row||(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
  const lead=m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${esc(m.title)}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<p class="cab-lead-bio">${esc(brief(m.bio,240))}</p><span class="cab-more">Read full biography</span>`:''}</div></article>`;
- const card=m=>`<div class="cab-card" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-card-photo">${avatar(m)}</div><div class="cab-card-body"><div class="name">${esc(m.title)}</div><div class="role">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
+ const card=m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${esc(m.title)}</div><div class="role-label">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
+ const rowsOf=list=>[...new Set(list.map(m=>m._row))].sort((x,y)=>x-y).map(r=>`<div class="cabinet-row" data-row="${r}">${list.filter(m=>m._row===r).map(card).join('')}</div>`).join('');
  cats.filter(c=>state.cabinetCategory==='all'||c.name===state.cabinetCategory).forEach(c=>{
   const sorted=[...c.list].sort(byOrder),leads=sorted.filter(m=>m._row===1),rest=sorted.filter(m=>m._row!==1);
   const sec=document.createElement('section');sec.className='cab-section';sec.setAttribute('aria-label',c.name);
-  sec.innerHTML=`<div class="cab-section-head"><h2>${esc(c.name)}</h2><span class="cab-count">${c.list.length}</span></div>${leads.length?`<div class="cab-lead-row">${leads.map(lead).join('')}</div>`:''}${rest.length?`<div class="cab-grid">${rest.map(card).join('')}</div>`:''}`;
+  sec.innerHTML=`<div class="cab-section-head"><h2>${esc(c.name)}</h2><span class="cab-count">${c.list.length}</span></div>${leads.length?`<div class="cab-lead-row">${leads.map(lead).join('')}</div>`:''}${rest.length?`<div class="cab-rows">${rowsOf(rest)}</div>`:''}`;
   rowsWrap.append(sec);
  });
  // Clicking a photo opens the biography window.
  rowsWrap.querySelectorAll('[data-bio-id]').forEach(el=>{
   el.onclick=()=>{const member=content('cabinet').find(m=>m.id===el.dataset.bioId);if(member)openBioModal(member);};
  });
- staggerIn();
+ staggerIn();initCabinetReveal();
 }
 function renderAlumni(){if(!$('alumniGrid'))return;
  const alumni=content('alumni');
