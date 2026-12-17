@@ -363,7 +363,7 @@ function loadCabinet(){
  const chips=$('cabinetCategoryChips');
  if(chips){
   chips.hidden=cats.length<2;
-  chips.replaceChildren(...[{name:'all',label:'All'},...cats.map(c=>({name:c.name,label:c.name}))].map(c=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.textContent=c.label;b.setAttribute('aria-pressed',String(state.cabinetCategory===c.name));b.onclick=()=>{state.cabinetCategory=c.name;loadCabinet();};return b;}));
+  chips.replaceChildren(...[{name:'all',label:'All'},...cats.map(c=>({name:c.name,label:c.name}))].map(c=>{const b=document.createElement('button');b.type='button';b.className='cab-tab';b.textContent=c.label;b.setAttribute('aria-pressed',String(state.cabinetCategory===c.name));b.onclick=()=>{state.cabinetCategory=c.name;loadCabinet();};return b;}));
  }
  rowsWrap.replaceChildren();
  if(!cats.length){rowsWrap.innerHTML=empty;return;}
@@ -375,7 +375,7 @@ function loadCabinet(){
  cats.filter(c=>state.cabinetCategory==='all'||c.name===state.cabinetCategory).forEach(c=>{
   const sorted=[...c.list].sort(byOrder),leads=sorted.filter(m=>m._row===1),rest=sorted.filter(m=>m._row!==1);
   const sec=document.createElement('section');sec.className='cab-section';sec.setAttribute('aria-label',c.name);
-  sec.innerHTML=`<div class="cab-section-head"><h2>${esc(c.name)}</h2><span class="cab-count">${c.list.length}</span></div>${leads.length?`<div class="cab-lead-row">${leads.map(lead).join('')}</div>`:''}${rest.length?`<div class="cab-rows">${rowsOf(rest)}</div>`:''}`;
+  sec.innerHTML=`<div class="cab-section-head"><h2>${esc(c.name)}</h2><span class="cab-count">${c.list.length} ${c.list.length===1?'member':'members'}</span></div>${leads.length?`<div class="cab-lead-row">${leads.map(lead).join('')}</div>`:''}${rest.length?`<div class="cab-rows">${rowsOf(rest)}</div>`:''}`;
   rowsWrap.append(sec);
  });
  // Clicking a photo opens the biography window.

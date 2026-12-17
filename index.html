@@ -763,7 +763,7 @@
                 </select>
             </div>
 
-            <div id="cabinetCategoryChips" class="event-chips justify-center" role="group" aria-label="Cabinet categories"></div>
+            <div id="cabinetCategoryChips" class="cab-tabs" role="group" aria-label="Cabinet categories"></div>
 
             <!-- Hierarchy / Org-Chart Layout (row-based) -->
             <div class="cabinet-hierarchy">
@@ -1063,18 +1063,42 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors mt-8 py-4">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-            <div class="flex items-center space-x-2">
-                <img src="/assets/society-logo.webp" alt="SE Society logo" class="w-6 h-6 rounded object-contain">
-                <span>© 2026 Software Engineering Society — NTU Faisalabad</span>
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="sf-brand">
+                <div class="sf-logo"><img src="/assets/society-logo.webp" alt="SE Society logo" width="56" height="56" loading="lazy" decoding="async"></div>
+                <div>
+                    <p class="sf-name">Software Engineering Society</p>
+                    <p class="sf-sub">National Textile University, Faisalabad</p>
+                </div>
             </div>
-
-            <div class="flex flex-wrap items-center gap-4">
-                <button onclick="switchTab('about')" class="hover:underline">About</button>
-                <button onclick="switchTab('contact')" class="hover:underline">Contact</button>
+            <nav class="sf-col" aria-label="Footer links">
+                <h2>Explore</h2>
+                <button type="button" onclick="switchTab('home')">Home</button>
+                <button type="button" onclick="switchTab('events')">Events</button>
+                <button type="button" onclick="switchTab('notices')">Updates</button>
+                <button type="button" onclick="switchTab('cabinet')">Cabinet</button>
+                <button type="button" onclick="switchTab('alumni')">Alumni</button>
+                <button type="button" onclick="switchTab('about')">About</button>
+            </nav>
+            <div class="sf-col">
+                <h2>Reach us</h2>
+                <p><i class="fas fa-map-marker-alt"></i> Sheikhupura Road, Faisalabad - 37610, Pakistan</p>
+                <p><i class="fas fa-envelope"></i> <a href="mailto:se.society.ntu@gmail.com">se.society.ntu@gmail.com</a></p>
+                <p><i class="fas fa-phone-alt"></i> <a href="tel:+92419230081234">+92-41-9230081-82 Ext: 237</a></p>
+                <button type="button" onclick="switchTab('contact')" class="sf-cta">Suggestion or feedback</button>
+            </div>
+            <div class="sf-col">
+                <h2>Follow us</h2>
+                <div class="sf-social">
+                    <a href="https://www.instagram.com/se_society_ntu/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                </div>
+                <button type="button" onclick="switchTab('others','projects')">Projects</button>
+                <button type="button" onclick="switchTab('others','credits')">Credits</button>
             </div>
         </div>
+        <div class="sf-bottom">&copy; 2026 Software Engineering Society, NTU Faisalabad</div>
     </footer>
 
     <!-- ===== Mobile floating action buttons (Back / Top) =====
