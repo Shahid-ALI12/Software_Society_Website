@@ -174,7 +174,7 @@ async function loadPhotos(){const result=await api('settings-read',{authenticate
  // About page text fields.
  const aboutWrap=$('about-text-fields');if(aboutWrap){aboutWrap.replaceChildren();for(const [key,label]of Object.entries(settingTextFields)){
   const fieldWrap=input(label,'text-'+key,true);
-  const ta=fieldWrap.lastChild;ta.value=result.data?.texts?.[key]||'';ta.rows=3;ta.maxLength=2000;ta.placeholder='Leave empty to keep the default text on the About page.';
+  const ta=fieldWrap.lastChild;ta.value=result.data?.texts?.[key]||'';ta.rows=3;ta.maxLength=2000;ta.placeholder=key==='navColor'?'For example #ffffff. Empty keeps the default.':key==='siteAnimations'?'on or off. Empty means on.':key.startsWith('contact')?'Shown under the photo on the Contact page.':'Leave empty to keep the default text on the About page.';if(key==='navColor'||key==='siteAnimations'||key.startsWith('contact'))ta.rows=1;
   aboutWrap.append(fieldWrap);
  }}}
 async function loadUsers(append=false){const result=await api('users',{cursor:append?state.usersCursor:null,authenticated:true});if(!append)$('users-list').replaceChildren();

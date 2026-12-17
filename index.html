@@ -475,8 +475,9 @@
 
         /* ===== Navbar ===== */
         .premium-nav {
-            background: #f3ebe4;
-            border-bottom: 1px solid #e3d6cc;
+            background: var(--nav-bg, #ffffff);
+            border-bottom: 1px solid rgba(138, 42, 46, 0.18);
+            transition: background-color .3s ease;
         }
         .dark .premium-nav {
             background: #0f172a;
@@ -761,6 +762,8 @@
                     <option value="2024-2025">Session 2024 – 2025</option>
                 </select>
             </div>
+
+            <div id="cabinetCategoryChips" class="event-chips justify-center" role="group" aria-label="Cabinet categories"></div>
 
             <!-- Hierarchy / Org-Chart Layout (row-based) -->
             <div class="cabinet-hierarchy">

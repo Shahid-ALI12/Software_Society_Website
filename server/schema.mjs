@@ -119,6 +119,8 @@ export function validateSettings(body){
  // block is never fed control characters or a multi-megabyte paste.
  exact(body.texts,Object.keys(settingTextFields));
  const texts={};for(const key of Object.keys(settingTextFields)){const limit=key.startsWith('about')?2000:200;texts[key]=text(body.texts[key],limit);}
+ if(texts.navColor&&!/^#[0-9a-fA-F]{6}$/.test(texts.navColor))throw invalid('Top bar colour must look like #ffffff (a # and six letters or numbers).');
+ if(!['','on','off'].includes(texts.siteAnimations.toLowerCase()))throw invalid('Animations: type on or off, or leave it empty.');
  // Leadership sections (Home: "Top Leadership" and any admin-added sections). Optional —
  // older saves, or a save from a form that doesn't touch this, fall back to the defaults.
  // "faculty" is reserved: it is always its own fixed section and is never stored here.

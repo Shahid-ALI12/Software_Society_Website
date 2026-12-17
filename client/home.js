@@ -26,6 +26,25 @@ const PHOTO_CACHE='se-site-photos';
 function applySitePhotos(settings){
  document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){if(img.getAttribute('src')!==photo.url)img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
 }
+// Top bar colour and the animations switch both come from the admin (Website photos and text).
+const THEME_CACHE='se-site-theme';
+function applySiteTheme(t){
+ const root=document.documentElement,c=/^#[0-9a-f]{6}$/i.test(t?.navColor||'')?t.navColor:'';
+ if(c){root.style.setProperty('--nav-bg',c);const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));root.classList.toggle('nav-dark',0.299*r+0.587*g+0.114*b<140);}
+ else{root.style.removeProperty('--nav-bg');root.classList.remove('nav-dark');}
+ root.classList.toggle('no-motion',String(t?.siteAnimations||'').toLowerCase()==='off');
+}
+try{applySiteTheme(JSON.parse(localStorage.getItem(THEME_CACHE)||'null'));}catch{}
+// Cards and list items rise in one after another the first time they scroll into view.
+const staggerIds=['eventsGrid','alumniGrid','blogGrid','projectsGrid','creditsList','feedbackGrid','homeExecutiveGrid','cabinetRows','noticeContainer'];
+let staggerIO;
+function staggerIn(){
+ if(!('IntersectionObserver' in window)||document.documentElement.classList.contains('no-motion'))return;
+ staggerIO=staggerIO||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');staggerIO.unobserve(e.target);}}),{threshold:0.06,rootMargin:'0px 0px -30px 0px'});
+ for(const id of staggerIds){const box=document.getElementById(id);if(!box)continue;
+  const kids=id==='cabinetRows'?box.querySelectorAll('.cab-card,.cab-lead,.cab-section-head'):box.children;
+  let i=0;for(const k of kids){if(k.dataset.rise||k.classList.contains('empty-state')||k.tagName==='P')continue;k.dataset.rise='1';k.classList.add('rise');k.style.setProperty('--i',String(i++%8));staggerIO.observe(k);}}
+}
 try{const cached=JSON.parse(localStorage.getItem(PHOTO_CACHE)||'null');if(cached)applySitePhotos({photos:cached});}catch{}
 // Scroll-reveal: toggle .is-visible on .reveal-up elements every time they
 // enter/leave the viewport — works in BOTH scroll directions.
@@ -79,7 +98,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();staggerIn();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -331,58 +350,38 @@ function loadCabinet(){
  // Filter by session + placement (cabinet or both or missing=old data).
  const allMembers=content('cabinet').filter(m=>m.session===select.value&&(m.placement==='cabinet'||m.placement==='both'||!m.placement));
 
- // Determine row for each member.
- // - If member has a `row` field, use it.
- // - Else (old data) infer: core displayOrder 0 = row 1, core >0 = row 2,
- //   exec = row 3, general = row 4.
- const withRows=allMembers.map(m=>{
-  let row=Number(m.row);
-  if(!Number.isSafeInteger(row)||row<1){
-   if(m.group==='core') row=(Number(m.displayOrder)||0)===0?1:2;
-   else if(m.group==='exec') row=3;
-   else row=4;
-  }
-  return {...m,_row:row};
- });
+ // Every member belongs to a category (set in the admin). Older members without one are placed by their row number.
+ const fallbackCategory=m=>{const r=Number(m.row);if(r===1)return 'Leadership';if(r===2)return 'Core Team';if(r===3)return 'Heads';if(m.group==='core')return 'Core Team';if(m.group==='exec')return 'Heads';return 'Members';};
+ const rowOf=m=>{let row=Number(m.row);if(!Number.isSafeInteger(row)||row<1){row=m.group==='core'?((Number(m.displayOrder)||0)===0?1:2):m.group==='exec'?3:4;}return row;};
+ const people=allMembers.map(m=>({...m,_row:rowOf(m),_cat:(m.category||'').trim()||fallbackCategory({...m,row:rowOf(m)})}));
+ const catMap=new Map();people.forEach(m=>{if(!catMap.has(m._cat))catMap.set(m._cat,[]);catMap.get(m._cat).push(m);});
+ const cats=[...catMap.entries()].map(([name,list])=>({name,list,top:Math.min(...list.map(m=>m._row))})).sort((a,b)=>a.top-b.top||a.name.localeCompare(b.name));
+ if(!cats.some(c=>c.name===state.cabinetCategory))state.cabinetCategory='all';
 
- // Group members by row number.
- const rowMap={};
- withRows.forEach(m=>{if(!rowMap[m._row])rowMap[m._row]=[];rowMap[m._row].push(m);});
-
- // Sort rows ascending; within each row sort by displayOrder.
- const sortedRowNums=Object.keys(rowMap).map(Number).sort((a,b)=>a-b);
-
- // Render into #cabinetRows — each row is a flex container.
  const rowsWrap=$('cabinetRows');if(!rowsWrap)return;
+ // Category filter chips (only worth showing when there is more than one category).
+ const chips=$('cabinetCategoryChips');
+ if(chips){
+  chips.hidden=cats.length<2;
+  chips.replaceChildren(...[{name:'all',label:'All'},...cats.map(c=>({name:c.name,label:c.name}))].map(c=>{const b=document.createElement('button');b.type='button';b.className='event-chip';b.textContent=c.label;b.setAttribute('aria-pressed',String(state.cabinetCategory===c.name));b.onclick=()=>{state.cabinetCategory=c.name;loadCabinet();};return b;}));
+ }
  rowsWrap.replaceChildren();
- if(!sortedRowNums.length){rowsWrap.innerHTML=empty;return;}
-
- sortedRowNums.forEach(rowNum=>{
-  // Before row 3 (heads level), insert a left-aligned "All Heads" label.
-  if(rowNum===3){
-   const head=document.createElement('div');
-   head.className='cabinet-section-head';
-   head.innerHTML='<i class="fas fa-users-cog"></i> All Heads';
-   rowsWrap.append(head);
-  }
-  const members=rowMap[rowNum].sort((a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0));
-  const rowDiv=document.createElement('div');
-  rowDiv.className=rowNum===1?'cab-lead-row':'cab-grid';
-  rowDiv.dataset.row=String(rowNum);
-  const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
-  // Row 1 (the president) gets the same treatment as the top leadership: photo, tagline, name, role and a short biography.
-  rowDiv.innerHTML=rowNum===1?members.map(m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${esc(m.title)}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<p class="cab-lead-bio">${esc(brief(m.bio,240))}</p><span class="cab-more">Read full biography</span>`:''}</div></article>`).join('')
-   :members.map(m=>`<div class="cab-card" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-card-photo">${avatar(m)}</div><div class="cab-card-body"><div class="name">${esc(m.title)}</div><div class="role">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`).join('');
-  rowsWrap.append(rowDiv);
+ if(!cats.length){rowsWrap.innerHTML=empty;return;}
+ const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
+ const byOrder=(a,b)=>a._row-b._row||(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
+ const lead=m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${esc(m.title)}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<p class="cab-lead-bio">${esc(brief(m.bio,240))}</p><span class="cab-more">Read full biography</span>`:''}</div></article>`;
+ const card=m=>`<div class="cab-card" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-card-photo">${avatar(m)}</div><div class="cab-card-body"><div class="name">${esc(m.title)}</div><div class="role">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
+ cats.filter(c=>state.cabinetCategory==='all'||c.name===state.cabinetCategory).forEach(c=>{
+  const sorted=[...c.list].sort(byOrder),leads=sorted.filter(m=>m._row===1),rest=sorted.filter(m=>m._row!==1);
+  const sec=document.createElement('section');sec.className='cab-section';sec.setAttribute('aria-label',c.name);
+  sec.innerHTML=`<div class="cab-section-head"><h2>${esc(c.name)}</h2><span class="cab-count">${c.list.length}</span></div>${leads.length?`<div class="cab-lead-row">${leads.map(lead).join('')}</div>`:''}${rest.length?`<div class="cab-grid">${rest.map(card).join('')}</div>`:''}`;
+  rowsWrap.append(sec);
  });
- // Add click listeners to all cabinet photos — opens the bio modal.
+ // Clicking a photo opens the biography window.
  rowsWrap.querySelectorAll('[data-bio-id]').forEach(el=>{
-  el.onclick=()=>{
-   const id=el.dataset.bioId;
-   const member=content('cabinet').find(m=>m.id===id);
-   if(member) openBioModal(member);
-  };
+  el.onclick=()=>{const member=content('cabinet').find(m=>m.id===el.dataset.bioId);if(member)openBioModal(member);};
  });
+ staggerIn();
 }
 function renderAlumni(){if(!$('alumniGrid'))return;
  const alumni=content('alumni');
@@ -686,7 +685,7 @@ try{
  const [settingsResult,...kindResults]=await Promise.all([settingsReq,...kindReqs]);
  if(settingsResult){
   const settings=settingsResult.data;state.session=settings?.currentSession||'2026-2027';state.settings=settings;
-  applySitePhotos(settings);try{localStorage.setItem(PHOTO_CACHE,JSON.stringify(settings?.photos||{}));}catch{}
+  applySitePhotos(settings);applySiteTheme(settings?.texts);try{localStorage.setItem(PHOTO_CACHE,JSON.stringify(settings?.photos||{}));localStorage.setItem(THEME_CACHE,JSON.stringify({navColor:settings?.texts?.navColor||'',siteAnimations:settings?.texts?.siteAnimations||''}));}catch{}
   {const t=settings?.texts||{};const n=$('contactPersonName'),r=$('contactPersonRole');if(n)n.textContent=t.contactName||'';if(r)r.textContent=t.contactRole||'';}
   const grid=$('aboutInfraGrid');if(grid){grid.querySelectorAll('[data-extra-tile]').forEach(n=>n.remove());[4,5,6].forEach(n=>{const p=settings?.photos?.['campus'+n];const u=p?.url&&safeImage(p.url);if(!u)return;const d=document.createElement('div');d.dataset.extraTile='1';d.dataset.photoTile='';d.className='group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800';const im=document.createElement('img');im.src=u;im.alt=p.alt||'Campus photo';im.loading='lazy';im.className='w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300';d.append(im);grid.append(d);});}
   const infra=$('aboutInfra');if(infra)infra.hidden=!infra.querySelector('[data-photo-tile]:not([hidden])');

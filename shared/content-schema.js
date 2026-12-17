@@ -16,7 +16,7 @@ export const fields = {
  //   Members with the same row number appear in the same horizontal row,
  //   sorted by displayOrder. Row size = number of members in that row.
  // bio is a longer biography shown in a modal when the user clicks the photo.
- cabinet: { title: 'Full name', role: 'Position', message: 'Tagline (one short line, shown on the card, optional)', session: 'Session (2026-2027)', group: 'Group (core, exec or general)', gender: 'Gender (picks the default photo when no photo is uploaded)', displayOrder: 'Display order (number, lower shows first)', placement: 'Show on (homepage, cabinet, both)', row: 'Row number on cabinet page (1=top)', bio: 'Biography (shown when photo is clicked)', image: 'Photo URL', alt: 'Photo description' },
+ cabinet: { title: 'Full name', role: 'Position', message: 'Tagline (one short line, shown on the card, optional)', session: 'Session (2026-2027)', group: 'Group (core, exec or general)', category: 'Category section on the Cabinet page (e.g. Core Team, Heads, Members). People with the same category appear together', gender: 'Gender (picks the default photo when no photo is uploaded)', displayOrder: 'Display order (number, lower shows first)', placement: 'Show on (homepage, cabinet, both)', row: 'Row number on cabinet page (1=top)', bio: 'Biography (shown when photo is clicked)', image: 'Photo URL', alt: 'Photo description' },
  gallery: { title: 'Caption', image: 'Photo URL', alt: 'Photo description' },
  alumni: { title: 'Full name', batch: 'Batch', role: 'Role and company', linkedin: 'LinkedIn URL', image: 'Photo URL', alt: 'Photo description' },
  // Featured people shown on the landing-page leadership strip (HOD, Director, Patron, Dean, etc.).
@@ -41,7 +41,7 @@ export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'
 // values directly from the settings document (bypassing this list) to
 // migrate a site's existing data into the Leadership panel the first time
 // an admin opens it — those old keys just aren't editable here any more.
-export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description',contactName:'Contact page: name shown under the photo',contactRole:'Contact page: role shown under the name'};
+export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description',contactName:'Contact page: name shown under the photo',contactRole:'Contact page: role shown under the name',navColor:'Top bar colour (like #ffffff, leave empty for the default)',siteAnimations:'Small animations across the site (type on or off, empty means on)'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
 // Where a Leadership person appears on Home: Senior and Junior leadership are large bars (photo, name, role, quote);

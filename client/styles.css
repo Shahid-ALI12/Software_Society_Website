@@ -505,3 +505,53 @@ h1, h2, h3, .font-display { font-family: 'Source Serif 4', Georgia, serif; lette
   .cab-lead-name { font-size: 26px; }
   .cab-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 200px)); gap: 22px 20px; }
 }
+
+/* ===== Cabinet categories ===== */
+.cab-section { display: grid; gap: 22px; }
+.cab-section-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.cab-section-head::before, .cab-section-head::after { content: ""; height: 1px; flex: 1; max-width: 140px; background: linear-gradient(to var(--d, right), transparent, rgba(138, 42, 46, 0.45)); }
+.cab-section-head::after { --d: left; }
+.cab-section-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: #1c1917; }
+.cab-count { font-size: 12px; font-weight: 700; color: #8a2a2e; border: 1px solid rgba(138, 42, 46, 0.4); border-radius: 3px 8px 3px 3px; padding: 1px 8px; }
+#cabinetCategoryChips { margin: 6px 0 22px; }
+#cabinetCategoryChips[hidden] { display: none; }
+
+/* ===== Small motion (switch off from Admin > Website photos and text, or by the visitor's own reduced-motion setting) ===== */
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes dotPulse { 0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.5); } 70%, 100% { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0); } }
+.rise { opacity: 0; }
+.rise.in { opacity: 1; animation: riseIn .55s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.tab-content.active { animation: tabIn .35s ease backwards; }
+/* nav links: a maroon line grows under the link on hover */
+.nav-btn-premium::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; background: #8a2a2e; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+.nav-btn-premium:hover::after { transform: scaleX(1); }
+.nav-btn-premium.active::after { display: none; }
+/* cards lift a little and pick up the maroon edge */
+.blog-card, .profile-card, .feedback-card, .cab-card, .cab-lead { transition: transform .25s ease, border-color .25s ease; }
+.blog-card:hover, .profile-card:hover, .feedback-card:hover, .cab-lead:hover { transform: translateY(-3px); border-color: #8a2a2e; }
+.blog-image { overflow: hidden; }
+.blog-image img { transition: transform .5s ease; }
+.blog-card:hover .blog-image img { transform: scale(1.04); }
+.cab-card-photo img, .cab-card-photo svg, .cab-lead-photo img, .cab-lead-photo svg { transition: transform .5s ease; }
+.cab-card:hover .cab-card-photo img, .cab-card:hover .cab-card-photo svg, .cab-lead:hover .cab-lead-photo img { transform: scale(1.05); }
+/* buttons press in; fields get a maroon edge when focused */
+button:not(:disabled):active, .blog-pitch:active, .event-chip:active { transform: scale(0.97); }
+input:not([type=checkbox]), textarea, select { transition: border-color .2s ease, box-shadow .2s ease; }
+input:not([type=checkbox]):focus, textarea:focus, select:focus { border-color: #8a2a2e; }
+.contact-toggle button, .event-chip { transition: background .2s, color .2s, border-color .2s, transform .12s; }
+/* the red "deadline close" chip gets a small beating dot */
+.event-urgent { display: inline-flex; align-items: center; gap: 6px; }
+.event-urgent::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #b91c1c; animation: dotPulse 1.6s ease-out infinite; }
+.no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }
+.no-motion .rise { opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) { .rise { opacity: 1; } .rise.in { animation: none; } .tab-content.active { animation: none; } }
+
+/* ===== Custom top bar colour: dark colours switch the text to white ===== */
+.nav-dark .premium-nav { border-bottom-color: rgba(255, 255, 255, 0.18); }
+.nav-dark .premium-nav .text-slate-900, .nav-dark .premium-nav .nav-btn-premium:not(.active) { color: #fff; }
+.nav-dark .premium-nav .text-slate-500 { color: rgba(255, 255, 255, 0.75); }
+.nav-dark .premium-nav .nav-btn-premium:not(.active):hover { color: #fff; }
+.nav-dark .premium-nav .nav-btn-premium:not(.active)::after { background: #fff; }
+.nav-dark .premium-nav .nav-btn-premium.active { background: #fff; color: #1c1917; }
+.nav-dark #menuToggle { color: #fff; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }

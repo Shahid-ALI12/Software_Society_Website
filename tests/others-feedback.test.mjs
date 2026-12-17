@@ -8,7 +8,7 @@ import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFi
 import { escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList } from '../client/api.js';
 import { createHandler } from '../server/handler.mjs';
 import { createRepository } from '../server/repository.mjs';
-import { validateContent, validateFeedback, imageURL } from '../server/schema.mjs';
+import { validateContent, validateFeedback, validateSettings, imageURL } from '../server/schema.mjs';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
@@ -1024,4 +1024,32 @@ test('events show a red warning when the deadline or the event is within 2 days'
   assert.ok(urgent.includes('In 2 days'), urgent.join());
   assert.equal(urgent.length, 2);
   dom.window.close();
+});
+
+// ---------- Cabinet categories ----------
+test('cabinet groups members into admin-chosen categories, with filter chips and a president bar', async () => {
+  const m = (id, title, extra) => it(id, { title, role: 'Role', session: '2026-2027', group: 'core', placement: 'both', displayOrder: '1', ...extra });
+  const dom = await home(live({ cabinet: [
+    m('p', 'Prez', { row: '1', category: 'Leadership', message: 'Build together', bio: 'Short bio here.' }),
+    m('a', 'Ayesha', { row: '2', category: 'Core Team' }),
+    m('b', 'Bilal', { row: '3', category: 'Heads' }),
+  ] }));
+  const d = dom.window.document;
+  d.getElementById('cabinetSessionSelect').value = '2026-2027'; dom.window.loadCabinet();
+  const heads = [...d.querySelectorAll('.cab-section-head h2')].map(h => h.textContent);
+  assert.deepEqual(heads, ['Leadership', 'Core Team', 'Heads']);
+  assert.ok(d.querySelector('.cab-lead .cab-tagline').textContent.includes('Build together'));
+  assert.equal(d.querySelectorAll('#cabinetCategoryChips button').length, 4);
+  d.querySelectorAll('#cabinetCategoryChips button')[3].click();
+  assert.deepEqual([...d.querySelectorAll('.cab-section-head h2')].map(h => h.textContent), ['Heads']);
+  dom.window.close();
+});
+
+test('settings reject a bad top bar colour and a bad animations value', () => {
+  const texts = Object.fromEntries(Object.keys(settingTextFields).map(k => [k, '']));
+  const photos = Object.fromEntries(Object.keys(settingFields).map(k => [k, { url: '', alt: '' }]));
+  const ok = validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, navColor: '#ffffff', siteAnimations: 'off' } });
+  assert.equal(ok.texts.navColor, '#ffffff');
+  assert.throws(() => validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, navColor: 'red' } }));
+  assert.throws(() => validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, siteAnimations: 'maybe' } }));
 });
