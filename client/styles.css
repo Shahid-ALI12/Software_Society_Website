@@ -548,7 +548,7 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus { border-color: #
 @media (prefers-reduced-motion: reduce) { .rise { opacity: 1; } .rise.in { animation: none; } .tab-content.active { animation: none; } }
 
 /* ===== Custom top bar colour: dark colours switch the text to white ===== */
-.nav-dark .premium-nav { border-bottom-color: rgba(255, 255, 255, 0.18); }
+.nav-dark .premium-nav { border-bottom-color: rgba(255, 255, 255, 0.6); }
 .nav-dark .premium-nav .text-slate-900, .nav-dark .premium-nav .nav-btn-premium:not(.active) { color: #fff; }
 .nav-dark .premium-nav .text-slate-500 { color: rgba(255, 255, 255, 0.75); }
 .nav-dark .premium-nav .nav-btn-premium:not(.active):hover { color: #fff; }
