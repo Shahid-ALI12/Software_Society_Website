@@ -1066,17 +1066,15 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <div class="sf-brand">
-                <div class="sf-logo"><img src="/assets/society-logo.webp" alt="SE Society logo" width="56" height="56" loading="lazy" decoding="async"></div>
-                <div>
-                    <p class="sf-name">Software Engineering Society</p>
-                    <p class="sf-sub">National Textile University, Faisalabad</p>
-                    <div class="sf-partners">
-                        <span class="sf-tile"><img data-site-photo="ntuLogo" src="/assets/ntu-logo.webp" alt="National Textile University logo" width="48" height="52" loading="lazy" decoding="async"></span>
-                        <span class="sf-tile"><img data-site-photo="daiLogo" src="/assets/dai-logo.webp" alt="Department of AI logo" width="48" height="48" loading="lazy" decoding="async"></span>
-                    </div>
+                <p class="sf-name">Software Engineering Society</p>
+                <p class="sf-sub">National Textile University, Faisalabad</p>
+                <div class="sf-logos">
+                    <img data-site-photo="societyLogo" src="/assets/society-logo.webp" alt="SE Society logo" width="64" height="64" loading="lazy" decoding="async">
+                    <img data-site-photo="ntuLogo" src="/assets/ntu-logo.webp" alt="National Textile University logo" width="58" height="64" loading="lazy" decoding="async">
+                    <img data-site-photo="daiLogo" src="/assets/dai-logo.webp" alt="Department of AI logo" width="64" height="64" loading="lazy" decoding="async">
                 </div>
             </div>
-            <nav class="sf-col" aria-label="Footer links">
+            <nav class="sf-col sf-links" aria-label="Footer links">
                 <h2>Explore</h2>
                 <button type="button" onclick="switchTab('home')">Home</button>
                 <button type="button" onclick="switchTab('events')">Events</button>
@@ -1098,8 +1096,7 @@
                     <a href="https://www.instagram.com/se_society_ntu/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><i class="fab fa-instagram"></i></a>
                     <a href="https://www.linkedin.com/company/society-of-software-engineering-ntu/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
                 </div>
-                <button type="button" onclick="switchTab('others','projects')">Projects</button>
-                <button type="button" onclick="switchTab('others','credits')">Credits</button>
+                <div class="sf-mini"><button type="button" onclick="switchTab('others','projects')">Projects</button><button type="button" onclick="switchTab('others','credits')">Credits</button></div>
             </div>
         </div>
         <div class="sf-bottom">&copy; 2026 Software Engineering Society, NTU Faisalabad</div>
