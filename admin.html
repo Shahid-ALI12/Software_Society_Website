@@ -206,7 +206,15 @@
             <section id="leadership-panel" class="manage-panel" hidden>
                 <div class="panel-header">
                     <div class="panel-title"><i class="fas fa-landmark"></i> Department Leadership</div>
-                    <p class="panel-desc">Everyone on the Home page leadership strips, in three sections: Top leadership (large bars), Junior leadership and Faculty (small cards). Use the arrows to reorder inside a section, the eye to hide or show someone, and Edit for photo, quote and biography.</p>
+                    <p class="panel-desc">Everyone on the Home page leadership strips, plus Faculty (small cards). Use the arrows to reorder inside a section, the eye to hide or show someone, and Edit for photo, quote and biography.</p>
+                </div>
+                <div id="lead-tiers-panel" class="lead-tiers-panel">
+                    <div class="panel-header" style="padding-top:0">
+                        <div class="panel-title" style="font-size:1rem"><i class="fas fa-layer-group"></i> Sections</div>
+                        <p class="panel-desc">Rename an existing section (like "Top Leadership") or add a new one. New sections appear on Home as their own group of small cards, in the order shown here. Faculty is separate and cannot be renamed or removed here.</p>
+                    </div>
+                    <div id="lead-tiers-list" class="space-y-2"></div>
+                    <button type="button" id="add-lead-tier" class="secondary-button" style="margin-top:0.75rem"><i class="fas fa-plus"></i> Add a new section</button>
                 </div>
                 <div id="lead-list" class="space-y-4"></div>
                 

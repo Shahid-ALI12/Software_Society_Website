@@ -2,7 +2,7 @@ import './styles.css';
 import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } from './api.js';
 import { sampleContent } from './sample.js';
 import { seedContent, showSeedData } from './seed-data.js';
-import { kinds, featuredGroups, eventCategories } from '../shared/content-schema.js';
+import { kinds, featuredGroups, eventCategories, defaultLeadershipTiers } from '../shared/content-schema.js';
 const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',featuredGroup:'all',othersSub:'projects',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
 // Never show a broken image icon: swap in a local placeholder instead.
 document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||t.dataset.fallbackDone)return;t.dataset.fallbackDone='1';const f=t.dataset.fallback||(t.closest('.avatar-ring,.photo-frame')?'/assets/avatar-hod.svg':t.closest('[data-photo-tile],.blog-image,.hero-photo-wrap')?'/assets/event-placeholder.svg':'');if(f)t.src=f;else t.style.visibility='hidden';},true);
@@ -367,9 +367,17 @@ function renderAlumni(){if(!$('alumniGrid'))return;
 }
 // Lower displayOrder shows first; items without a number count as 0 and keep the order the API gave them.
 const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
+// Home leadership sections above Faculty: "Top Leadership" by default, plus whatever an
+// admin has renamed or added from the Leadership panel (settings.leadershipTiers). Faculty
+// is always its own fixed section and is never part of this list.
+const activeTiers=()=>(Array.isArray(state.settings?.leadershipTiers)&&state.settings.leadershipTiers.length?state.settings.leadershipTiers:defaultLeadershipTiers);
 // Which Home section a Leadership person belongs to. Older entries without a tier: a person with a quote was a message
-// block (senior), everyone else a faculty card, so nothing moves unexpectedly.
-const tierOf=p=>['senior','junior','faculty'].includes(p.tier)?p.tier:(p.message?'senior':'faculty');
+// block (the first/top section), everyone else a faculty card, so nothing moves unexpectedly.
+const tierOf=p=>{
+ const tiers=activeTiers();
+ if(p.tier==='faculty'||tiers.some(t=>t.key===p.tier))return p.tier;
+ return p.message?(tiers[0]?.key||'senior'):'faculty';
+};
 // Department Leadership: ONE list ordered by the admin's display order (so Asif, Naeem, Nadeem Faisal
 // follow the numbers set in the admin panel). The chips only filter that list. "All" is the default;
 // the chips appear only when two or more groups have people. A person whose group is not a known
@@ -391,14 +399,17 @@ function renderFeatured(){
 }
 // Opens the biography window for a person shown in the leadership grid or a message block.
 function openLeader(i){const p=i<0?(state.messageLeaders||[])[-i-1]:(state.leaders||[])[i];if(p)openBioModal(p);}
-// Top leadership: one large bar per person (photo, name, role and, when given, a quote). Junior leadership: small cards below.
-// There can be any number in either section; an empty section is not shown at all. Nothing here is fixed in the page.
+// Leadership sections above Faculty: a "bar"-style section (default: Top Leadership) renders
+// one large photo bar per person; a "card"-style section (default: Junior Leadership, and any
+// section an admin adds) renders small cards in a grid. Sections and their labels come from
+// activeTiers() — an admin can rename them or add more from the Leadership panel. An empty
+// section is not shown at all; nothing here is fixed in the page.
 function renderLeadershipBars(){
  const box=$('leadershipMessages');if(!box)return;
- const people=content('featured'),seniors=people.filter(p=>tierOf(p)==='senior').sort(byOrder),juniors=people.filter(p=>tierOf(p)==='junior').sort(byOrder);
- state.messageLeaders=[...seniors,...juniors];
- const bar=(p,i,compact)=>{
-  const src=safeImage(p.image)||'/assets/avatar-hod.svg',photoSize=compact?'w-32 h-32 sm:w-40 sm:h-40':'w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60',pad=compact?'p-6 sm:p-8':'p-8 sm:p-10 md:p-12',tone=p.group==='hod'?'amber':'emerald';
+ const people=content('featured'),tiers=activeTiers();
+ state.messageLeaders=[];
+ const bar=(p,i)=>{
+  const src=safeImage(p.image)||'/assets/avatar-hod.svg',photoSize='w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60',pad='p-8 sm:p-10 md:p-12',tone=p.group==='hod'?'amber':'emerald';
   return `<section class="reveal-up message-card${tone==='emerald'?' convenier':''} rounded-2xl ${pad} border border-slate-200 dark:border-slate-800">
    ${p.message?'<span class="quote-mark" aria-hidden="true">&rdquo;</span>':''}
    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pl-3">
@@ -409,10 +420,20 @@ function renderLeadershipBars(){
     </div>
    </div>
   </section>`;};
- // Top leadership: the large bars. Junior leadership: smaller cards below them (photo, name, role, short quote).
- const junior=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4"${p.bio||p.link?` tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"`:''}><div class="w-20 h-20 rounded-full overflow-hidden flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
- const heading=t=>`<h2 class="text-2xl font-bold text-slate-900 dark:text-white">${t}</h2>`;
- box.innerHTML=(seniors.length?`<section class="space-y-6">${heading('Top Leadership')}${seniors.map((p,i)=>bar(p,i,false)).join('')}</section>`:'')+(juniors.length?`<section class="space-y-4">${heading('Junior Leadership')}<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${juniors.map((p,i)=>junior(p,seniors.length+i)).join('')}</div></section>`:'');
+ // Card-style section: photo, name, role, short quote.
+ const card=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4"${p.bio||p.link?` tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"`:''}><div class="w-20 h-20 rounded-full overflow-hidden flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
+ const heading=t=>`<h2 class="text-2xl font-bold text-slate-900 dark:text-white">${esc(t)}</h2>`;
+ let html='';
+ for(const tier of tiers){
+  const group=people.filter(p=>tierOf(p)===tier.key).sort(byOrder);
+  if(!group.length)continue;
+  const start=state.messageLeaders.length;
+  state.messageLeaders.push(...group);
+  html+=tier.style==='bar'
+   ?`<section class="space-y-6">${heading(tier.label)}${group.map((p,i)=>bar(p,start+i)).join('')}</section>`
+   :`<section class="space-y-4">${heading(tier.label)}<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${group.map((p,i)=>card(p,start+i)).join('')}</div></section>`;
+ }
+ box.innerHTML=html;
 }
 // Others > Projects. Order, visibility and content are all admin-controlled.
 function renderProjects(){

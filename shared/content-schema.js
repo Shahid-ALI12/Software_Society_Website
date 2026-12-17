@@ -48,6 +48,17 @@ export const settingTextFields = {aboutIntro:'About page: introduction',aboutVis
 // Faculty are the smaller cards, filterable by `group`.
 export const featuredTiers = {senior:'Senior leadership',junior:'Junior leadership',faculty:'Faculty'};
 export const featuredGroups = {hod:'HOD & Department',director:'Director & Faculty',patron:'Patrons',dean:'Dean Office',other:'Other'};
+// Default Home leadership sections (shown above Faculty). An admin can rename these
+// and add more from the Leadership panel; they are saved as settings.leadershipTiers
+// (array of {key,label,style}), with "faculty" always reserved as a separate, fixed
+// section. style 'bar' = one large photo bar per person (reserved for the first,
+// "Top Leadership"-style section); 'card' = small cards, like the default Junior section.
+export const defaultLeadershipTiers = [
+  { key: 'senior', label: 'Top Leadership', style: 'bar' },
+  { key: 'junior', label: 'Junior Leadership', style: 'card' }
+];
+// A leadership section key: short, URL/id-safe, and never the reserved "faculty" key.
+export const tierKeyPattern = /^[a-z0-9_-]{1,40}$/i;
 
 // Event categories: the key is stored, the label is shown to visitors.
 export const eventCategories = {workshop:'Workshop',competition:'Competition',seminar:'Seminar',hackathon:'Hackathon',bootcamp:'Bootcamp',industry:'Freelancing & Industry',social:'Meetup & Social',other:'Other'};

@@ -1,5 +1,5 @@
 import { RequestError } from './security/errors.mjs';
-import { fields, kinds, settingFields, settingTextFields, featuredGroups, featuredTiers, eventCategories, cabinetGenders } from '../shared/content-schema.js';
+import { fields, kinds, settingFields, settingTextFields, featuredGroups, featuredTiers, defaultLeadershipTiers, tierKeyPattern, eventCategories, cabinetGenders } from '../shared/content-schema.js';
 import { linkInText } from './security/submissions.mjs';
 export const invalid = (message='Check the submitted fields.') => new RequestError(400, 'invalid_input', message);
 function field(label, fn){try{return fn();}catch(e){if(e instanceof RequestError)throw invalid(label+': '+e.message);throw e;}}
@@ -100,12 +100,16 @@ export function validateContent(body){
   data.row=rowNum;
  }
  if(body.kind==='feedback'&&data.message.length<10)throw invalid('Feedback text must be at least 10 characters.');
- if(body.kind==='featured' && !Object.keys(featuredTiers).includes(data.tier))throw invalid('Choose where this person appears: senior leadership, junior leadership or faculty.');
+ // tier is no longer a fixed enum: admins can add their own sections from the Leadership
+ // panel (settings.leadershipTiers), so any short id-safe key is accepted here — the set of
+ // sections actually shown on Home is whatever is currently saved in settings, plus the
+ // always-present "faculty". The historic defaults still work with no settings saved at all.
+ if(body.kind==='featured' && !tierKeyPattern.test(data.tier||''))throw invalid('Choose where this person appears (pick a section).');
  if(body.kind==='featured' && !Object.keys(featuredGroups).includes(data.group))throw invalid('Choose a valid featured tab (e.g. hod, director, patron, dean).');
  return {kind:body.kind,status:body.status,data};
 }
 export function validateSettings(body){
- exact(body,['photos','currentSession','texts']);exact(body.photos,Object.keys(settingFields));
+ exact(body,['photos','currentSession','texts','leadershipTiers']);exact(body.photos,Object.keys(settingFields));
  const photos={};for(const key of Object.keys(settingFields)){
   exact(body.photos[key],['url','alt']);photos[key]={url:field(settingFields[key],()=>imageURL(body.photos[key].url)),alt:text(body.photos[key].alt,200)};
   if(photos[key].url&&!photos[key].alt)throw invalid(settingFields[key]+': add a photo description.');
@@ -115,7 +119,25 @@ export function validateSettings(body){
  // block is never fed control characters or a multi-megabyte paste.
  exact(body.texts,Object.keys(settingTextFields));
  const texts={};for(const key of Object.keys(settingTextFields)){const limit=key.startsWith('about')?2000:200;texts[key]=text(body.texts[key],limit);}
- return {photos,currentSession,texts};
+ // Leadership sections (Home: "Top Leadership" and any admin-added sections). Optional —
+ // older saves, or a save from a form that doesn't touch this, fall back to the defaults.
+ // "faculty" is reserved: it is always its own fixed section and is never stored here.
+ let leadershipTiers=defaultLeadershipTiers;
+ if(body.leadershipTiers!==undefined){
+  if(!Array.isArray(body.leadershipTiers)||body.leadershipTiers.length<1||body.leadershipTiers.length>8)throw invalid('Add between 1 and 8 leadership sections.');
+  const seen=new Set();
+  leadershipTiers=body.leadershipTiers.map(t=>{
+   exact(t,['key','label','style']);
+   const key=text(t.key,40,1);
+   if(!tierKeyPattern.test(key)||key.toLowerCase()==='faculty')throw invalid('Each section needs a short id (letters/numbers only) and cannot be named "faculty".');
+   if(seen.has(key.toLowerCase()))throw invalid('Section ids must be unique.');
+   seen.add(key.toLowerCase());
+   const label=text(t.label,60,1);
+   const style=['bar','card'].includes(t.style)?t.style:'card';
+   return {key,label,style};
+  });
+ }
+ return {photos,currentSession,texts,leadershipTiers};
 }
 // Public feedback form. Nothing here is shown until an admin approves it, but the text is
 // still screened: a link in feedback is almost always spam, so it is refused outright.

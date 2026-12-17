@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
-import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
+import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id),state={id:null,version:0,settingsVersion:0,contentCursor:null,inboxCursor:null,usersCursor:null,uploadsEnabled:false};
@@ -355,12 +355,60 @@ document.querySelectorAll('[data-fb-status]').forEach(b=>b.onclick=()=>{fbStatus
 $('feedback-refresh')?.addEventListener('click',()=>task(loadFeedbackPanel));
 
 // ===== Leadership (featured people) =====
-// Three sections on Home: Top leadership (large bars), Junior leadership (small cards below) and Faculty (small cards).
-// Here every person is one compact row with quick buttons (edit, move, hide); "Edit" opens the full form. Order is per section.
-const leadTiers={senior:'Top leadership',junior:'Junior leadership',faculty:'Faculty'};
-const leadTierHelp={senior:'Large bars at the top of Home: photo, name, role and quote.',junior:'Smaller cards below the top leadership.',faculty:'Small cards in the Faculty section at the end.'};
-// Older entries saved before sections existed: a quote meant a large bar, so they stay "senior".
-const leadTierOf=it=>Object.keys(leadTiers).includes(it?.data.tier)?it.data.tier:(it?.data.message?'senior':'faculty');
+// Sections on Home: one or more admin-defined leadership sections (default: Top leadership —
+// large bars — and Junior leadership — small cards), plus Faculty (small cards), which is
+// always last and fixed. Here every person is one compact row with quick buttons (edit, move,
+// hide); "Edit" opens the full form. Order is per section.
+// settingsSnapshot caches the last-read settings document (photos/currentSession/texts/
+// leadershipTiers) so the tier manager can save changes without wiping the other fields, and
+// so the Photos panel and the Leadership panel share one up-to-date version token.
+let settingsSnapshot=null;
+function currentLeadershipTiers(){return Array.isArray(settingsSnapshot?.leadershipTiers)&&settingsSnapshot.leadershipTiers.length?settingsSnapshot.leadershipTiers:defaultLeadershipTiers;}
+// {key: label} for every section, dynamic ones first (in saved order), Faculty always last.
+function leadTierLabels(){const o={};for(const t of currentLeadershipTiers())o[t.key]=t.label;o.faculty='Faculty';return o;}
+function leadTierHelpText(key){if(key==='faculty')return 'Small cards in the Faculty section at the end.';const t=currentLeadershipTiers().find(x=>x.key===key);return t?.style==='bar'?'Large bars at the top of Home: photo, name, role and quote.':'Smaller cards on Home, in their own section.';}
+let leadTiers={};
+// Older entries saved before sections existed: a quote meant the first/top section, so they stay there.
+const leadTierOf=it=>Object.keys(leadTiers).includes(it?.data.tier)?it.data.tier:(it?.data.message?Object.keys(leadTiers)[0]:'faculty');
+// Slugify a label into a short id-safe key for a new section, avoiding collisions with existing keys.
+function slugifyTierKey(label){
+ let base=label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30)||'section';
+ const used=new Set([...currentLeadershipTiers().map(t=>t.key.toLowerCase()),'faculty']);
+ let key=base,n=2;while(used.has(key.toLowerCase()))key=base+'-'+(n++);
+ return key;
+}
+async function saveLeadershipTiers(tiers){
+ const result=await api('settings',{method:'POST',authenticated:true,body:{version:state.settingsVersion,data:{photos:settingsSnapshot.photos,currentSession:settingsSnapshot.currentSession,texts:settingsSnapshot.texts,leadershipTiers:tiers}}});
+ state.settingsVersion=result.version;settingsSnapshot={...settingsSnapshot,leadershipTiers:tiers};
+}
+function renderLeadTiersManager(){
+ const list=$('lead-tiers-list');if(!list)return;list.replaceChildren();
+ const tiers=currentLeadershipTiers();
+ tiers.forEach((t,idx)=>{
+  const row=node('div',null,'lead-tier-row');
+  const wrap=input(idx===0?'Section name (shown at the top of Home)':'Section name','lead-tier-label-'+idx);const field=wrap.querySelector('input,textarea');field.value=t.label;field.maxLength=60;wrap.classList.add('flex-1');
+  row.append(wrap);
+  const save=node('button',null,'secondary-button');save.type='button';save.innerHTML='<i class="fas fa-check"></i> Save';
+  save.onclick=()=>task(async()=>{const label=field.value.trim();if(!label){throw new Error('Enter a name for this section.');}const next=tiers.map((x,i)=>i===idx?{...x,label}:x);await saveLeadershipTiers(next);await loadLeadership();$('admin-status').textContent='Section renamed.';});
+  row.append(save);
+  const inUse=leadItems.some(it=>leadTierOf(it)===t.key);
+  const del=node('button',null,'danger-button');del.type='button';del.innerHTML='<i class="fas fa-trash"></i>';del.title=inUse?'Move or delete everyone in this section first.':'Delete this section';del.disabled=inUse;del.dataset.unavailable=String(inUse);
+  del.onclick=()=>confirmAction('Delete the "'+t.label+'" section? This cannot be undone.',async()=>{const next=tiers.filter((_,i)=>i!==idx);await saveLeadershipTiers(next.length?next:defaultLeadershipTiers);await loadLeadership();$('admin-status').textContent='Section deleted.';});
+  row.append(del);
+  list.append(row);
+ });
+}
+$('add-lead-tier')?.addEventListener('click',()=>{
+ const label=(window.prompt('Name this new leadership section (shown as its own group of cards on Home):')||'').trim();
+ if(!label)return;
+ task(async()=>{
+  if(label.toLowerCase()==='faculty')throw new Error('"Faculty" is already a fixed section and cannot be added again.');
+  const tiers=currentLeadershipTiers();
+  if(tiers.length>=8)throw new Error('You can have up to 8 leadership sections.');
+  const next=[...tiers,{key:slugifyTierKey(label),label,style:'card'}];
+  await saveLeadershipTiers(next);await loadLeadership();$('admin-status').textContent='Section added.';
+ });
+});
 let leadKey=0,leadItems=[];
 function leadRow(item,at,tier,container){
  const k='lead-'+(++leadKey),row=node('article',null,'lead-row');row.dataset.slot=k;
@@ -384,7 +432,7 @@ function leadRow(item,at,tier,container){
  quote.lastChild.value=item?.data.message||'';bio.lastChild.value=item?.data.bio||'';link.lastChild.value=item?.data.link||'';
  tsel.value=item?leadTierOf(item):tier;sel.value=Object.keys(featuredGroups).includes(item?.data.group)?item.data.group:(item?.data.group?'other':'director');vsel.value=item?.status==='draft'?'draft':'published';
  $(k+'-photo-url').value=item?.data.image||'';$(k+'-photo-alt').value=item?.data.alt||'';ph.refresh();
- const showWhere=()=>{where.textContent='Shows on Home in the '+leadTiers[tsel.value]+' section. '+leadTierHelp[tsel.value];};showWhere();tsel.addEventListener('change',showWhere);
+ const showWhere=()=>{where.textContent='Shows on Home in the '+leadTiers[tsel.value]+' section. '+leadTierHelpText(tsel.value);};showWhere();tsel.addEventListener('change',showWhere);
  // --- quick buttons ---
  const small=(label,icon,onClick,{disabled=false,danger=false}={})=>{const b=node('button',null,danger?'danger-button':'secondary-button');b.type='button';b.innerHTML='<i class="fas '+icon+'"></i>';b.setAttribute('aria-label',label+(item?': '+item.data.title:''));b.title=label;b.disabled=disabled;b.dataset.unavailable=String(disabled);b.onclick=onClick;return b;};
  actions.append(small('Edit','fa-pen',()=>{form.hidden=!form.hidden;if(!form.hidden)name.lastChild.focus?.();}));
@@ -409,13 +457,16 @@ function leadRow(item,at,tier,container){
  form.append(bar);return row;
 }
 async function loadLeadership(){
+ const sresult=await api('settings-read',{authenticated:true});state.settingsVersion=sresult.version;settingsSnapshot=sresult.data||{photos:{},currentSession:'2026-2027',texts:{},leadershipTiers:defaultLeadershipTiers};
+ leadTiers=leadTierLabels();
  const rank=it=>Object.keys(leadTiers).indexOf(leadTierOf(it));
  leadItems=(await pageAll(cursor=>api('list',{kind:'featured',cursor,authenticated:true}))).sort((a,c)=>rank(a)-rank(c)||(Number(a.data.displayOrder)||0)-(Number(c.data.displayOrder)||0));
+ renderLeadTiersManager();
  const list=$('lead-list');list.replaceChildren();
  for(const tier of Object.keys(leadTiers)){
   const items=leadItems.filter(it=>leadTierOf(it)===tier),sec=node('section',null,'lead-section'),head=node('div',null,'lead-section-head'),body=node('div',null,'space-y-3');body.dataset.tier=tier;
   const add=node('button',null,'secondary-button');add.type='button';add.innerHTML='<i class="fas fa-plus"></i> Add person';add.setAttribute('aria-label','Add a person to '+leadTiers[tier]);add.onclick=()=>addLeader(tier);
-  head.append(node('h3',leadTiers[tier]+' ('+items.length+')'),add,node('p',leadTierHelp[tier]));sec.append(head,body);list.append(sec);
+  head.append(node('h3',leadTiers[tier]+' ('+items.length+')'),add,node('p',leadTierHelpText(tier)));sec.append(head,body);list.append(sec);
   for(const it of items)leadRow(it,leadItems.indexOf(it),tier,body);
   if(!items.length)body.append(node('p','No one here yet.','empty-state'));
  }

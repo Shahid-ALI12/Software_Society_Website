@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { seedContent } from '../client/seed-data.js';
 const seedFlag={on:false};
 import { sampleContent } from '../client/sample.js';
-import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders } from '../shared/content-schema.js';
+import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 // Event dates relative to today: +30 days is safely upcoming, −7 days safely past,
@@ -20,7 +20,7 @@ async function home(api){
  const timers=new Set();
  const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
  try{
-  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','seedContent','showSeedData','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,seedContent,seedFlag.on,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','defaultLeadershipTiers','seedContent','showSeedData','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,defaultLeadershipTiers,seedContent,seedFlag.on,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
  }finally{
   for(const id of timers)clearInterval(id);
  }

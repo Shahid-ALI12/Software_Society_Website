@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, FieldPath } from 'firebase-admin/firestore';
 import { createHash, randomBytes } from 'node:crypto';
 import { RequestError } from './security/errors.mjs';
-import { fields, kinds, settingFields, settingTextFields } from '../shared/content-schema.js';
+import { fields, kinds, settingFields, settingTextFields, defaultLeadershipTiers, tierKeyPattern } from '../shared/content-schema.js';
 import { invalid,identifier } from './schema.mjs';
 const pageSize=24;
 function cursorDecode(s){
@@ -16,7 +16,10 @@ export function createRepository(db){
  const audit=(tx,uid,action,target)=>tx.set(db.collection('auditLogs').doc(),{uid,action,target,at:FieldValue.serverTimestamp()});
  return {
   async content(kind,cursor,published=true){let q=db.collection('content').where('kind','==',kind);if(published)q=q.where('status','==','published');q=q.orderBy('updatedAt','desc').orderBy(FieldPath.documentId());return page(await withCursor(q,cursor).limit(pageSize+1).get());},
-  async settings(){const d=await db.doc('settings/site').get();return d.exists?{data:{currentSession:d.data().data.currentSession,photos:Object.fromEntries(Object.keys(settingFields).map(k=>[k,{url:d.data().data.photos?.[k]?.url||'',alt:d.data().data.photos?.[k]?.alt||''}])),texts:Object.fromEntries(Object.keys(settingTextFields).map(k=>[k,d.data().data.texts?.[k]||'']))},version:d.data().version}:{data:null,version:0};},
+  async settings(){const d=await db.doc('settings/site').get();if(!d.exists)return {data:null,version:0};
+   const raw=d.data().data?.leadershipTiers;
+   const leadershipTiers=Array.isArray(raw)&&raw.length?raw.map(t=>({key:String(t?.key||''),label:String(t?.label||''),style:t?.style==='bar'?'bar':'card'})).filter(t=>t.key&&t.label&&tierKeyPattern.test(t.key)&&t.key.toLowerCase()!=='faculty'):[];
+   return {data:{currentSession:d.data().data.currentSession,photos:Object.fromEntries(Object.keys(settingFields).map(k=>[k,{url:d.data().data.photos?.[k]?.url||'',alt:d.data().data.photos?.[k]?.alt||''}])),texts:Object.fromEntries(Object.keys(settingTextFields).map(k=>[k,d.data().data.texts?.[k]||''])),leadershipTiers:leadershipTiers.length?leadershipTiers:defaultLeadershipTiers},version:d.data().version};},
   async saveContent(uid,body){const ref=body.id?db.collection('content').doc(body.id):db.collection('content').doc();return db.runTransaction(async tx=>{
    const old=await tx.get(ref);if((old.exists?old.data().version:0)!==body.version)throw new RequestError(409,'conflict','This item changed. Reload it before saving.');
    if(old.exists&&old.data().kind!==body.content.kind)throw invalid();

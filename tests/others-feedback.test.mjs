@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { seedContent } from '../client/seed-data.js';
 import { sampleContent } from '../client/sample.js';
-import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFields, settingTextFields, cabinetGenders } from '../shared/content-schema.js';
+import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFields, settingTextFields, cabinetGenders, defaultLeadershipTiers } from '../shared/content-schema.js';
 import { escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList } from '../client/api.js';
 import { createHandler } from '../server/handler.mjs';
 import { createRepository } from '../server/repository.mjs';
@@ -19,8 +19,8 @@ async function home(api, url = 'https://society.example/') {
   const timers = new Set();
   const track = fn => (...args) => { const id = fn(...args); timers.add(id); return id; };
   try {
-    await new AsyncFunction('document', 'window', 'api', 'esc', 'safeImage', 'safeLinkedIn', 'safeLink', 'safeImageList', 'sampleContent', 'kinds', 'featuredGroups', 'eventCategories', 'seedContent', 'showSeedData', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'history', source)(
-      dom.window.document, dom.window, api, escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList, structuredClone(sampleContent), kinds, featuredGroups, eventCategories, seedContent, false, track(setInterval), clearInterval, track(setTimeout), clearTimeout, dom.window.history);
+    await new AsyncFunction('document', 'window', 'api', 'esc', 'safeImage', 'safeLinkedIn', 'safeLink', 'safeImageList', 'sampleContent', 'kinds', 'featuredGroups', 'eventCategories', 'defaultLeadershipTiers', 'seedContent', 'showSeedData', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'history', source)(
+      dom.window.document, dom.window, api, escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList, structuredClone(sampleContent), kinds, featuredGroups, eventCategories, defaultLeadershipTiers, seedContent, false, track(setInterval), clearInterval, track(setTimeout), clearTimeout, dom.window.history);
   } finally { for (const id of timers) clearInterval(id); }
   return dom;
 }
@@ -364,7 +364,7 @@ async function admin(api) {
   dom.window.confirm = () => true;
   const source = readFileSync('client/admin.js', 'utf8').replace(/^import .*;\n/gm, '');
   const d = dom.window.document;
-  await new AsyncFunction('document', 'window', 'api', 'safeImage', 'fields', 'kinds', 'orderedKinds', 'settingFields', 'settingTextFields', 'featuredGroups', 'eventCategories', 'cabinetGenders', source)(d, dom.window, api, safeImage, fields, kinds, orderedKinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders);
+  await new AsyncFunction('document', 'window', 'api', 'safeImage', 'fields', 'kinds', 'orderedKinds', 'settingFields', 'settingTextFields', 'featuredGroups', 'eventCategories', 'cabinetGenders', 'defaultLeadershipTiers', source)(d, dom.window, api, safeImage, fields, kinds, orderedKinds, settingFields, settingTextFields, featuredGroups, eventCategories, cabinetGenders, defaultLeadershipTiers);
   return dom;
 }
 const tick = () => new Promise(setImmediate);
@@ -680,16 +680,18 @@ test('an empty section is not shown, entries without a tier keep their old place
 test('a leadership entry must say which section it belongs to', () => {
   const data = tier => ({ title: 'P', role: 'R', group: 'hod', tier, message: '', bio: '', link: '', displayOrder: '1', image: '', alt: '' });
   for (const t of ['senior', 'junior', 'faculty']) assert.equal(validateContent({ kind: 'featured', status: 'published', data: data(t) }).data.tier, t);
-  for (const t of ['', 'boss', undefined]) assert.throws(() => validateContent({ kind: 'featured', status: 'published', data: data(t) }), /senior leadership, junior leadership or faculty|Unexpected|invalid/i);
+  for (const t of ['', undefined]) assert.throws(() => validateContent({ kind: 'featured', status: 'published', data: data(t) }), /pick a section|Unexpected|invalid/i);
+  // Custom sections (added from the admin Leadership panel) are accepted: any short id-safe key works.
+  assert.equal(validateContent({ kind: 'featured', status: 'published', data: data('advisory-board') }).data.tier, 'advisory-board');
 });
 
-test('StudyNest opens our project website in a new tab from the Others menu and the phone menu', () => {
+test('Past Papers (StudyNest) opens our project website in a new tab from the Others menu and the phone menu', () => {
   const html = readFileSync('index.html', 'utf8');
   const links = [...html.matchAll(/<a [^>]*href="https:\/\/studynest-beta\.vercel\.app"[^>]*>/g)].map(m => m[0]);
   assert.equal(links.length, 2);
   for (const a of links) { assert.match(a, /target="_blank"/); assert.match(a, /rel="noopener noreferrer"/); }
   const menu = html.slice(html.indexOf('id="othersPanel"'), html.indexOf('id="othersPanel"') + 1500);
-  assert.match(menu, /StudyNest/);
+  assert.match(menu, /Past Papers/);
 });
 
 test('Leadership is managed in its own tab, not in the Content picker; the other types stay there', async () => {
@@ -746,13 +748,13 @@ test('admin Leadership: three sections, compact rows, edit opens the form, arrow
   const dom = await admin(api); const d = dom.window.document;
   await d.querySelector('[data-panel=leadership-panel]').onclick(); await tick();
   const heads = [...d.querySelectorAll('#lead-list .lead-section-head h3')].map(h => h.textContent);
-  assert.deepEqual(heads, ['Top leadership (2)', 'Junior leadership (1)', 'Faculty (1)']);
+  assert.deepEqual(heads, ['Top Leadership (2)', 'Junior Leadership (1)', 'Faculty (1)']);
   const rows = [...d.querySelectorAll('#lead-list .lead-row')];
   assert.deepEqual(rows.map(r => r.querySelector('.lead-info strong').textContent), ['Naeem', 'Nadeem', 'Asif', 'Faculty']);
   assert.ok(rows.every(r => r.querySelector('.lead-form').hidden), 'rows start compact');
   const btn = (row, label) => [...row.querySelectorAll('.lead-actions button')].find(b => b.getAttribute('aria-label')?.startsWith(label));
   btn(rows[0], 'Edit').click(); assert.equal(rows[0].querySelector('.lead-form').hidden, false);
-  assert.match(rows[0].textContent, /Top leadership section/);
+  assert.match(rows[0].textContent, /Top Leadership section/);
   assert.equal(btn(rows[0], 'Move up').disabled, true); assert.equal(btn(rows[1], 'Move down').disabled, true, 'cannot cross into the next section');
   assert.equal(btn(rows[0], 'Move down').disabled, false);
   assert.equal(d.getElementById('lead-defaults'), null);
@@ -778,7 +780,7 @@ test('admin Leadership: quick hide/show, move, and adding to a section', async (
   assert.ok(saves.every(s => ['senior', 'junior', 'faculty'].includes(s.content.data.tier)));
   saves.length = 0;
   // Add a person to Junior: opens a form with Junior preselected, saved after everyone else.
-  const juniorAdd = [...d.querySelectorAll('#lead-list .lead-section-head button')].find(b => /Junior leadership/.test(b.getAttribute('aria-label')));
+  const juniorAdd = [...d.querySelectorAll('#lead-list .lead-section-head button')].find(b => /Junior Leadership/.test(b.getAttribute('aria-label')));
   juniorAdd.click();
   const fresh = d.querySelector('#lead-list [data-tier=junior] .lead-row');
   assert.equal(fresh.querySelector('[id$="-tier"]').value, 'junior');
