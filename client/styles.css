@@ -606,3 +606,10 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus { border-color: #
   .sf-logos img + img { padding-left: 12px; }
   .sf-name { font-size: 18px; }
 }
+
+/* ===== Cabinet spacing: one flowing, centred block per category ===== */
+#cabinetRows { gap: 30px; }
+.cab-section { gap: 18px; }
+.cab-rows { display: block; }
+.cab-rows .cabinet-row { max-width: 920px; margin: 0 auto 4px; gap: 22px 24px; }
+.cab-lead-row { gap: 14px; }
