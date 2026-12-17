@@ -580,8 +580,6 @@
                         <div class="nav-dropdown-panel" id="othersPanel" role="menu">
                             <button type="button" role="menuitem" data-others-item="projects" onclick="switchTab('others','projects')">Projects</button>
                             <button type="button" role="menuitem" data-others-item="credits" onclick="switchTab('others','credits')">Credits</button>
-                            <button type="button" role="menuitem" data-others-item="suggestion" onclick="switchTab('suggestion')">Suggestion Box</button>
-                            <button type="button" role="menuitem" data-others-item="feedback" onclick="switchTab('feedback')">Feedback</button>
                             <button type="button" role="menuitem" data-others-item="contact" onclick="switchTab('contact')">Contact Us</button>
                             <a role="menuitem" href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer">Past Papers <i class="fas fa-arrow-up-right-from-square" style="font-size:10px;margin-left:4px"></i></a>
                         </div>
@@ -612,8 +610,6 @@
             <button onclick="switchTab('about')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">About Society</button>
             <button onclick="switchTab('others','projects')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Projects</button>
             <button onclick="switchTab('others','credits')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Credits</button>
-            <button onclick="switchTab('suggestion')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Suggestion Box</button>
-            <button onclick="switchTab('feedback')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Feedback</button>
             <button onclick="switchTab('contact')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Contact Us</button>
             <a href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer" class="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Past Papers <i class="fas fa-arrow-up-right-from-square" style="font-size:10px;margin-left:4px"></i></a>
         </div>
@@ -882,92 +878,6 @@
             </div>
         </div>
 
-        <!-- 7. SUGGESTION TAB -->
-        <div id="tab-suggestion" class="tab-content space-y-8">
-            <div class="text-center max-w-2xl mx-auto space-y-2">
-                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Suggestion Box</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Have an idea or a request? Suggest an event, a workshop, a change to the website or a way to improve the society. Want to share your experience instead? <button type="button" onclick="switchTab('feedback')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Give feedback</button>.</p>
-            </div>
-
-            <div class="max-w-2xl mx-auto w-full">
-                <form id="suggestionForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Category</label>
-                        <select id="sugCategory" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <option value="general">General idea</option>
-                            <option value="event">Event or workshop idea</option>
-                            <option value="website">Website improvement</option>
-                            <option value="academic">Academic or mentorship request</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Your Name (optional)</label>
-                    <input type="text" id="sugName" placeholder="Anonymous or Full Name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Email Address <span class="text-red-500">*</span></label>
-                    <input type="email" id="sugEmail" placeholder="you@example.com" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <p class="text-xs text-slate-400 mt-1">Required — we use this to respond to your suggestion.</p>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">Your suggestion</label>
-                    <textarea id="sugMessage" rows="5" placeholder="Describe your idea or request: what should we do, and why would it help?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
-                </div>
-
-                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="sugWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
-            </form>
-            </div>
-        </div>
-
-        <!-- FEEDBACK TAB: separate from the Suggestion Box. Nothing is public until an admin approves it. -->
-        <div id="tab-feedback" class="tab-content space-y-8">
-            <div class="text-center max-w-2xl mx-auto space-y-2">
-                <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Share Your Feedback</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Tell us about your experience with the society or this website: what worked, what did not. The team reads every message before anything is shown on the site. Want to propose something new instead? Use the <button type="button" onclick="switchTab('suggestion')" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">Suggestion Box</button>.</p>
-            </div>
-            <div class="max-w-2xl mx-auto w-full">
-                <form id="feedbackForm" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-                    <div class="grid sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="fbName" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your name <span class="text-red-600">*</span></label>
-                            <input type="text" id="fbName" maxlength="80" required autocomplete="name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label for="fbRole" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your role (optional)</label>
-                            <input type="text" id="fbRole" maxlength="80" placeholder="Student, alumnus, visitor" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="fbRating" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Rating (optional)</label>
-                        <select id="fbRating" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <option value="">No rating</option>
-                            <option value="5">5 out of 5</option>
-                            <option value="4">4 out of 5</option>
-                            <option value="3">3 out of 5</option>
-                            <option value="2">2 out of 5</option>
-                            <option value="1">1 out of 5</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="fbMessage" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your feedback <span class="text-red-600">*</span></label>
-                        <textarea id="fbMessage" rows="5" minlength="10" maxlength="600" required placeholder="What worked well, and what could be better?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">10 to 600 characters. Links are not accepted.</p>
-                    </div>
-                    <label class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
-                        <input type="checkbox" id="fbConsent" required class="mt-1 h-4 w-4 accent-[#8a2a2e]">
-                        <span>If the team approves it, my name, role and feedback may be shown publicly on this website.</span>
-                    </label>
-                    <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="fbWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
-                    <p class="form-status text-sm" role="status"></p>
-                    <button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Send feedback</button>
-                </form>
-            </div>
-        </div>
-
         <!-- OTHERS TAB: Projects and Credits sub-pages (/others and /others/credits) -->
         <div id="tab-others" class="tab-content space-y-8">
             <div class="space-y-2">
@@ -1052,7 +962,98 @@
                     <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="contactWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
                 </form>
             </div>
-        </div>
+        
+            <!-- Suggestion and Feedback: two forms behind one toggle, with the admin's photo beside them -->
+            <section class="contact-write" aria-labelledby="writeToUsTitle">
+                <div class="contact-write-head">
+                    <h2 id="writeToUsTitle" class="text-2xl font-extrabold text-slate-900 dark:text-white">Write to the team</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Pick what you want to send. A suggestion goes to the team to act on. Feedback is read first and only shown on the site if the team approves it.</p>
+                </div>
+                <div class="contact-toggle" role="group" aria-label="Choose a form">
+                    <button type="button" id="contactBtn-suggestion" aria-pressed="true" onclick="showContactForm('suggestion')">Suggestion</button>
+                    <button type="button" id="contactBtn-feedback" aria-pressed="false" onclick="showContactForm('feedback')">Feedback</button>
+                </div>
+                <div class="contact-write-grid">
+                    <figure class="contact-person" hidden>
+                        <div class="contact-person-frame"><img data-site-photo="contactPhoto" src="/assets/event-placeholder.svg" alt="" hidden loading="lazy" decoding="async"></div>
+                        <figcaption><strong id="contactPersonName"></strong><span id="contactPersonRole"></span></figcaption>
+                    </figure>
+                    <div class="contact-forms">
+                        <div id="contactPanel-suggestion">
+                            <p class="contact-form-intro">Have an idea or a request? Suggest an event, a workshop, a change to the website or a way to improve the society.</p>
+                            <form id="suggestionForm" class="contact-form bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                        <select id="sugCategory" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="general">General idea</option>
+                            <option value="event">Event or workshop idea</option>
+                            <option value="website">Website improvement</option>
+                            <option value="academic">Academic or mentorship request</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your Name (optional)</label>
+                    <input type="text" id="sugName" placeholder="Anonymous or Full Name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address <span class="text-red-500">*</span></label>
+                    <input type="email" id="sugEmail" placeholder="you@example.com" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <p class="text-xs text-slate-400 mt-1">Required — we use this to respond to your suggestion.</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your suggestion</label>
+                    <textarea id="sugMessage" rows="5" placeholder="Describe your idea or request: what should we do, and why would it help?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" required></textarea>
+                </div>
+
+                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="sugWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-status text-sm" role="status"></p><button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Submit</button>
+            </form>
+                        </div>
+                        <div id="contactPanel-feedback" hidden>
+                            <p class="contact-form-intro">Tell us about your experience with the society or this website: what worked, what did not.</p>
+                            <form id="feedbackForm" class="contact-form bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fbName" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your name <span class="text-red-600">*</span></label>
+                            <input type="text" id="fbName" maxlength="80" required autocomplete="name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label for="fbRole" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your role (optional)</label>
+                            <input type="text" id="fbRole" maxlength="80" placeholder="Student, alumnus, visitor" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="fbRating" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Rating (optional)</label>
+                        <select id="fbRating" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="">No rating</option>
+                            <option value="5">5 out of 5</option>
+                            <option value="4">4 out of 5</option>
+                            <option value="3">3 out of 5</option>
+                            <option value="2">2 out of 5</option>
+                            <option value="1">1 out of 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="fbMessage" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Your feedback <span class="text-red-600">*</span></label>
+                        <textarea id="fbMessage" rows="5" minlength="10" maxlength="600" required placeholder="What worked well, and what could be better?" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">10 to 600 characters. Links are not accepted.</p>
+                    </div>
+                    <label class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="fbConsent" required class="mt-1 h-4 w-4 accent-[#8a2a2e]">
+                        <span>If the team approves it, my name, role and feedback may be shown publicly on this website.</span>
+                    </label>
+                    <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input type="text" id="fbWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+                    <p class="form-status text-sm" role="status"></p>
+                    <button type="submit" disabled class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 font-bold text-white shadow-md transition">Send feedback</button>
+                </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+</div>
 
     </main>
 

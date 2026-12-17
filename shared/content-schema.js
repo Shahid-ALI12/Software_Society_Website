@@ -6,7 +6,7 @@ export const fields = {
  // `status` is the admin's call on whether an event is still to come or already
  // happened — the website's "Upcoming" / "Past Highlights" tabs follow it.
  // Events saved before this field existed fall back to deriving it from `date`.
- events: { title: 'Title', date: 'Date (YYYY-MM-DD)', status: 'Event status (upcoming = will happen, past = already happened)', category: 'Category', location: 'Location', link: 'Apply / registration link (https://...)', applyDeadline: 'Apply deadline (optional — last day to register)', description: 'Description', image: 'Photo URL', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
+ events: { title: 'Title', date: 'Date (YYYY-MM-DD)', status: 'Event status (upcoming = will happen, past = already happened)', category: 'Category', location: 'Location', link: 'Apply / registration link (https://...)', applyDeadline: 'Apply deadline (optional — last day to register)', description: 'Description', image: 'Desktop photo (wide, 16:9, best 1600 x 900 px)', imageMobile: 'Mobile photo (portrait, 4:5, best 1080 x 1350 px, optional)', alt: 'Photo description', photos: 'Event photos (comma-separated image URLs)' },
  notices: { title: 'Title', category: 'Tag (e.g. Membership, Bootcamp)', date: 'Date (optional)', description: 'Update text', attachment: 'Attached document (upload a PDF, or paste a Google Drive / Docs share link)', attachmentName: 'Document name shown on the button (optional)' },
  posts: { title: 'Title', author: 'Author', description: 'Summary', body: 'Article', image: 'Photo URL', alt: 'Photo description' },
  // displayOrder lets the admin choose who appears first on the homepage
@@ -30,7 +30,7 @@ export const fields = {
  // approves a pending submission. Only these fields are ever public: no email, no IP.
  feedback: { title: 'Name', role: 'Role (e.g. Student, Alumni)', message: 'Feedback', rating: 'Rating (1 to 5, optional)', displayOrder: 'Display order on Home (number, lower shows first)' }
 };
-export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)'};
+export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'Lab photo',society:'Society photo',campus4:'Campus photo 4 (optional)',campus5:'Campus photo 5 (optional)',campus6:'Campus photo 6 (optional)',ntuLogo:'NTU logo',societyLogo:'SE Society logo',daiLogo:'Department logo (DAI)',contactPhoto:'Contact page: admin / convener photo (portrait, 4:5, best 800 x 1000 px)'};
 // Editable text fields for the About page. The HOD/Convener welcome message
 // and biography used to live here as a fixed pair of hardcoded people — they
 // are now just regular Department Leadership entries (the `featured` kind,
@@ -41,7 +41,7 @@ export const settingFields = {hero:'Homepage banner',campus:'Campus photo',lab:'
 // values directly from the settings document (bypassing this list) to
 // migrate a site's existing data into the Leadership panel the first time
 // an admin opens it — those old keys just aren't editable here any more.
-export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description'};
+export const settingTextFields = {aboutIntro:'About page: introduction',aboutVision:'About page: vision',aboutMission:'About page: mission',aboutNtu:'About page: NTU description',aboutDai:'About page: Department of AI description',aboutSociety:'About page: SE Society description',contactName:'Contact page: name shown under the photo',contactRole:'Contact page: role shown under the name'};
 // Featured-people tabs rendered on the landing page. Order here controls on-page order.
 // The values are the labels shown in the UI; the keys are stored in the `group` field.
 // Where a Leadership person appears on Home: Senior and Junior leadership are large bars (photo, name, role, quote);

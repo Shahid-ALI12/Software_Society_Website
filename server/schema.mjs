@@ -68,9 +68,9 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>key==='image'?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>(key==='image'||key==='imageMobile')?imageURL(v,body.kind==='gallery'):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
- if(data.image&&!data.alt)throw invalid('Add a photo description before saving.');
+ if((data.image||data.imageMobile)&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');
  if(body.kind==='events' && (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date))||new Date(data.date).toISOString().slice(0,10)!==data.date))throw invalid('Choose a valid event date using the date picker.');
  // status: the admin decides whether the event is upcoming or a past highlight;

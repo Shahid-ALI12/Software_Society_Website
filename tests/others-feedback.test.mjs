@@ -95,39 +95,39 @@ test('Others has clean URLs: /others, /others/credits, and the page opens on the
   deep.window.close();
 });
 
-test('Suggestion, Feedback and Contact live in the Others menu (desktop and phone) and are no longer top-level', () => {
+test('Contact is in the Others menu; Suggestion and Feedback now live inside the Contact page', () => {
   const html = readFileSync('index.html', 'utf8');
-  for (const t of ['suggestion', 'feedback', 'contact']) {
-    assert.match(html, new RegExp(`data-others-item="${t}"`), t + ' is in the dropdown');
-    assert.doesNotMatch(html, new RegExp(`nav-btn" data-target="${t}"`), t + ' is not a top-level button');
-    assert.match(html, new RegExp(`onclick="switchTab\\('${t}'\\)" class="w-full`), t + ' is in the phone menu');
+  assert.match(html, /data-others-item="contact"/);
+  for (const t of ['suggestion', 'feedback']) {
+    assert.doesNotMatch(html, new RegExp(`data-others-item="${t}"`), t + ' is gone from the dropdown');
+    assert.doesNotMatch(html, new RegExp(`id="tab-${t}"`), t + ' no longer has its own page');
+    assert.match(html, new RegExp(`id="contactPanel-${t}"`), t + ' has a panel inside Contact');
   }
+  const contact = html.slice(html.indexOf('id="tab-contact"'), html.indexOf('</main>'));
+  assert.match(contact, /id="suggestionForm"/); assert.match(contact, /id="feedbackForm"/);
+  assert.match(contact, /idea or a request/); assert.match(contact, /experience/); assert.match(contact, /id="fbConsent"/);
+  assert.match(contact, /data-site-photo="contactPhoto"/);
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const sources = vercel.rewrites.map(r => r.source).join(' ');
   assert.match(sources, /others\/\(projects\|credits\|suggestion\|feedback\|contact\)/);
 });
 
-test('Suggestion and Feedback are clearly different forms', () => {
-  const html = readFileSync('index.html', 'utf8');
-  const suggestion = html.slice(html.indexOf('id="tab-suggestion"'), html.indexOf('id="tab-feedback"'));
-  assert.doesNotMatch(suggestion, /General Feedback|Website Feedback|Detailed Feedback/);
-  assert.match(suggestion, /idea or a request/);
-  const feedback = html.slice(html.indexOf('id="tab-feedback"'), html.indexOf('id="tab-others"'));
-  assert.match(feedback, /experience/); assert.match(feedback, /id="fbConsent"/);
-});
-
-test('Suggestion, Feedback and Contact open at /others/<name>, including from a typed or old address', async () => {
+test('Old Suggestion/Feedback addresses and links open the Contact page with that form showing', async () => {
   const dom = await home(live({})); const w = dom.window, d = w.document;
   w.switchTab('feedback');
-  assert.equal(w.location.pathname, '/others/feedback');
-  assert.ok(d.getElementById('tab-feedback').classList.contains('active'));
-  assert.equal(d.querySelector('[data-others-item=feedback]').getAttribute('aria-current'), 'page');
+  assert.equal(w.location.pathname, '/others/contact');
+  assert.ok(d.getElementById('tab-contact').classList.contains('active'));
+  assert.equal(d.getElementById('contactPanel-feedback').hidden, false);
+  assert.equal(d.getElementById('contactPanel-suggestion').hidden, true);
+  w.showContactForm('suggestion');
+  assert.equal(d.getElementById('contactPanel-suggestion').hidden, false);
   assert.ok(d.querySelector('.nav-btn[data-target=others]').classList.contains('active'), 'Others stays lit');
   w.close();
-  for (const [url, tab] of [['https://society.example/others/contact', 'contact'], ['https://society.example/suggestion', 'suggestion']]) {
+  for (const [url, form] of [['https://society.example/others/contact', 'suggestion'], ['https://society.example/suggestion', 'suggestion'], ['https://society.example/others/feedback', 'feedback']]) {
     const x = await home(live({}), url);
-    assert.ok(x.window.document.getElementById('tab-' + tab).classList.contains('active'), url);
-    assert.equal(x.window.location.pathname, '/others/' + tab, 'old address is rewritten to the new one');
+    assert.ok(x.window.document.getElementById('tab-contact').classList.contains('active'), url);
+    assert.equal(x.window.location.pathname, '/others/contact', 'old address is rewritten to the new one');
+    assert.equal(x.window.document.getElementById('contactPanel-' + form).hidden, false, url + ' shows ' + form);
     x.window.close();
   }
 });
@@ -174,7 +174,7 @@ test('Feedback form posts kind "feedback" with consent and a honeypot, and says 
   assert.equal(call.body.consent, true);
   assert.match(form.querySelector('.form-status').textContent, /only appear on the website after the team approves/);
   // The Suggestion Box is untouched and still its own form.
-  assert.ok(d.getElementById('suggestionForm')); assert.ok(d.getElementById('tab-suggestion'));
+  assert.ok(d.getElementById('suggestionForm')); assert.ok(d.getElementById('contactPanel-suggestion'));
   dom.window.close();
 });
 
@@ -438,7 +438,7 @@ test('alumni sample names are gone; the project never ships placeholder people',
 test('Others is a dropdown: click opens it, choosing an item opens that page and closes the menu', async () => {
   const dom = await home(live({})); const d = dom.window.document;
   const menu = d.getElementById('othersMenu'), trigger = menu.querySelector('[aria-haspopup]');
-  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 5);
+  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 3);
   // (jsdom does not run inline onclick attributes, so the page functions are called as the buttons would.)
   dom.window.toggleOthersMenu();
   assert.ok(menu.classList.contains('open')); assert.equal(trigger.getAttribute('aria-expanded'), 'true');
@@ -449,7 +449,7 @@ test('Others is a dropdown: click opens it, choosing an item opens that page and
   dom.window.toggleOthersMenu(); d.body.click();
   assert.ok(!menu.classList.contains('open'));
   // Phone menu lists the two pages directly.
-  assert.match(d.getElementById('mobileMenu').textContent, /Projects[\s\S]*Credits[\s\S]*Suggestion Box[\s\S]*Feedback[\s\S]*Contact Us/);
+  assert.match(d.getElementById('mobileMenu').textContent, /Projects[\s\S]*Credits[\s\S]*Contact Us/);
   dom.window.close();
 });
 
@@ -1001,5 +1001,27 @@ test('a photo that cannot load shows a reason under the picker instead of a sile
   url.value = '/api/portal?action=media&id=' + 'a'.repeat(32); url.dispatchEvent(new dom.window.Event('input'));
   box.querySelector('img.photo-preview').dispatchEvent(new dom.window.Event('error'));
   assert.match(box.querySelector('[role=status]').textContent, /preview could not load/);
+  dom.window.close();
+});
+
+// ---------- Event images and deadline warning ----------
+test('events accept a separate mobile photo and reject an unsafe one', () => {
+  const base = { title: 'E', date: '2099-01-01', image: 'https://example.com/a.jpg', imageMobile: 'https://example.com/b.jpg', alt: 'x' };
+  assert.equal(validateContent({ kind: 'events', status: 'published', data: base }).data.imageMobile, 'https://example.com/b.jpg');
+  assert.throws(() => validateContent({ kind: 'events', status: 'published', data: { ...base, imageMobile: 'javascript:alert(1)' } }));
+});
+
+test('events show a red warning when the deadline or the event is within 2 days', async () => {
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dom = await home(live({ events: [
+    it('a', { title: 'Soon Deadline', date: day(20), status: 'upcoming', link: 'https://forms.gle/a', applyDeadline: day(1), category: 'workshop' }),
+    it('b', { title: 'Starts Soon', date: day(2), status: 'upcoming', category: 'workshop' }),
+    it('c', { title: 'Far Away', date: day(30), status: 'upcoming', category: 'workshop' }),
+  ] }));
+  const d = dom.window.document;
+  const urgent = [...d.querySelectorAll('.event-urgent')].map(n => n.textContent);
+  assert.ok(urgent.includes('Deadline tomorrow'), urgent.join());
+  assert.ok(urgent.includes('In 2 days'), urgent.join());
+  assert.equal(urgent.length, 2);
   dom.window.close();
 });

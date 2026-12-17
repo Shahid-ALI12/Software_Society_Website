@@ -103,7 +103,30 @@ function renderHome(){
 function eventStatus(e){const today=new Date().toISOString().slice(0,10);if(e.status==='past'||(/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&e.date<today))return 'past';return 'upcoming';}
 // Status chip shown on every event card and in the details modal so the
 // website visibly reflects the admin's past/upcoming classification.
-function statusChip(s){return `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Ended'}</span>`;}
+// Days from today (local time) to a YYYY-MM-DD date; negative once it has passed.
+function daysUntil(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return null;const n=new Date(),[y,m,day]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,day)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);}
+// Red warning for an upcoming event: the apply deadline or the event itself is within 2 days.
+// The deadline wins because it is the sooner thing a visitor can still act on.
+function urgentLabel(e){
+ if(eventStatus(e)!=='upcoming')return '';
+ const dl=daysUntil(e.applyDeadline);
+ if(dl!==null&&dl>=0&&dl<=2&&applyLink(e))return dl===0?'Deadline today':dl===1?'Deadline tomorrow':'Deadline in 2 days';
+ const ev=daysUntil(e.date);
+ if(ev!==null&&ev>=0&&ev<=2)return ev===0?'Happening today':ev===1?'Tomorrow':'In 2 days';
+ return '';
+}
+function statusChip(e){
+ const s=eventStatus(e),hot=urgentLabel(e);
+ if(hot)return `<span class="event-urgent text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">${esc(hot)}</span>`;
+ return `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${s==='upcoming'?'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300':'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${s==='upcoming'?'Upcoming':'Ended'}</span>`;
+}
+// Event photos: a wide desktop picture and an optional portrait picture for phones.
+// Whichever one exists is used everywhere; with both, phones (under 640px) get the portrait one.
+const evUrl=e=>safeImage(e.image)||safeImage(e.imageMobile);
+function evPicture(e,imgClass,alt,extra=''){
+ const d=safeImage(e.image),m=safeImage(e.imageMobile),main=d||m;if(!main)return '';
+ return `<picture>${d&&m?`<source media="(max-width:639px)" srcset="${esc(m)}">`:''}<img src="${esc(main)}" alt="${esc(alt)}" class="${imgClass}" ${extra}></picture>`;
+}
 // Registration only makes sense before an event happens: past events keep
 // their photos, details and "Ended" chip, but never an Apply Now button.
 // An optional applyDeadline (last day to register) hides the button too,
@@ -139,11 +162,11 @@ function applyButtonHTML(e,variant){
 // Event card markup — shared by the Events & Gallery grid and the homepage
 // "Explore Events" preview grid.
 function eventCardHTML(e){
- const url=safeImage(e.image),photos=safeImageList(e.photos);
+ const url=evUrl(e),photos=safeImageList(e.photos);
  return `<div class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 cursor-pointer${eventStatus(e)==='past'?' event-ended':''}" data-event-id="${esc(e.id)}" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
-  ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(e.alt||e.title)}" class="w-full h-48 object-cover"></div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
+  ${url?`<div class="blog-image">${evPicture(e,'w-full h-56 sm:h-48 object-cover',e.alt||e.title)}</div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
   <div class="p-4 space-y-2">
-   <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(eventStatus(e))}</div>
+   <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(e)}</div>
    <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
    ${catLabel(e)?`<p class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(e))}</p>`:''}
    <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
@@ -175,14 +198,14 @@ function renderEvents(){
  if($('eventsHeading'))$('eventsHeading').textContent={all:'All Events',upcoming:'Upcoming Events',past:'Past Highlights'}[state.eventFilter]||'All Events';
  renderEventSections(list,eventCardHTML,allEvents.length);
  // Render slideshow with all events that have images
- renderSlideshowInto('events',allEvents.filter(e=>safeImage(e.image)));
+ renderSlideshowInto('events',allEvents.filter(e=>evUrl(e)));
 }
 // Homepage "Explore Events" preview: a small auto-rotating slideshow of
 // UPCOMING events only (past/completed events stay out of the homepage
 // teaser — they're still visible under "Past Highlights" on the Events
 // tab). The full grid of events stays on the Events tab only.
 function renderHomeEvents(){
- const upcomingWithImages=content('events').filter(e=>safeImage(e.image)&&eventStatus(e)==='upcoming');
+ const upcomingWithImages=content('events').filter(e=>evUrl(e)&&eventStatus(e)==='upcoming');
  const section=$('homeEventsSection');if(section)section.hidden=!upcomingWithImages.length;
  renderSlideshowInto('home',upcomingWithImages);
 }
@@ -212,7 +235,7 @@ function renderSlideshowInto(key,events){
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
  const compact=ids.height<300;
  track.innerHTML=events.map(e=>{
-  const url=safeImage(e.image);
+  const url=evUrl(e);
   // overflow-hidden on EACH slide is required: the blurred cover copy is
   // scaled 1.15x so its edges stay soft, and without per-slide clipping the
   // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
@@ -220,7 +243,7 @@ function renderSlideshowInto(key,events){
   return `<div class="shrink-0 w-full relative overflow-hidden" style="height:${ids.height}px;background:#0f172a;">
    ${url?`<img src="${esc(url)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(28px) saturate(1.3);transform:scale(1.15);">
    <div class="absolute inset-0" style="background:rgba(2,6,23,.45);"></div>
-   <img src="${esc(url)}" alt="${esc(e.alt||e.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain">`:''}
+   ${evPicture(e,'absolute inset-0 w-full h-full object-contain',e.alt||e.title,'loading="lazy" decoding="async"')}`:''}
    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
    <div class="absolute bottom-0 left-0 right-0 ${compact?'p-3':'p-6'} text-white flex flex-wrap items-end justify-between gap-2">
     <div>${compact?'':`<p class="text-xs text-brand-300 font-semibold mb-1">${esc(e.date)}</p>`}<h3 class="${compact?'text-sm font-bold':'text-xl font-bold'}">${esc(e.title)}</h3>${compact?'':`<p class="text-sm text-slate-200 mt-1">${esc(e.location||'')}</p>`}</div>
@@ -268,12 +291,12 @@ document.addEventListener('click',e=>{
 });
 function openEventModal(ev){
  const content2=$('bioModalContent');if(!content2)return;
- const url=safeImage(ev.image),photos=safeImageList(ev.photos),applyHtml=applyButtonHTML(ev,'modal');
+ const url=evUrl(ev),photos=safeImageList(ev.photos),applyHtml=applyButtonHTML(ev,'modal');
  content2.innerHTML=`
   <div class="space-y-4">
-   ${url?`<img src="${esc(url)}" alt="${esc(ev.alt||ev.title)}" class="w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800">`:''}
+   ${url?evPicture(ev,'w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800',ev.alt||ev.title):''}
    <div class="text-center">
-    <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(eventStatus(ev))}${catLabel(ev)?`<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(ev))}</span>`:''}</div>
+    <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(ev)}${catLabel(ev)?`<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(ev))}</span>`:''}</div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
     ${ev.location?`<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="fas fa-map-marker-alt mr-1"></i>${esc(ev.location)}</p>`:''}
    </div>
@@ -541,13 +564,19 @@ function openBioModal(member){
 // Restore the address after the 404 page's safety-net redirect (see public/404.html): "/?redirect=/others/credits"
 // becomes "/others/credits" again. Only a plain same-site path is accepted, never another site.
 {const wanted=new URLSearchParams(window.location.search).get('redirect');if(wanted&&/^\/[a-z]+(\/[a-z]+)?\/?$/.test(wanted))window.history.replaceState(null,'',wanted);}
-const tabPaths=['home','events','notices','cabinet','alumni','about','suggestion','feedback','contact','others'];
+const tabPaths=['home','events','notices','cabinet','alumni','about','contact','others'];
 // The Notices tab is called Updates on the site: its address is /updates (the old /notices address still opens it).
 const tabSlugs={notices:'updates'};
 // Others has two content pages (/others/projects, /others/credits); Suggestion, Feedback and Contact also live
 // in the Others menu, so their addresses are /others/<name>.
 const othersSubs=['projects','credits'];
-const othersTabs=['suggestion','feedback','contact'];
+const othersTabs=['contact'];
+// Suggestion and Feedback are two forms inside the Contact page. Old links to them still work and open Contact with that form showing.
+const contactForms=['suggestion','feedback'];
+function showContactForm(which){
+ if(!contactForms.includes(which))which='suggestion';state.contactForm=which;
+ for(const f of contactForms){const panel=$('contactPanel-'+f),btn=$('contactBtn-'+f);if(panel)panel.hidden=f!==which;if(btn)btn.setAttribute('aria-pressed',String(f===which));}
+}
 function pathForTab(tab,sub){return tab==='home'?'/':tabSlugs[tab]?'/'+tabSlugs[tab]:othersTabs.includes(tab)?'/others/'+tab:tab==='others'?'/others/'+(sub==='credits'?'credits':'projects'):'/'+tab;}
 function applyOthers(sub){
  if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
@@ -565,6 +594,7 @@ function applyTab(tab,sub){
  document.querySelectorAll('[data-others-item]').forEach(b=>{if(b.dataset.othersItem===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 function switchTab(tab,sub){
+ if(contactForms.includes(tab)){showContactForm(tab);tab='contact';}
  applyTab(tab,sub);
  $('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
  // Push tab changes to history so the phone's native back button (and our
@@ -581,7 +611,10 @@ function goBack(){if(history.state?.tab&&history.state.tab!=='home'){window.hist
 function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 // Work out which tab a URL path points at: "/events" -> "events", "/" (or
 // anything we don't recognise, e.g. a stray trailing slash) -> "home".
-function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');if(parts[0]==='others'&&othersTabs.includes(parts[1]))return {tab:parts[1],sub:'projects'};
+function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');
+ const old=contactForms.includes(parts[0])?parts[0]:parts[0]==='others'&&contactForms.includes(parts[1])?parts[1]:'';
+ if(old){showContactForm(old);return {tab:'contact',sub:'projects'};}
+ if(parts[0]==='others'&&othersTabs.includes(parts[1]))return {tab:parts[1],sub:'projects'};
  const tab=parts[0]==='updates'?'notices':tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
 // Switch between Projects and Credits without scrolling the page back to the top.
 function switchOthers(sub){applyOthers(sub);const path=pathForTab('others',state.othersSub);if(window.location.pathname!==path)history.pushState({tab:'others',sub:state.othersSub},'',path);}
@@ -602,7 +635,7 @@ function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,
 function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
 function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
-Object.assign(window,{filterEventCategory,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit});
+Object.assign(window,{filterEventCategory,showContactForm,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));
@@ -643,6 +676,7 @@ try{
  if(settingsResult){
   const settings=settingsResult.data;state.session=settings?.currentSession||'2026-2027';state.settings=settings;
   document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
+  {const t=settings?.texts||{};const n=$('contactPersonName'),r=$('contactPersonRole');if(n)n.textContent=t.contactName||'';if(r)r.textContent=t.contactRole||'';}
   const grid=$('aboutInfraGrid');if(grid){grid.querySelectorAll('[data-extra-tile]').forEach(n=>n.remove());[4,5,6].forEach(n=>{const p=settings?.photos?.['campus'+n];const u=p?.url&&safeImage(p.url);if(!u)return;const d=document.createElement('div');d.dataset.extraTile='1';d.dataset.photoTile='';d.className='group relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800';const im=document.createElement('img');im.src=u;im.alt=p.alt||'Campus photo';im.loading='lazy';im.className='w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition duration-300';d.append(im);grid.append(d);});}
   const infra=$('aboutInfra');if(infra)infra.hidden=!infra.querySelector('[data-photo-tile]:not([hidden])');
  }
