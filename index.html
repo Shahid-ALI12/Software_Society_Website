@@ -670,20 +670,6 @@
             </section>
 
             <!-- Explore Events Section (home preview — compact, just the slideshow) -->
-            <section class="reveal-up space-y-4" id="homeEventsSection">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Explore Events</h2>
-                    <button onclick="switchTab('events')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 shrink-0"><i class="fas fa-calendar-alt text-xs"></i> View All</button>
-                </div>
-
-                <!-- Event Slideshow (auto-rotating) — compact preview, same slideshow as the Events tab -->
-                <div id="homeEventSlideshow" class="relative rounded-2xl overflow-hidden shadow-lg" style="min-height:180px;max-height:240px;">
-                    <div id="homeSlideshowTrack" class="flex transition-transform duration-700 ease-in-out" style="height:100%;"></div>
-                    <button id="homeSlidePrev" type="button" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
-                    <button id="homeSlideNext" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
-                    <div id="homeSlideDots" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10"></div>
-                </div>
-            </section>
 
             <!-- What people are saying: approved feedback only (admin chooses which items show and in what order) -->
             <section id="feedbackSection" class="reveal-up space-y-6" hidden>
@@ -697,14 +683,31 @@
                 <div id="feedbackGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
 
-            <!-- Featured Blog / Articles -->
+            <!-- Featured Blog / Articles, with the events preview and the pitch note beside them -->
             <section class="reveal-up space-y-6">
                 <div class="section-head">
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Featured Blogs &amp; Insights</h2>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Stories, guides and trends from the society.</p>
                 </div>
-                <div class="grid md:grid-cols-3 gap-6" id="blogGrid">
-                    <!-- Populated dynamically -->
+                <div class="home-split">
+                    <div class="grid sm:grid-cols-2 gap-6 content-start" id="blogGrid">
+                        <!-- Populated dynamically -->
+                    </div>
+                    <aside class="home-side">
+                        <section id="homeEventsSection" class="space-y-3">
+                            <div class="flex items-center justify-between gap-3">
+                                <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Explore Events</h2>
+                                <button onclick="switchTab('events')" class="btn-glass px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-2 shrink-0"><i class="fas fa-calendar-alt text-xs"></i> View All</button>
+                            </div>
+                            <div id="homeEventSlideshow" class="relative rounded-2xl overflow-hidden shadow-lg">
+                    <div id="homeSlideshowTrack" class="flex transition-transform duration-700 ease-in-out" style="height:100%;"></div>
+                    <button id="homeSlidePrev" type="button" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button id="homeSlideNext" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10 text-sm" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                    <div id="homeSlideDots" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10"></div>
+                </div>
+                        </section>
+                        <div class="home-pitch"><p>Have a story to share?</p><button type="button" class="blog-pitch" onclick="switchTab('suggestion')">Pitch a story</button></div>
+                    </aside>
                 </div>
             </section>
 
@@ -725,7 +728,7 @@
             </div>
 
             <!-- Event Slideshow (auto-rotating) -->
-            <div id="eventSlideshow" class="relative rounded-2xl overflow-hidden shadow-xl" style="min-height:280px;max-height:400px;">
+            <div id="eventSlideshow" class="relative rounded-2xl overflow-hidden shadow-xl" >
                 <div id="slideshowTrack" class="flex transition-transform duration-700 ease-in-out" style="height:100%;"></div>
                 <!-- Nav arrows -->
                 <button id="slidePrev" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition z-10" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>

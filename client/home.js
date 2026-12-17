@@ -87,9 +87,8 @@ function avatar(m){
 }
 function blogFill(n,html){
  const pitch='<button type="button" class="blog-pitch" onclick="switchTab(\'suggestion\')">Pitch a story</button>';
- if(!n)return `<div class="blog-empty rounded-2xl md:col-span-3 grid md:grid-cols-2 gap-6 items-center"><div class="space-y-3"><h3 class="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">The first stories are being written</h3><p class="text-sm text-slate-600 dark:text-slate-300">Event recaps, student projects and practical guides from society members will appear here. Have something worth sharing? Send it through the suggestion box and the team will help you publish it.</p>${pitch}</div><ul class="blog-topics"><li><i class="fas fa-calendar-check"></i><span><strong>Event recaps</strong>What happened, what was built, who won.</span></li><li><i class="fas fa-code"></i><span><strong>Student projects</strong>Final-year and side projects, explained.</span></li><li><i class="fas fa-book-open"></i><span><strong>Guides</strong>Interview prep, tools and career advice.</span></li></ul></div>`;
- if(n>=3)return html;
- return html+`<div class="blog-empty rounded-2xl ${n===1?'md:col-span-2':''} flex flex-col justify-center space-y-3"><h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white">More stories are coming</h3><p class="text-sm text-slate-600 dark:text-slate-300">Want to see your event, project or advice here? Tell us about it.</p>${pitch}</div>`;
+ if(!n)return `<div class="blog-empty rounded-2xl sm:col-span-2 grid gap-6"><div class="space-y-3"><h3 class="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">The first stories are being written</h3><p class="text-sm text-slate-600 dark:text-slate-300">Event recaps, student projects and practical guides from society members will appear here. Have something worth sharing? Use the Pitch a story button and the team will help you publish it.</p></div><ul class="blog-topics"><li><i class="fas fa-calendar-check"></i><span><strong>Event recaps</strong>What happened, what was built, who won.</span></li><li><i class="fas fa-code"></i><span><strong>Student projects</strong>Final-year and side projects, explained.</span></li><li><i class="fas fa-book-open"></i><span><strong>Guides</strong>Interview prep, tools and career advice.</span></li></ul></div>`;
+ return html;
 }
 // Every item appears once: duplicates by id are dropped, and posts that share the same
 // title and author collapse into the first one (real posts come before samples).
@@ -241,8 +240,8 @@ function renderHomeEvents(){
 // own DOM ids, its own slide height and its own rotation state so the two
 // run independently (the home version is a smaller, compact preview).
 const slideIds={
- events:{wrap:'eventSlideshow',track:'slideshowTrack',dots:'slideDots',prev:'slidePrev',next:'slideNext',height:340},
- home:{wrap:'homeEventSlideshow',track:'homeSlideshowTrack',dots:'homeSlideDots',prev:'homeSlidePrev',next:'homeSlideNext',height:200}
+ events:{wrap:'eventSlideshow',track:'slideshowTrack',dots:'slideDots',prev:'slidePrev',next:'slideNext',height:0},
+ home:{wrap:'homeEventSlideshow',track:'homeSlideshowTrack',dots:'homeSlideDots',prev:'homeSlidePrev',next:'homeSlideNext',height:0}
 };
 const slideStates={};
 function renderSlideshowInto(key,events){
@@ -259,14 +258,14 @@ function renderSlideshowInto(key,events){
  // object-cover fill zooms portrait photos into a giant cropped slice.
  // Instead the photo is shown in full (object-contain, centred) over a
  // blurred cover copy of itself, so ANY aspect ratio looks intentional.
- const compact=ids.height<300;
+ const compact=key==='home';
  track.innerHTML=events.map(e=>{
   const url=evUrl(e);
   // overflow-hidden on EACH slide is required: the blurred cover copy is
   // scaled 1.15x so its edges stay soft, and without per-slide clipping the
   // scaled copy bleeds ~7.5% of the band into the NEIGHBOURING slide —
   // e.g. the orange Sufi Night backdrop tinting the edges of the DAI slide.
-  return `<div class="shrink-0 w-full relative overflow-hidden" style="height:${ids.height}px;background:#0f172a;">
+  return `<div class="shrink-0 w-full relative overflow-hidden" style="aspect-ratio:16/9;background:#0f172a;">
    ${url?`<img src="${esc(url)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(28px) saturate(1.3);transform:scale(1.15);">
    <div class="absolute inset-0" style="background:rgba(2,6,23,.45);"></div>
    ${evPicture(e,'absolute inset-0 w-full h-full object-contain',e.alt||e.title,'loading="lazy" decoding="async"')}`:''}

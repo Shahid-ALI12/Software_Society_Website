@@ -458,7 +458,7 @@ test('Home order: faculty (HOD, convener, leadership) comes before Events', () =
   const at = id => html.indexOf(id);
   assert.ok(at('id="hod-name"') < at('id="featuredSection"'));
   assert.ok(at('id="featuredSection"') < at('id="homeEventsSection"'));
-  assert.ok(at('id="homeEventsSection"') < at('id="feedbackSection"'));
+  assert.ok(at('id="feedbackSection"') < at('id="homeEventsSection"'));
 });
 
 test('writes only accept the exact site origin: look-alike vercel projects are refused', async () => {
