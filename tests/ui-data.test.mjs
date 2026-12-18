@@ -135,9 +135,9 @@ test('past events never show an Apply Now button (grid, slideshow or modal) and 
  assert.match(track.textContent,/Done/);
  // Details modal: opens fine, shows no Apply link, shows Done instead.
  card.click();
- assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
- assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
- assert.match(d.getElementById('bioModalContent').textContent,/Done/);
+ assert.ok(d.getElementById('tab-event').classList.contains('active')); // event opens its own page
+ assert.equal(d.querySelectorAll('#eventPageBody a[target="_blank"]').length,0);
+ assert.match(d.getElementById('eventPageBody').textContent,/Done/);
  dom.window.close();
 });
 
@@ -157,8 +157,8 @@ test('an upcoming event stops showing Apply Now once its registration deadline p
  assert.match(d.querySelector('[data-event-id="2"]').textContent,/Upcoming/); // event itself is not "Ended"
  // Expired-deadline event: details modal opens fine but offers no Apply button.
  d.querySelector('[data-event-id="2"]').click();
- assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
- assert.equal(d.querySelectorAll('#bioModalContent a[target="_blank"]').length,0);
+ assert.ok(d.getElementById('tab-event').classList.contains('active')); // event opens its own page
+ assert.equal(d.querySelectorAll('#eventPageBody a[target="_blank"]').length,0);
  dom.window.close();
 });
 
@@ -167,8 +167,8 @@ test('event details modal shows the Apply Now button for events with a valid lin
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:kind==='events'?{items,nextCursor:null}:{items:[],nextCursor:null});
  const d=dom.window.document;
  d.querySelector('[data-event-id="1"]').click();
- assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
- const apply=d.querySelector('#bioModalContent a[target="_blank"]');
+ assert.ok(d.getElementById('tab-event').classList.contains('active')); // event opens its own page
+ const apply=d.querySelector('#eventPageBody a[target="_blank"]');
  assert.ok(apply);
  assert.equal(apply.href,'https://www.eventbrite.com/e/test');
  dom.window.close();
@@ -192,16 +192,15 @@ test('event photos render as card thumbnails and a modal gallery; unsafe URLs ar
  // Details modal: full gallery with every safe photo.
  d.getElementById('lightboxModal').querySelector('button').click(); // close lightbox
  card.click();
- const gallery=d.querySelectorAll('#bioModalContent [data-photo]');
+ const gallery=d.querySelectorAll('#eventPageBody [data-photo]');
  assert.equal(gallery.length,5);
- assert.ok(d.querySelector('#bioModalContent p')?.textContent.match(/Event Photos/)||d.getElementById('bioModalContent').textContent.includes('Event Photos'));
+ assert.ok(d.querySelector('#eventPageBody p')?.textContent.match(/Event Photos/)||d.getElementById('eventPageBody').textContent.includes('Event Photos'));
  // Stacking: the lightbox must paint ABOVE the details modal (both fixed), so a
  // photo tapped inside the modal gallery opens on top — z-[60] vs z-50.
  gallery[0].click();
  assert.ok(!d.getElementById('lightboxModal').classList.contains('hidden'));
- assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
+ assert.ok(d.getElementById('tab-event').classList.contains('active'));
  assert.ok(d.getElementById('lightboxModal').className.includes('z-[60]'));
- assert.ok(d.getElementById('bioModal').className.includes('z-50'));
  dom.window.close();
 });
 

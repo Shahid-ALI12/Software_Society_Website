@@ -21,6 +21,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/events/:id",
+      "destination": "/index.html"
+    },
+    {
       "source": "/others/(projects|credits|suggestion|feedback|contact)",
       "destination": "/index.html"
     }

@@ -80,7 +80,7 @@ function image(data,classes='w-full h-56 sm:h-64 object-cover'){const url=safeIm
 // Default avatar when a member has no photo: a plain silhouette in the brand
 // colours, differing by gender so it never looks like a broken image.
 function avatar(m){
- if(safeImage(m.image))return image(m,'w-full h-full');
+ if(safeImage(m.image))return image(m,'w-full h-full object-cover');
  const hair=m.gender==='female'?'<path d="M27 44c0-19 9-30 23-30s23 11 23 30v24c0 4-7 6-11 3V48H38v23c-4 3-11 1-11-3z" fill="#72242a"/>':m.gender==='male'?'<path d="M32 38c0-13 8-21 18-21s18 8 18 21c-5-6-11-9-18-9s-13 3-18 9z" fill="#72242a"/>':'';
  const face=m.gender==='female'?'<circle cx="50" cy="44" r="15" fill="#c98f8c"/>':'<circle cx="50" cy="40" r="16" fill="#c98f8c"/>';
  return `<svg viewBox="0 0 100 100" class="w-full h-full" role="img" aria-label="Default photo"><rect width="100" height="100" fill="#f5e4e2"/>${m.gender==='female'?hair:''}<path d="M14 100c0-23 16-34 36-34s36 11 36 34z" fill="#8a2a2e"/>${face}${m.gender==='male'?hair:''}</svg>`;
@@ -97,7 +97,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();initRevealOnScroll();staggerIn();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();renderEventPage();initRevealOnScroll();staggerIn();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -311,15 +311,14 @@ document.addEventListener('click',e=>{
  const card=e.target.closest('[data-event-id]');
  if(card){
   const ev=content('events').find(x=>x.id===card.dataset.eventId);
-  if(ev)openEventModal(ev);
+  if(ev)openEventPage(ev);
  }
 });
-function openEventModal(ev){
- const content2=$('bioModalContent');if(!content2)return;
+function eventDetailHTML(ev){
  const url=evUrl(ev),photos=safeImageList(ev.photos),applyHtml=applyButtonHTML(ev,'modal');
- content2.innerHTML=`
+ return `
   <div class="space-y-4">
-   ${url?evPicture(ev,'w-full max-h-72 object-contain rounded-xl bg-slate-100 dark:bg-slate-800',ev.alt||ev.title):''}
+   ${url?evPicture(ev,'w-full max-h-[28rem] object-contain rounded-xl bg-slate-100 dark:bg-slate-800',ev.alt||ev.title):''}
    <div class="text-center">
     <div class="flex items-center justify-center gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(ev.date)}</p>${statusChip(ev)}${catLabel(ev)?`<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(ev))}</span>`:''}</div>
     <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">${esc(ev.title)}</h2>
@@ -338,8 +337,23 @@ function openEventModal(ev){
    ${applyHtml?`<div class="text-center pt-2">${applyHtml}</div>`:''}
   </div>
  `;
- openModal('bioModal');
 }
+// Every event has its own full page and shareable link: /events/<id>.
+function openEventPage(ev){
+ state.eventId=ev.id;renderEventPage();
+ const path='/events/'+encodeURIComponent(ev.id);
+ applyTab('event');window.scrollTo({top:0});
+ if(window.location.pathname!==path)history.pushState({tab:'event',eventId:ev.id},'',path);
+}
+function renderEventPage(){
+ const box=$('eventPageBody');if(!box)return;
+ if(!state.eventId){box.innerHTML='';return;}
+ const ev=content('events').find(x=>x.id===state.eventId);
+ if(!ev){box.innerHTML=`<p class="empty-state">${state.live?'This event could not be found. It may have been removed.':'Loading event\u2026'}</p>`;document.title='Event | SE Society NTU';return;}
+ document.title=ev.title+' | SE Society NTU';
+ box.innerHTML=eventDetailHTML(ev);
+}
+function copyEventLink(){const url=window.location.origin+'/events/'+encodeURIComponent(state.eventId||'');(navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>showToast('Event link copied.'),()=>showToast(url));}
 function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p>${safeLink(n.attachment)?`<a href="${esc(safeLink(n.attachment))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-file-lines"></i> ${esc(n.attachmentName||'Open document')}</a>`:''}</article>`).join('')||empty;}
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
@@ -427,7 +441,7 @@ function renderFeatured(){
  tabs.replaceChildren(...['all',...groups].map(g=>{const b=document.createElement('button');b.type='button';b.className='featured-tab'+(g===state.featuredGroup?' active':'');b.textContent=g==='all'?'All':featuredGroups[g];b.dataset.group=g;b.setAttribute('aria-pressed',String(g===state.featuredGroup));b.onclick=()=>{state.featuredGroup=g;renderFeatured();};return b;}));
  const shown=state.featuredGroup==='all'?all:all.filter(p=>p.group===state.featuredGroup);
  state.leaders=shown;
- $('featuredPanel').innerHTML=shown.map((p,i)=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center"${p.bio||p.link?` tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(${i});}"`:''}><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('');
+ $('featuredPanel').innerHTML=shown.map((p,i)=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(${i});}"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('');
 }
 // Opens the biography window for a person shown in the leadership grid or a message block.
 function openLeader(i){const p=i<0?(state.messageLeaders||[])[-i-1]:(state.leaders||[])[i];if(p)openBioModal(p);}
@@ -445,7 +459,7 @@ function renderLeadershipBars(){
   return `<section class="reveal-up message-card${tone==='emerald'?' convenier':''} rounded-2xl ${pad} border border-slate-200 dark:border-slate-800">
    ${p.message?'<span class="quote-mark" aria-hidden="true">&rdquo;</span>':''}
    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pl-3">
-    <div class="photo-frame ${photoSize}"${p.bio||p.link?` style="cursor:pointer" title="Click to view biography" onclick="openLeader(-${i+1})"`:''}><img src="${esc(src)}" data-fallback="/assets/avatar-hod.svg" alt="${esc(p.alt||p.title)}"></div>
+    <div class="photo-frame ${photoSize}" style="cursor:pointer" title="Click to view biography" onclick="openLeader(-${i+1})"><img src="${esc(src)}" data-fallback="/assets/avatar-hod.svg" alt="${esc(p.alt||p.title)}"></div>
     <div class="space-y-4 text-center md:text-left flex-1">
      ${p.message?`<span class="pill-badge ${tone}"><span class="dot"></span>Message</span><p class="msg-text italic">\u201C${esc(p.message)}\u201D</p>`:''}
      <div class="${p.message?'pt-2 border-t border-slate-200 dark:border-slate-700':''}"><p class="msg-name ${p.message?'mt-3':''}">${esc(p.title)}</p><p class="msg-title mt-1">${esc(p.role)}</p></div>
@@ -453,7 +467,7 @@ function renderLeadershipBars(){
    </div>
   </section>`;};
  // Card-style section: photo, name, role, short quote.
- const card=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4"${p.bio||p.link?` tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"`:''}><div class="w-20 h-20 rounded-full overflow-hidden flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
+ const card=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"><div class="avatar-ring w-20 h-20 flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
  const heading=t=>`<h2 class="text-2xl font-bold text-slate-900 dark:text-white">${esc(t)}</h2>`;
  let html='';
  for(const tier of tiers){
@@ -493,7 +507,7 @@ function renderCredits(){
   // Minimal card — photo, name and quote only, like the leadership strip.
   // Role, studies (semester/section) and links live in the profile modal
   // that opens on click/tap, same interaction as the cabinet biographies.
-  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view profile" aria-label="View profile of ${esc(c.title)}" data-credit-index="${i}"><div class="avatar-ring w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}</article>`;}).join('');
+  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(c.title)}" data-credit-index="${i}"><div class="avatar-ring zoom-on-hover w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}</article>`;}).join('');
 }
 // Credits profile modal — mirrors the cabinet/leadership biography modal but
 // shows the member's studies (semester, section), quote and their links with
@@ -522,6 +536,7 @@ function openCreditModal(c){
    </div>
   </div>
   ${c.quote?`<blockquote class="text-center text-base leading-relaxed text-slate-700 dark:text-slate-200 italic whitespace-pre-wrap pt-1">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}
+  ${c.bio?`<div class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap${c.quote?' pt-2 border-t border-slate-200 dark:border-slate-800':''}">${esc(c.bio)}</div>`:''}
   ${link?`<div class="pt-4 border-t border-slate-200 dark:border-slate-800 text-center"><p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Find ${esc(c.title)} on:</p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-brand-700 dark:text-brand-300 text-sm font-semibold hover:bg-brand-700 hover:text-white dark:hover:bg-brand-600 dark:hover:text-white transition"><i class="${icon}" aria-hidden="true"></i>${esc(brand)} &#183; ${esc(host)}</a></div>`:''}
  `;
  openModal('bioModal');
@@ -599,14 +614,14 @@ function applyTab(tab,sub){
  document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));
  // The Others menu button stays lit for every page inside it (Projects, Credits, Suggestion, Feedback, Contact).
  const inOthers=tab==='others'||othersTabs.includes(tab);
- document.querySelectorAll('.nav-btn').forEach(b=>{const on=b.dataset.target===tab||(inOthers&&b.dataset.target==='others');b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');});
+ document.querySelectorAll('.nav-btn').forEach(b=>{const on=b.dataset.target===tab||(tab==='event'&&b.dataset.target==='events')||(inOthers&&b.dataset.target==='others');b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');});
  const current=tab==='others'?state.othersSub:tab;
  document.querySelectorAll('#mobileMenu .mm-link[data-target]').forEach(b=>{const on=b.dataset.target===current;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  document.querySelectorAll('[data-others-item]').forEach(b=>{if(b.dataset.othersItem===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 function switchTab(tab,sub){
  if(contactForms.includes(tab)){showContactForm(tab);tab='contact';}
- applyTab(tab,sub);
+ document.title='SE Society NTU';applyTab(tab,sub);
  $('mobileMenu').classList.add('hidden');document.body.style.overflow='';$('menuToggle').setAttribute('aria-expanded','false');window.scrollTo({top:0,behavior:'smooth'});
  // Push tab changes to history so the phone's native back button (and our
  // floating Back FAB) can navigate between tabs the way users expect, and
@@ -625,6 +640,7 @@ function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');
  const old=contactForms.includes(parts[0])?parts[0]:parts[0]==='others'&&contactForms.includes(parts[1])?parts[1]:'';
  if(old){showContactForm(old);return {tab:'contact',sub:'projects'};}
+ if(parts[0]==='events'&&parts[1])return {tab:'event',sub:'projects',eventId:decodeURIComponent(parts[1])};
  if(parts[0]==='others'&&othersTabs.includes(parts[1]))return {tab:parts[1],sub:'projects'};
  const tab=parts[0]==='updates'?'notices':tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
 // Switch between Projects and Credits without scrolling the page back to the top.
@@ -633,12 +649,12 @@ function switchOthers(sub){applyOthers(sub);const path=pathForTab('others',state
 // (or our floating Back button) we restore the previous tab instead of
 // leaving the site entirely on the first back press. Reads the URL itself
 // (not just history.state) so it also works after a manual address-bar edit.
-window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pathname);applyTab(r.tab,r.sub);window.scrollTo({top:0,behavior:'smooth'});});
+window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;renderEventPage();}else document.title='SE Society NTU';applyTab(r.tab,r.sub);window.scrollTo({top:0,behavior:'smooth'});});
 // On first load, open directly on whichever tab the URL points at — so
 // sharing, bookmarking or refreshing on e.g. /about lands on that page
 // instead of always resetting to Home. replaceState seeds history.state
 // so the first "back" press (and the floating Back FAB) behave correctly.
-{const r=routeFromPath(window.location.pathname);applyTab(r.tab,r.sub);history.replaceState({tab:r.tab,sub:r.sub},'',pathForTab(r.tab,r.sub));}
+{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;applyTab('event');}else{applyTab(r.tab,r.sub);history.replaceState({tab:r.tab,sub:r.sub},'',pathForTab(r.tab,r.sub));}}
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
 function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}
@@ -646,7 +662,7 @@ function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,
 function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
 function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
-Object.assign(window,{filterEventCategory,showContactForm,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit});
+Object.assign(window,{filterEventCategory,showContactForm,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit,openEventPage,copyEventLink});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));

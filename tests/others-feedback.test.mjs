@@ -491,7 +491,7 @@ test('clicking a leader opens a biography window with only a safe https link', a
   const d = dom.window.document, w = dom.window;
   const cards = [...d.querySelectorAll('#featuredPanel article')];
   assert.ok(cards[0].getAttribute('role') === 'button' && cards[1].getAttribute('role') === 'button');
-  assert.equal(cards[2].getAttribute('role'), null, 'a card with nothing to show is not clickable');
+  assert.equal(cards[2].getAttribute('role'), 'button', 'every leadership card is clickable'); w.openLeader(2); assert.match(d.getElementById('bioModalContent').textContent, /No biography available/);
   w.openLeader(0);
   assert.match(d.getElementById('bioModalContent').textContent, /Born and raised/);
   assert.equal(d.querySelector('#bioModalContent a').href, 'https://ntu.edu.pk/asif');
