@@ -109,7 +109,7 @@ test('Contact is in the Others menu; Suggestion and Feedback now live inside the
   assert.match(contact, /data-site-photo="contactPhoto"/);
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const sources = vercel.rewrites.map(r => r.source).join(' ');
-  assert.match(sources, /others\/\(projects\|credits\|suggestion\|feedback\|contact\)/);
+  assert.match(sources, /others\/\(projects\|researches\|credits\|suggestion\|feedback\|contact\)/);
 });
 
 test('Old Suggestion/Feedback addresses and links open the Contact page with that form showing', async () => {
@@ -438,7 +438,7 @@ test('alumni sample names are gone; the project never ships placeholder people',
 test('Others is a dropdown: click opens it, choosing an item opens that page and closes the menu', async () => {
   const dom = await home(live({})); const d = dom.window.document;
   const menu = d.getElementById('othersMenu'), trigger = menu.querySelector('[aria-haspopup]');
-  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 3);
+  assert.equal(d.querySelectorAll('#othersMenu [data-others-item]').length, 4);
   // (jsdom does not run inline onclick attributes, so the page functions are called as the buttons would.)
   dom.window.toggleOthersMenu();
   assert.ok(menu.classList.contains('open')); assert.equal(trigger.getAttribute('aria-expanded'), 'true');
@@ -1054,18 +1054,86 @@ test('settings reject a bad top bar colour and a bad animations value', () => {
   assert.throws(() => validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, siteAnimations: 'maybe' } }));
 });
 
-// ---------- Update alerts ----------
-test('new updates show a red count on Updates and an announcement bar; opening Updates clears the count', async () => {
-  const now = Date.now(), n = (id, title, extra, ago = 0) => ({ id, data: { title, category: 'Notice', description: 'x', date: '', attachment: '', attachmentName: '', alertBar: '', ...extra }, updatedAt: now - ago });
-  const dom = await home(live({ notices: [n('n1', 'Bootcamp registrations open', {}), n('n2', 'Old notice', {}, 40 * 864e5), n('n3', 'Hidden one', { alertBar: 'no' }), n('n4', 'Server maintenance tonight', { alertBar: 'urgent' }, 40 * 864e5)] }));
+// ---------- Update alerts and categories ----------
+const notice = (id, title, extra = {}, ago = 0) => ({ id, data: { title, category: 'Notice', description: 'x', date: '', attachment: '', attachmentName: '', alertBar: '', ...extra }, updatedAt: Date.now() - ago });
+
+test('only top-priority updates get the red count and the bar; normal updates like timetables stay quiet; the bar has no close button', async () => {
+  const dom = await home(live({ notices: [notice('n1', 'Bootcamp registrations open', { alertBar: 'yes' }), notice('n2', 'Spring timetable', { category: 'Timetable' }), notice('n3', 'Server maintenance tonight', { alertBar: 'urgent' }), notice('n4', 'Hidden one', { alertBar: 'no' })] }));
   const d = dom.window.document;
-  const bar = d.getElementById('alertBar');
-  assert.equal(bar.hidden, false);
-  assert.match(d.getElementById('alertText').textContent, /Notice: (Bootcamp registrations open|Server maintenance tonight)/);
-  assert.equal(d.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').textContent, '2');
+  assert.equal(d.getElementById('alertBar').hidden, false);
+  assert.match(d.getElementById('alertText').textContent, /Notice: Server maintenance tonight/, 'urgent comes first');
+  assert.ok(d.getElementById('alertBar').classList.contains('alert-urgent'));
+  assert.equal(d.querySelector('.alert-close'), null, 'no cross button');
+  assert.equal(d.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').textContent, '2', 'timetable is not counted');
   dom.window.switchTab('notices');
   assert.equal(d.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').hidden, true, 'count cleared after opening Updates');
-  dom.window.closeAlerts();
-  assert.equal(bar.hidden, true);
   dom.window.close();
+});
+
+test('the bar stays hidden when no update is top priority', async () => {
+  const dom = await home(live({ notices: [notice('n1', 'Spring timetable')] }));
+  assert.equal(dom.window.document.getElementById('alertBar').hidden, true);
+  assert.equal(dom.window.document.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').hidden, true);
+  dom.window.close();
+});
+
+test('updates are grouped by category with filter tabs, and priority ones carry a small flag', async () => {
+  const dom = await home(live({ notices: [notice('n1', 'Spring timetable', { category: 'Timetable' }), notice('n2', 'Python bootcamp', { category: 'Bootcamp', alertBar: 'yes' }), notice('n3', 'Fall timetable', { category: 'timetable ' })] }));
+  const d = dom.window.document, tabs = () => [...d.querySelectorAll('#noticeCategoryChips button')];
+  assert.deepEqual(tabs().map(b => b.textContent), ['All', 'Timetable', 'Bootcamp']);
+  assert.equal(d.querySelectorAll('#noticeContainer article').length, 3);
+  tabs()[1].click();
+  assert.equal(d.querySelectorAll('#noticeContainer article').length, 2);
+  tabs()[0].click(); tabs()[2].click();
+  assert.equal(d.querySelectorAll('#noticeContainer article').length, 1);
+  assert.match(d.getElementById('noticeContainer').textContent, /Priority/);
+  dom.window.close();
+});
+
+// ---------- Researches ----------
+const research = (id, title, extra = {}) => ({ id, data: { title, authors: 'Ali Khan, Sara Noor', supervisor: 'Dr. X', year: '2026', category: 'AI', description: 'Short summary of ' + title, body: 'First paragraph.\nSecond paragraph.', link: 'https://example.com/paper', homeFeatured: '', displayOrder: '1', image: '', alt: '', photos: 'https://images.unsplash.com/p1,https://images.unsplash.com/p2', ...extra } });
+
+test('Home shows at most two researches that the admin marked yes; the rest live under Others > Researches', async () => {
+  const dom = await home(live({ research: [research('r1', 'Wheat disease detection', { homeFeatured: 'yes', displayOrder: '2' }), research('r2', 'Code review bot', { homeFeatured: 'yes', displayOrder: '1' }), research('r3', 'Third one', { homeFeatured: 'yes', displayOrder: '3' }), research('r4', 'Unflagged', { category: 'Security' })] }));
+  const d = dom.window.document;
+  assert.equal(d.getElementById('homeResearchSection').hidden, false);
+  const titles = [...d.querySelectorAll('#homeResearchGrid h3')].map(h => h.textContent);
+  assert.deepEqual(titles, ['Code review bot', 'Wheat disease detection']);
+  dom.window.switchTab('others', 'researches');
+  assert.equal(dom.window.location.pathname, '/others/researches');
+  assert.equal(d.getElementById('othersResearches').hidden, false);
+  assert.equal(d.querySelectorAll('#researchGrid .research-card').length, 4);
+  assert.deepEqual([...d.querySelectorAll('#researchCategoryChips button')].map(b => b.textContent), ['All', 'AI', 'Security']);
+  dom.window.close();
+});
+
+test('Home hides the research section when nothing is marked for it', async () => {
+  const dom = await home(live({ research: [research('r1', 'Not on home')] }));
+  assert.equal(dom.window.document.getElementById('homeResearchSection').hidden, true);
+  dom.window.close();
+});
+
+test('every research has its own page with its photos, and its own address that works when opened directly', async () => {
+  const dom = await home(live({ research: [research('r1', 'Wheat disease detection')] }));
+  const w = dom.window, d = w.document;
+  w.switchTab('others', 'researches');
+  d.querySelector('#researchGrid [data-research-id="r1"]').click();
+  assert.equal(w.location.pathname, '/researches/r1');
+  assert.ok(d.getElementById('tab-research').classList.contains('active'));
+  const page = d.getElementById('researchPageBody');
+  assert.match(page.textContent, /Wheat disease detection/); assert.match(page.textContent, /Ali Khan, Sara Noor/); assert.match(page.textContent, /Second paragraph/);
+  assert.equal(page.querySelectorAll('.research-gallery img').length, 2);
+  assert.equal(d.title, 'Wheat disease detection | SE Society NTU');
+  w.close();
+  const direct = await home(live({ research: [research('r1', 'Wheat disease detection')] }), 'https://society.example/researches/r1');
+  assert.ok(direct.window.document.getElementById('tab-research').classList.contains('active'));
+  assert.match(direct.window.document.getElementById('researchPageBody').textContent, /Wheat disease detection/);
+  direct.window.close();
+});
+
+test('research content is validated: unsafe links and bad Home flags are rejected', () => {
+  const data = { title: 'R', authors: 'A, B', supervisor: '', year: '2026', category: 'AI', description: 'd', body: 'b', link: 'https://example.com/p', homeFeatured: 'yes', displayOrder: '1', image: '', alt: '', photos: '' };
+  assert.equal(validateContent({ kind: 'research', status: 'published', data }).data.homeFeatured, 'yes');
+  assert.throws(() => validateContent({ kind: 'research', status: 'published', data: { ...data, homeFeatured: 'maybe' } }));
+  assert.throws(() => validateContent({ kind: 'research', status: 'published', data: { ...data, link: 'javascript:alert(1)' } }));
 });

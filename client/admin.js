@@ -81,13 +81,13 @@ function editor(item){
  // Events gallery: one stored comma-separated URL string, edited via a
  // multi-file uploader plus a paste-URLs textarea with live thumbnails.
  const wrap=node('div',null,'photo-field space-y-2');
- const ta=node('textarea');ta.id='field-'+key;ta.name='field-'+key;ta.rows=3;ta.maxLength=4000;ta.placeholder='Upload event photos below, or paste image URLs separated by commas';ta.value=item?.data[key]||'';
+ const ta=node('textarea');ta.id='field-'+key;ta.name='field-'+key;ta.rows=3;ta.maxLength=4000;ta.placeholder='Upload photos below, or paste image URLs separated by commas';ta.value=item?.data[key]||'';
  const lbl=node('label',label+' (optional — only if you already have hosted links)','field-label');lbl.append(ta);
- const fileWrap=node('label','Choose event photos from your PC (you can select many at once)','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.multiple=true;fileWrap.append(file);
+ const fileWrap=node('label','Choose photos from your PC (you can select many at once)','field-label'),file=node('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.multiple=true;fileWrap.append(file);
  const button=node('button','Upload selected photos','primary-button');button.type='button';
  for(const control of [file,button]){control.dataset.unavailable=String(!state.uploadsEnabled);control.disabled=!state.uploadsEnabled;}
  button.onclick=()=>task(async()=>{
-  if(!file.files.length)throw new Error('Choose event photos first.');
+  if(!file.files.length)throw new Error('Choose photos first.');
   if(file.files.length>20)throw new Error('Upload up to 20 photos at a time.');
   const urls=[];for(const f of file.files)urls.push(await resizeAndUpload(f));
   const existing=ta.value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -98,7 +98,7 @@ function editor(item){
  const preview=node('div');preview.className='flex flex-wrap gap-2';preview.hidden=true;
  const refresh=()=>{const urls=ta.value.split(',').map(s=>s.trim()).filter(Boolean);preview.replaceChildren(...urls.map(u=>{const img=node('img');img.alt='Event photo preview';img.className='photo-preview';const v=safeImage(u);if(v)img.src=v;return img;}));preview.hidden=!urls.length;};
  ta.addEventListener('input',refresh);
- const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this event (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas below instead.','text-sm text-slate-600');
+ const hint=node('p',state.uploadsEnabled?'These photos appear as a gallery with this item (up to 20). Large photos are resized before upload.':'PC uploads are not active yet. Paste hosted photo URLs separated by commas below instead.','text-sm text-slate-600');
  wrap.append(fileWrap,button,hint,preview,lbl);refresh();
  $('editor-fields').append(wrap);
 }else{const wrap=input(label,'field-'+key,['description','body','bio','message','team','quote'].includes(key));wrap.lastChild.value=item?.data[key]||'';if(key==='date'||key==='applyDeadline')wrap.lastChild.type='date';
@@ -207,7 +207,7 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
 // Plain names in the picker; the stored kind names stay the same.
-const kindLabels={events:'Events',notices:'Updates (with documents)',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',credits:'Credits (Others)',feedback:'Approved feedback'};
+const kindLabels={events:'Events',notices:'Updates (with documents)',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',research:'Researches',credits:'Credits (Others)',feedback:'Approved feedback'};
 for(const kind of kinds.filter(k=>k!=='featured')){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
  // Show cabinet filter + search only when cabinet is selected
@@ -476,7 +476,7 @@ function addLeader(tier){const body=document.querySelector('#lead-list [data-tie
 
 // ===== Dashboard =====
 // First screen after sign-in: what is waiting for you, how much is on the website, and one-click shortcuts.
-const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Updates'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
+const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Updates'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],research:['fa-flask','Researches'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
 async function showPanel(id){const b=document.querySelector('.admin-tabs button[data-panel="'+id+'"]');if(b&&!b.hidden)await b.onclick();}
 // Open the Content tab on one type, optionally with an empty "New item" form ready.
 async function openContent(kind,create){await showPanel('content-panel');$('content-kind').value=kind;await $('content-kind').onchange();if(create)$('new-item').onclick();}

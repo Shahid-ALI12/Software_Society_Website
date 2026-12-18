@@ -591,6 +591,7 @@
                         <button type="button" class="nav-btn-premium nav-btn" data-target="others" aria-haspopup="true" aria-expanded="false" aria-controls="othersPanel" onclick="toggleOthersMenu(event)">Others <i class="fas fa-chevron-down" style="font-size:10px;margin-left:4px"></i></button>
                         <div class="nav-dropdown-panel" id="othersPanel" role="menu">
                             <button type="button" role="menuitem" data-others-item="projects" onclick="switchTab('others','projects')">Projects</button>
+                            <button type="button" role="menuitem" data-others-item="researches" onclick="switchTab('others','researches')">Researches</button>
                             <button type="button" role="menuitem" data-others-item="credits" onclick="switchTab('others','credits')">Credits</button>
                             <button type="button" role="menuitem" data-others-item="contact" onclick="switchTab('contact')">Contact Us</button>
                             <a role="menuitem" href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer">Past Papers <i class="fas fa-arrow-up-right-from-square" style="font-size:10px;margin-left:4px"></i></a>
@@ -613,9 +614,8 @@
         <div id="alertBar" class="alert-bar" role="status" aria-live="polite" hidden>
             <div class="alert-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <i class="fas fa-bullhorn alert-icon" aria-hidden="true"></i>
-                <button type="button" id="alertText" class="alert-text" onclick="openAlert()"></button>
+                <span id="alertView" class="alert-view"><button type="button" id="alertText" class="alert-text" onclick="openAlert()"></button></span>
                 <span id="alertCount" class="alert-count"></span>
-                <button type="button" class="alert-close" aria-label="Dismiss announcements" onclick="closeAlerts()"><i class="fas fa-xmark"></i></button>
             </div>
         </div>
     </header>
@@ -634,6 +634,7 @@
             <p class="mm-group">More</p>
             <nav class="mm-list" aria-label="More pages">
                 <button type="button" class="mm-link" data-target="projects" onclick="switchTab('others','projects')"><i class="fas fa-laptop-code"></i><span>Projects</span></button>
+                <button type="button" class="mm-link" data-target="researches" onclick="switchTab('others','researches')"><i class="fas fa-flask"></i><span>Researches</span></button>
                 <button type="button" class="mm-link" data-target="credits" onclick="switchTab('others','credits')"><i class="fas fa-award"></i><span>Credits</span></button>
                 <button type="button" class="mm-link" data-target="contact" onclick="switchTab('contact')"><i class="fas fa-envelope"></i><span>Contact Us</span></button>
                 <a class="mm-link" href="https://studynest-beta.vercel.app" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-lines"></i><span>Past Papers</span><i class="fas fa-arrow-up-right-from-square mm-ext"></i></a>
@@ -729,6 +730,17 @@
                 </div>
             </section>
 
+            <!-- Research: up to two picked in the admin; everything else is under Others > Researches -->
+            <section id="homeResearchSection" class="reveal-up space-y-6" hidden>
+                <div class="flex items-end justify-between gap-3 flex-wrap">
+                    <div class="section-head">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Research</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Work by our members, from papers to working prototypes.</p>
+                    </div>
+                    <button type="button" onclick="switchTab('others','researches')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2">View all researches</button>
+                </div>
+                <div id="homeResearchGrid" class="grid sm:grid-cols-2 gap-6"></div>
+            </section>
         </div>
 
         <!-- 2. EVENTS & GALLERY TAB -->
@@ -739,6 +751,14 @@
                 <button type="button" onclick="copyEventLink()" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2"><i class="fas fa-link text-xs"></i> Copy link</button>
             </div>
             <article id="eventPageBody" class="max-w-3xl mx-auto w-full"></article>
+        </div>
+
+        <div id="tab-research" class="tab-content space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="switchTab('others','researches')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2"><i class="fas fa-arrow-left text-xs"></i> All researches</button>
+                <button type="button" onclick="copyResearchLink()" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2"><i class="fas fa-link text-xs"></i> Copy link</button>
+            </div>
+            <article id="researchPageBody" class="max-w-3xl mx-auto w-full"></article>
         </div>
 
         <div id="tab-events" class="tab-content space-y-8">
@@ -783,6 +803,8 @@
                 </div>
                 <input type="text" id="noticeSearch" onkeyup="searchNotices()" placeholder="Search updates..." class="w-full sm:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
             </div>
+
+            <div id="noticeCategoryChips" class="cab-tabs" role="group" aria-label="Update categories" hidden></div>
 
             <div class="space-y-4" id="noticeContainer">
                 <!-- Notices populated dynamically -->
@@ -930,6 +952,10 @@
             </div>
             <section id="othersProjects" aria-label="Projects">
                 <div id="projectsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+            <section id="othersResearches" aria-label="Researches" hidden>
+                <div id="researchCategoryChips" class="cab-tabs" role="group" aria-label="Research areas" hidden></div>
+                <div id="researchGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
             <section id="othersCredits" aria-label="Website credits" hidden>
                 <div id="creditsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>

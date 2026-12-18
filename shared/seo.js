@@ -13,6 +13,7 @@ export const routes = [
   { path: '/alumni', title: 'Alumni Directory | SE Society NTU Faisalabad', desc: 'Alumni of the Software Engineering Society at NTU Faisalabad: where they work now, their batch, and how to connect with them.', priority: '0.7' },
   { path: '/about', title: 'About the Society | SE Society NTU Faisalabad', desc: 'About the Software Engineering Society (SE Society) at NTU Faisalabad: our mission, the Department of Artificial Intelligence, faculty leadership and campus.', priority: '0.7' },
   { path: '/others/projects', title: 'Projects | SE Society NTU Faisalabad', desc: 'Software projects built by members of the SE Society at NTU Faisalabad, with teams and links to the code or demo.', priority: '0.7' },
+  { path: '/others/researches', title: 'Research | SE Society NTU Faisalabad', desc: 'Research by members of the Software Engineering Society at NTU Faisalabad: papers, prototypes and student projects in AI, software engineering and more, each with its own page and photos.', priority: '0.8' },
   { path: '/others/credits', title: 'Website Credits | SE Society NTU Faisalabad', desc: 'The students who designed, built and maintain the Software Engineering Society website at NTU Faisalabad.', priority: '0.3' },
   { path: '/others/contact', title: 'Contact, Suggestions and Feedback | SE Society NTU Faisalabad', desc: 'Contact the SE Society at NTU Faisalabad: address, email, phone, and forms to send a suggestion or feedback to the team.', priority: '0.6' },
 ];
@@ -25,6 +26,7 @@ export const kindMeta = {
   cabinet: { seg: 'member', label: 'Cabinet', tab: '/cabinet', tabName: 'Cabinet' },
   alumni: { seg: 'alumnus', label: 'Alumni', tab: '/alumni', tabName: 'Alumni' },
   featured: { seg: 'leader', label: 'Leadership', tab: '/about', tabName: 'About' },
+  research: { seg: 'research', label: 'Research', tab: '/others/researches', tabName: 'Researches' },
   projects: { seg: 'project', label: 'Project', tab: '/others/projects', tabName: 'Projects' },
 };
 export const indexableKinds = Object.keys(kindMeta);
@@ -83,6 +85,7 @@ function itemLd(origin, kind, d, url, image, desc) {
   if (kind === 'events') return { '@type': 'Event', name: d.title, description: desc, ...(/^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? { startDate: d.date } : {}), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: d.location || 'National Textile University, Faisalabad', address: 'Faisalabad, Pakistan' }, organizer: org, url, ...(image ? { image } : {}) };
   if (kind === 'posts') return { '@type': 'Article', headline: clip(d.title, 110), description: desc, author: { '@type': 'Person', name: d.author || 'SE Society' }, publisher: org, mainEntityOfPage: url, ...(image ? { image } : {}) };
   if (kind === 'cabinet' || kind === 'featured' || kind === 'alumni') return { '@type': 'Person', name: d.title, jobTitle: d.role || undefined, description: desc, affiliation: org, url, ...(image ? { image } : {}), ...(kind === 'alumni' && /^https:\/\//.test(d.linkedin || '') ? { sameAs: [d.linkedin] } : {}) };
+  if (kind === 'research') return { '@type': 'ScholarlyArticle', headline: clip(d.title, 110), description: desc, author: String(d.authors || '').split(',').map(n => n.trim()).filter(Boolean).map(name => ({ '@type': 'Person', name })), publisher: org, url, ...(d.year ? { datePublished: String(d.year) } : {}), ...(image ? { image } : {}) };
   if (kind === 'projects') return { '@type': 'CreativeWork', name: d.title, description: desc, creator: org, url, ...(image ? { image } : {}) };
   return { '@type': 'WebPage', name: d.title, description: desc, url, publisher: org };
 }
@@ -92,9 +95,10 @@ export function renderItemPage({ origin, kind, id, data, related = [] }) {
   const image = safeImg(origin, data.image) || safeImg(origin, data.imageMobile), desc = describe(kind, data);
   const title = `${clip(data.title, 52)} | ${m.label} | ${brand}`;
   const crumbs = { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' }, { '@type': 'ListItem', position: 2, name: m.tabName, item: origin + m.tab }, { '@type': 'ListItem', position: 3, name: data.title, item: url }] };
-  const meta = [data.role, data.batch && 'Batch ' + data.batch, data.session, data.category, dateText(data.date), data.location, data.author && 'By ' + data.author].filter(Boolean);
+  const meta = [data.authors && 'By ' + data.authors, data.supervisor && 'Supervisor: ' + data.supervisor, data.year, data.role, data.batch && 'Batch ' + data.batch, data.session, data.category, dateText(data.date), data.location, data.author && 'By ' + data.author].filter(Boolean);
   const paras = s => String(s || '').split(/\n{1,}/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
   const body = [data.message && `<blockquote>${esc(data.message)}</blockquote>`, paras(data.description), paras(data.bio), paras(data.body), data.team && `<p><strong>Team:</strong> ${esc(data.team)}</p>`].filter(Boolean).join('\n');
+  const gallery = String(data.photos || '').split(',').map(x => x.trim()).filter(u => u.startsWith('/media/') || /^https:\/\//.test(u)).slice(0, 20).map(u => `<a href="${esc(u.startsWith('/') ? origin + u : u)}"><img src="${esc(u)}" alt="${esc(data.title)} photo" loading="lazy"></a>`).join('');
   const outLink = /^https:\/\//.test(data.link || '') ? `<p><a class="btn" href="${esc(data.link)}" rel="noopener noreferrer">${kind === 'events' ? 'Register or learn more' : 'Open link'}</a></p>` : '';
   const rel = related.filter(r => r.id !== id).slice(0, 8).map(r => `<li><a href="${esc(itemPath(kind, r.id, r.data.title))}">${esc(r.data.title)}</a></li>`).join('');
   const head = headTags({ origin, path, title, desc, image, type: kind === 'posts' ? 'article' : 'website', extra: ld({ '@context': 'https://schema.org', '@graph': [orgLd(origin), itemLd(origin, kind, data, url, image, desc), crumbs] }) });
@@ -115,6 +119,7 @@ export function renderItemPage({ origin, kind, id, data, related = [] }) {
       .crumbs{font-size:14px;color:#78716c;margin-bottom:12px}h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.2;margin:.2em 0 .4em}
       .meta{color:#57534e;font-size:15px;margin:0 0 18px}.hero{width:100%;max-height:420px;object-fit:cover;border-radius:3px 24px 3px 3px;border:1px solid #e7e5e4;margin:0 0 20px}
       blockquote{margin:0 0 18px;padding:4px 16px;border-left:3px solid #8a2a2e;font-style:italic;color:#44403c}.btn{display:inline-block;background:#8a2a2e;color:#fff;padding:10px 18px;border-radius:3px 10px 3px 3px;text-decoration:none;font-weight:700}
+      .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:18px 0}.gal img{width:100%;height:150px;object-fit:cover;border-radius:3px 12px 3px 3px;border:1px solid #e7e5e4}
       .more{margin-top:32px;padding-top:18px;border-top:1px solid #e7e5e4}.more h2{font-family:Georgia,serif;font-size:1.15rem}.more ul{padding-left:1.1rem}
       footer{background:#7a2327;color:#fff;text-align:center;padding:18px;font-size:14px}footer a{color:#fff}
     </style>
@@ -128,6 +133,7 @@ export function renderItemPage({ origin, kind, id, data, related = [] }) {
         ${meta.length ? `<p class="meta">${meta.map(esc).join(' &bull; ')}</p>` : ''}
         ${image ? `<img class="hero" src="${esc(image)}" alt="${esc(data.alt || data.title)}" loading="eager">` : ''}
         ${body || `<p>${esc(desc)}</p>`}
+        ${gallery ? `<div class="gal">${gallery}</div>` : ''}
         ${outLink}
         <p><a class="btn" href="${esc(m.tab)}">See all on the SE Society website</a></p>
       </article>

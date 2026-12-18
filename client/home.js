@@ -3,7 +3,7 @@ import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } f
 import { sampleContent } from './sample.js';
 import { seedContent, showSeedData } from './seed-data.js';
 import { kinds, featuredGroups, eventCategories, defaultLeadershipTiers } from '../shared/content-schema.js';
-const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',featuredGroup:'all',othersSub:'projects',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
+const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',noticeCategory:'all',researchCategory:'all',researchId:'',featuredGroup:'all',othersSub:'projects',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
 // Never show a broken image icon: swap in a local placeholder instead.
 document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||t.dataset.fallbackDone)return;t.dataset.fallbackDone='1';const f=t.dataset.fallback||(t.closest('.avatar-ring,.photo-frame')?'/assets/avatar-hod.svg':t.closest('[data-photo-tile],.blog-image,.hero-photo-wrap')?'/assets/event-placeholder.svg':'');if(f)t.src=f;else t.style.visibility='hidden';},true);
 // Brand loader: fade out once the homepage has either loaded its content or
@@ -22,32 +22,38 @@ function hideBrandLoader(){
 setTimeout(hideBrandLoader,8000);
 // Logos and site photos: remember the last saved set so a returning visitor sees the real logos
 // on the first paint, instead of waiting for the settings request to finish.
-// ---- Update alerts: a red dot on "Updates" for anything new, and a bar under the nav that keeps announcing the newest updates ----
-const SEEN_KEY='se-seen-updates',CLOSED_KEY='se-closed-alerts',RECENT_MS=14*864e5;
-const mem={};
+// ---- Update alerts: only updates marked as top priority in the admin get the red count and a place in the bar under the nav ----
+const SEEN_KEY='se-seen-updates',mem={};
 const readSet=(kind,key)=>{try{return new Set(JSON.parse((kind==='local'?localStorage:sessionStorage).getItem(key)||'[]'));}catch{return new Set(mem[kind+key]||[]);}};
 const writeSet=(kind,key,set)=>{const arr=[...set].slice(-60);mem[kind+key]=arr;try{(kind==='local'?localStorage:sessionStorage).setItem(key,JSON.stringify(arr));}catch{}};
 const noticeRows=()=>(state.content.notices||[]).filter(it=>it?.data?.title).map(it=>({id:it.id,title:it.data.title,category:it.data.category||'',mode:String(it.data.alertBar||'').toLowerCase(),when:it.updatedAt||0}));
+const isPriority=n=>n.mode==='yes'||n.mode==='urgent';
 let alertList=[],alertAt=0,alertTimer;
 function refreshAlerts(){
- const rows=noticeRows(),now=Date.now(),seen=readSet('local',SEEN_KEY),closed=readSet('session',CLOSED_KEY);
- const fresh=rows.filter(n=>now-n.when<RECENT_MS&&!seen.has(n.id)).length;
+ const rows=noticeRows().filter(isPriority),seen=readSet('local',SEEN_KEY);
+ const fresh=rows.filter(n=>!seen.has(n.id)).length;
  document.querySelectorAll('[data-updates-badge]').forEach(b=>{b.hidden=!fresh;b.textContent=fresh>9?'9+':String(fresh);b.setAttribute('aria-label',fresh+' new');});
- alertList=rows.filter(n=>n.mode!=='no'&&(n.mode==='yes'||n.mode==='urgent'||now-n.when<RECENT_MS)&&!closed.has(n.id)).sort((a,b)=>b.when-a.when).slice(0,5);
+ alertList=rows.sort((a,b)=>(a.mode==='urgent'?0:1)-(b.mode==='urgent'?0:1)||b.when-a.when).slice(0,5);
  const bar=$('alertBar');if(!bar)return;
- clearInterval(alertTimer);bar.hidden=!alertList.length;
+ clearTimeout(alertTimer);bar.hidden=!alertList.length;
  if(!alertList.length)return;
  alertAt=0;showAlert();
- if(alertList.length>1&&!document.documentElement.classList.contains('no-motion'))alertTimer=setInterval(()=>{if(!bar.matches(':hover,:focus-within')){alertAt=(alertAt+1)%alertList.length;showAlert(true);}},5500);
 }
+// Long text slides sideways so the whole sentence can be read on any screen, then the next announcement comes in.
 function showAlert(animate){
- const n=alertList[alertAt],text=$('alertText'),bar=$('alertBar');if(!n||!text)return;
+ const n=alertList[alertAt],text=$('alertText'),view=$('alertView'),bar=$('alertBar');if(!n||!text||!view)return;
  bar.classList.toggle('alert-urgent',n.mode==='urgent');
- const set=()=>{text.textContent=(n.category?n.category+': ':'')+n.title;$('alertCount').textContent=alertList.length>1?(alertAt+1)+' / '+alertList.length:'';text.classList.remove('out');};
+ const set=()=>{
+  text.classList.remove('out','scroll');text.style.removeProperty('--shift');text.style.removeProperty('--dur');
+  text.textContent=(n.category?n.category+': ':'')+n.title;$('alertCount').textContent=alertList.length>1?(alertAt+1)+' / '+alertList.length:'';
+  let hold=5000;const over=Math.ceil(text.scrollWidth-view.clientWidth);
+  if(over>2&&!document.documentElement.classList.contains('no-motion')){const dur=Math.max(4,over/40);text.style.setProperty('--shift',-over+'px');text.style.setProperty('--dur',dur+'s');text.classList.add('scroll');hold=dur*1000+2800;}
+  queueAlert(hold);
+ };
  if(animate){text.classList.add('out');setTimeout(set,220);}else set();
 }
+function queueAlert(ms){clearTimeout(alertTimer);if(alertList.length<2)return;alertTimer=setTimeout(()=>{const bar=$('alertBar');if(bar?.matches(':hover,:focus-within')){queueAlert(1500);return;}alertAt=(alertAt+1)%alertList.length;showAlert(true);},ms);}
 function openAlert(){switchTab('notices');}
-function closeAlerts(){const closed=readSet('session',CLOSED_KEY);alertList.forEach(n=>closed.add(n.id));writeSet('session',CLOSED_KEY,closed);refreshAlerts();}
 function markUpdatesSeen(){const seen=readSet('local',SEEN_KEY);noticeRows().forEach(n=>seen.add(n.id));writeSet('local',SEEN_KEY,seen);refreshAlerts();}
 const PHOTO_CACHE='se-site-photos';
 function applySitePhotos(settings){
@@ -119,12 +125,12 @@ function blogFill(n,html){
 }
 // Every item appears once: duplicates by id are dropped, and posts that share the same
 // title and author collapse into the first one (real posts come before samples).
-function content(kind){const seen=new Set();return state.content[kind].map(item=>({...item.data,id:item.id})).filter(i=>{const byId='id:'+i.id,byText=kind==='posts'?'post:'+String(i.title||'').trim().toLowerCase()+'|'+String(i.author||'').trim().toLowerCase():byId;if(seen.has(byId)||seen.has(byText))return false;seen.add(byId);seen.add(byText);return true;});}
+function content(kind){const seen=new Set();return (state.content[kind]||[]).map(item=>({...item.data,id:item.id})).filter(i=>{const byId='id:'+i.id,byText=kind==='posts'?'post:'+String(i.title||'').trim().toLowerCase()+'|'+String(i.author||'').trim().toLowerCase():byId;if(seen.has(byId)||seen.has(byText))return false;seen.add(byId);seen.add(byText);return true;});}
 function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',cabinet:'cabinetRows',alumni:'alumniGrid',featured:'featuredPanel',posts:'blogGrid'};document.querySelectorAll('.sample-note').forEach(n=>n.remove());for(const [kind,id]of Object.entries(map)){const on=kind==='posts'?state.blogSeeded:state.seeded[kind];const el=$(id);if(!on||!el)continue;const p=document.createElement('p');p.className='sample-note';p.textContent='Sample entries are shown until the society publishes its own.';el.insertAdjacentElement('beforebegin',p);}}
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();renderEventPage();initRevealOnScroll();staggerIn();refreshAlerts();if(document.getElementById('tab-notices')?.classList.contains('active'))markUpdatesSeen();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();renderEventPage();renderResearch();renderResearchPage();initRevealOnScroll();staggerIn();refreshAlerts();if(document.getElementById('tab-notices')?.classList.contains('active'))markUpdatesSeen();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -381,7 +387,68 @@ function renderEventPage(){
  box.innerHTML=eventDetailHTML(ev);
 }
 function copyEventLink(){const url=window.location.origin+'/events/'+encodeURIComponent(state.eventId||'');(navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>showToast('Event link copied.'),()=>showToast(url));}
-function renderNotices(){const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p>${safeLink(n.attachment)?`<a href="${esc(safeLink(n.attachment))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-file-lines"></i> ${esc(n.attachmentName||'Open document')}</a>`:''}</article>`).join('')||empty;}
+// ---- Researches: Home shows up to two picked in the admin, Others > Researches lists all, and every research has its own page ----
+const researchSort=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
+function researchCard(r){
+ const authors=String(r.authors||'').split(',').map(x=>x.trim()).filter(Boolean);
+ return `<article class="blog-card research-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col" data-research-id="${esc(r.id)}" tabindex="0" role="link" style="cursor:pointer">
+  ${safeImage(r.image)?`<div class="blog-image">${image(r,'w-full h-48 object-cover')}</div>`:''}
+  <div class="p-5 space-y-3 flex-1 flex flex-col">
+   <div class="flex flex-wrap items-center gap-2">${r.category?`<span class="research-tag">${esc(r.category)}</span>`:''}${r.year?`<span class="text-xs text-slate-500 dark:text-slate-400">${esc(r.year)}</span>`:''}</div>
+   <h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(r.title)}</h3>
+   <p class="text-sm text-slate-600 dark:text-slate-300 research-clamp">${esc(r.description)}</p>
+   ${authors.length?`<p class="text-xs text-slate-500 dark:text-slate-400"><span class="font-semibold">By</span> ${authors.map(esc).join(', ')}</p>`:''}
+   <span class="mt-auto text-sm font-semibold text-brand-700 dark:text-brand-400">Read this research</span>
+  </div></article>`;
+}
+function renderResearch(){
+ const all=content('research').sort(researchSort);
+ const grid=$('researchGrid'),chips=$('researchCategoryChips');
+ if(grid){
+  const map=new Map();all.forEach(r=>{const label=String(r.category||'').trim();if(label&&!map.has(label.toLowerCase()))map.set(label.toLowerCase(),label);});
+  if(state.researchCategory!=='all'&&!map.has(state.researchCategory))state.researchCategory='all';
+  if(chips){chips.hidden=map.size<2;chips.replaceChildren(...[['all','All'],...map].map(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='cab-tab';b.textContent=label;b.setAttribute('aria-pressed',String(state.researchCategory===key));b.onclick=()=>{state.researchCategory=key;renderResearch();};return b;}));}
+  const shown=all.filter(r=>state.researchCategory==='all'||String(r.category||'').trim().toLowerCase()===state.researchCategory);
+  grid.innerHTML=shown.map(researchCard).join('')||'<p class="empty-state" style="grid-column:1/-1;">No research has been published yet.</p>';
+ }
+ const sec=$('homeResearchSection'),homeGrid=$('homeResearchGrid');
+ if(sec&&homeGrid){const top=all.filter(r=>String(r.homeFeatured||'').toLowerCase()==='yes').slice(0,2);sec.hidden=!top.length;homeGrid.innerHTML=top.map(researchCard).join('');}
+}
+function renderResearchPage(){
+ const box=$('researchPageBody');if(!box)return;
+ if(!state.researchId){box.innerHTML='';return;}
+ const r=content('research').find(x=>x.id===state.researchId);
+ if(!r){box.innerHTML=`<p class="empty-state">${state.live?'This research could not be found. It may have been removed.':'Loading research\u2026'}</p>`;document.title='Research | SE Society NTU';return;}
+ document.title=r.title+' | SE Society NTU';
+ const authors=String(r.authors||'').split(',').map(x=>x.trim()).filter(Boolean),photos=safeImageList(r.photos),link=safeLink(r.link);
+ const paras=t=>String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
+ box.innerHTML=`<div class="research-page space-y-5">
+  <div class="flex flex-wrap items-center gap-2">${r.category?`<span class="research-tag">${esc(r.category)}</span>`:''}${r.year?`<span class="text-sm text-slate-500 dark:text-slate-400">${esc(r.year)}</span>`:''}</div>
+  <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(r.title)}</h1>
+  ${authors.length?`<p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Authors:</span> ${authors.map(esc).join(', ')}</p>`:''}
+  ${r.supervisor?`<p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Supervisor:</span> ${esc(r.supervisor)}</p>`:''}
+  ${safeImage(r.image)?`<div class="research-cover">${image(r,'w-full max-h-[28rem] object-cover')}</div>`:''}
+  ${r.description?`<p class="text-lg text-slate-700 dark:text-slate-200 leading-relaxed">${esc(r.description)}</p>`:''}
+  ${r.body?`<div class="research-body space-y-4 text-slate-700 dark:text-slate-300 leading-relaxed">${paras(r.body)}</div>`:''}
+  ${photos.length?`<div><h2 class="text-xl font-bold mb-3 text-slate-900 dark:text-white">Photos</h2><div class="research-gallery">${photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(r.title)} photo" loading="lazy" decoding="async"></a>`).join('')}</div></div>`:''}
+  ${link?`<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="cab-more-btn inline-block">Open the paper or project</a></p>`:''}
+ </div>`;
+}
+function openResearch(id){
+ state.researchId=id;renderResearchPage();applyTab('research');window.scrollTo({top:0});
+ const path='/researches/'+encodeURIComponent(id);if(window.location.pathname!==path)history.pushState({tab:'research',researchId:id},'',path);
+}
+function copyResearchLink(){const url=window.location.origin+'/researches/'+encodeURIComponent(state.researchId||'');(navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>showToast('Research link copied.'),()=>showToast(url));}
+document.addEventListener('click',e=>{const c=e.target.closest?.('[data-research-id]');if(c&&!e.target.closest('a'))openResearch(c.dataset.researchId);});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=e.target.closest?.('[data-research-id]');if(c)openResearch(c.dataset.researchId);});
+function renderNotices(){renderNoticeChips();const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)&&(state.noticeCategory==='all'||String(n.category||'').trim().toLowerCase()===state.noticeCategory)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.alertBar==='urgent'?'<span class="notice-flag notice-urgent">Urgent</span>':n.alertBar==='yes'?'<span class="notice-flag">Priority</span>':''}${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p>${safeLink(n.attachment)?`<a href="${esc(safeLink(n.attachment))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-file-lines"></i> ${esc(n.attachmentName||'Open document')}</a>`:''}</article>`).join('')||empty;}
+function renderNoticeChips(){
+ const box=$('noticeCategoryChips');if(!box)return;
+ const map=new Map();content('notices').forEach(n=>{const label=String(n.category||'').trim();if(label&&!map.has(label.toLowerCase()))map.set(label.toLowerCase(),label);});
+ if(state.noticeCategory!=='all'&&!map.has(state.noticeCategory))state.noticeCategory='all';
+ box.hidden=map.size<2;
+ box.replaceChildren(...[['all','All'],...map].map(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='cab-tab';b.textContent=label;b.setAttribute('aria-pressed',String(state.noticeCategory===key));b.onclick=()=>{state.noticeCategory=key;renderNotices();};return b;}));
+}
 function loadCabinet(){
  const select=$('cabinetSessionSelect');if(!select)return;
  const sessions=[...new Set(content('cabinet').map(m=>m.session))].sort().reverse();const previous=select.value;
@@ -621,7 +688,7 @@ const tabPaths=['home','events','notices','cabinet','alumni','about','contact','
 const tabSlugs={notices:'updates'};
 // Others has two content pages (/others/projects, /others/credits); Suggestion, Feedback and Contact also live
 // in the Others menu, so their addresses are /others/<name>.
-const othersSubs=['projects','credits'];
+const othersSubs=['projects','researches','credits'];
 const othersTabs=['contact'];
 // Suggestion and Feedback are two forms inside the Contact page. Old links to them still work and open Contact with that form showing.
 const contactForms=['suggestion','feedback'];
@@ -629,18 +696,20 @@ function showContactForm(which){
  if(!contactForms.includes(which))which='suggestion';state.contactForm=which;
  for(const f of contactForms){const panel=$('contactPanel-'+f),btn=$('contactBtn-'+f);if(panel)panel.hidden=f!==which;if(btn)btn.setAttribute('aria-pressed',String(f===which));}
 }
-function pathForTab(tab,sub){return tab==='home'?'/':tabSlugs[tab]?'/'+tabSlugs[tab]:othersTabs.includes(tab)?'/others/'+tab:tab==='others'?'/others/'+(sub==='credits'?'credits':'projects'):'/'+tab;}
+function pathForTab(tab,sub){return tab==='home'?'/':tabSlugs[tab]?'/'+tabSlugs[tab]:othersTabs.includes(tab)?'/others/'+tab:tab==='others'?'/others/'+(['credits','researches'].includes(sub)?sub:'projects'):'/'+tab;}
 function applyOthers(sub){
  if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
- if($('othersProjects'))$('othersProjects').hidden=sub!=='projects';if($('othersCredits'))$('othersCredits').hidden=sub!=='credits';
- if($('othersTitle'))$('othersTitle').textContent=sub==='credits'?'Credits':'Projects';
- if($('othersSubtitle'))$('othersSubtitle').textContent=sub==='credits'?'The people who designed, built and maintain this website.':'What our members have built.';
+ const panels={projects:'othersProjects',researches:'othersResearches',credits:'othersCredits'};
+ for(const [k,id] of Object.entries(panels))if($(id))$(id).hidden=sub!==k;
+ const titles={projects:['Projects','What our members have built.'],researches:['Researches','Research by our members. Open any one for its full page and photos.'],credits:['Credits','The people who designed, built and maintain this website.']};
+ if($('othersTitle'))$('othersTitle').textContent=titles[sub][0];
+ if($('othersSubtitle'))$('othersSubtitle').textContent=titles[sub][1];
 }
 function applyTab(tab,sub){
  if(tab==='others')applyOthers(sub);
  document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id==='tab-'+tab));
  // The Others menu button stays lit for every page inside it (Projects, Credits, Suggestion, Feedback, Contact).
- const inOthers=tab==='others'||othersTabs.includes(tab);
+ const inOthers=tab==='others'||tab==='research'||othersTabs.includes(tab);
  document.querySelectorAll('.nav-btn').forEach(b=>{const on=b.dataset.target===tab||(tab==='event'&&b.dataset.target==='events')||(inOthers&&b.dataset.target==='others');b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');});
  const current=tab==='others'?state.othersSub:tab;
  if(tab==='notices')markUpdatesSeen();
@@ -668,21 +737,22 @@ function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
 function routeFromPath(pathname){const parts=pathname.replace(/^\/+|\/+$/g,'').split('/');
  const old=contactForms.includes(parts[0])?parts[0]:parts[0]==='others'&&contactForms.includes(parts[1])?parts[1]:'';
  if(old){showContactForm(old);return {tab:'contact',sub:'projects'};}
+ if(parts[0]==='researches'&&parts[1])return {tab:'research',sub:'researches',researchId:decodeURIComponent(parts[1])};
  if(parts[0]==='events'&&parts[1])return {tab:'event',sub:'projects',eventId:decodeURIComponent(parts[1])};
  if(parts[0]==='others'&&othersTabs.includes(parts[1]))return {tab:parts[1],sub:'projects'};
- const tab=parts[0]==='updates'?'notices':tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&parts[1]==='credits'?'credits':'projects'};}
+ const tab=parts[0]==='updates'?'notices':tabPaths.includes(parts[0])?parts[0]:'home';return {tab,sub:tab==='others'&&['credits','researches'].includes(parts[1])?parts[1]:'projects'};}
 // Switch between Projects and Credits without scrolling the page back to the top.
 function switchOthers(sub){applyOthers(sub);const path=pathForTab('others',state.othersSub);if(window.location.pathname!==path)history.pushState({tab:'others',sub:state.othersSub},'',path);}
 // Listen for popstate so when the user hits the phone's native Back button
 // (or our floating Back button) we restore the previous tab instead of
 // leaving the site entirely on the first back press. Reads the URL itself
 // (not just history.state) so it also works after a manual address-bar edit.
-window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;renderEventPage();}else document.title='SE Society NTU';applyTab(r.tab,r.sub);window.scrollTo({top:0,behavior:'smooth'});});
+window.addEventListener('popstate',()=>{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;renderEventPage();}else if(r.tab==='research'){state.researchId=r.researchId;renderResearchPage();}else document.title='SE Society NTU';applyTab(r.tab,r.sub);window.scrollTo({top:0,behavior:'smooth'});});
 // On first load, open directly on whichever tab the URL points at — so
 // sharing, bookmarking or refreshing on e.g. /about lands on that page
 // instead of always resetting to Home. replaceState seeds history.state
 // so the first "back" press (and the floating Back FAB) behave correctly.
-{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;applyTab('event');}else{applyTab(r.tab,r.sub);history.replaceState({tab:r.tab,sub:r.sub},'',pathForTab(r.tab,r.sub));}}
+{const r=routeFromPath(window.location.pathname);if(r.tab==='event'){state.eventId=r.eventId;applyTab('event');}else if(r.tab==='research'){state.researchId=r.researchId;applyTab('research');}else{applyTab(r.tab,r.sub);history.replaceState({tab:r.tab,sub:r.sub},'',pathForTab(r.tab,r.sub));}}
 // Show the "scroll to top" FAB only after the user has scrolled down.
 window.addEventListener('scroll',()=>{const fab=document.querySelector('.fab-top');if(!fab)return;fab.classList.toggle('is-visible',window.scrollY>400);},{passive:true});
 function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,name]of Object.entries({btnEvtAll:'all',btnEvtUpcoming:'upcoming',btnEvtPast:'past'})){const b=$(id);if(!b)continue;const on=type===name;b.setAttribute('aria-pressed',String(on));b.className='px-4 py-2 rounded-lg '+(on?'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow':'text-slate-600 dark:text-slate-400');}}
@@ -690,7 +760,7 @@ function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,
 function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
 function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
-Object.assign(window,{filterEventCategory,showContactForm,openAlert,closeAlerts,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit,openEventPage,copyEventLink});
+Object.assign(window,{filterEventCategory,showContactForm,openAlert,openResearch,copyResearchLink,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit,openEventPage,copyEventLink});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));

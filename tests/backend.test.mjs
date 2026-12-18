@@ -76,7 +76,7 @@ test('event photo list normalizes comma-separated URLs and rejects unsafe or ove
  assert.equal(imageList(' https://images.unsplash.com/a , https://images.unsplash.com/b '),'https://images.unsplash.com/a,https://images.unsplash.com/b');
  for(const bad of ['javascript:alert(1)','https://images.unsplash.com/a,javascript:alert(1)','https://127.0.0.1/x','http://example.com/x'])assert.throws(()=>imageList(bad));
  assert.equal(imageList('https://example.com/a.jpg,https://i.imgur.com/b.png'),'https://example.com/a.jpg,https://i.imgur.com/b.png');
- assert.throws(()=>imageList(Array.from({length:21},(_,i)=>'https://images.unsplash.com/p'+i).join(',')),/up to 20 event photos/);
+ assert.throws(()=>imageList(Array.from({length:21},(_,i)=>'https://images.unsplash.com/p'+i).join(',')),/up to 20 photos/);
 });
 test('schemas reject impossible dates, unexpected fields, consent bypass and huge text',()=>{
  assert.throws(()=>validateContent({kind:'events',status:'published',data:{title:'Event',date:'2026-02-31'}}));

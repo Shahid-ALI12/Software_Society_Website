@@ -55,7 +55,7 @@ export function identifier(v){ if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.
 export function imageList(value) {
  const v=text(value,4000); if(!v)return '';
  const urls=v.split(',').map(s=>s.trim()).filter(Boolean);
- if(urls.length>20)throw invalid('Add up to 20 event photos.');
+ if(urls.length>20)throw invalid('Add up to 20 photos.');
  return urls.map(u=>imageURL(u)).join(',');
 }
 export function version(v){if(!Number.isSafeInteger(v)||v<0)throw invalid();return v;}
@@ -68,7 +68,7 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>(key==='image'||key==='imageMobile')?imageURL(v,body.kind==='gallery'):key==='alertBar'?alertValue(v):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>(key==='image'||key==='imageMobile')?imageURL(v,body.kind==='gallery'):key==='alertBar'?alertValue(v):key==='homeFeatured'?yesNo(v):key==='authors'?text(v,500,0):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if((data.image||data.imageMobile)&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');
@@ -156,3 +156,4 @@ export function validateAlumni(b){
  return {name:text(b.name,120,1),batch:text(b.batch,40,1),role:text(b.role,200,1),linkedin:linkedIn(b.linkedin),email,consent:true};
 }
 function alertValue(v){const x=String(v??'').trim().toLowerCase();if(!['','yes','no','urgent'].includes(x))throw invalid('Alert bar: type yes, urgent, no, or leave it empty.');return x;}
+function yesNo(v){const x=String(v??'').trim().toLowerCase();if(!['','yes','no'].includes(x))throw invalid('Show on Home: type yes or no.');return x;}

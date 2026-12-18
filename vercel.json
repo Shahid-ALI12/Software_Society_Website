@@ -13,7 +13,7 @@
       "destination": "/api/seo?type=sitemap"
     },
     {
-      "source": "/:seg(event|update|blog|member|alumnus|leader|project)/:slug",
+      "source": "/:seg(event|update|blog|member|alumnus|leader|project|research)/:slug",
       "destination": "/api/seo?type=item&seg=:seg&slug=:slug"
     },
     {
@@ -25,7 +25,11 @@
       "destination": "/index.html"
     },
     {
-      "source": "/others/(projects|credits|suggestion|feedback|contact)",
+      "source": "/others/(projects|researches|credits|suggestion|feedback|contact)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/researches/:id",
       "destination": "/index.html"
     }
   ],
@@ -104,6 +108,11 @@
     {
       "source": "/(suggestion|feedback|others/suggestion|others/feedback)",
       "destination": "/others/contact",
+      "permanent": true
+    },
+    {
+      "source": "/researches",
+      "destination": "/others/researches",
       "permanent": true
     }
   ]
