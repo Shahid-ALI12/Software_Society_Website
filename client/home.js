@@ -411,8 +411,8 @@ function renderResearch(){
   const shown=all.filter(r=>state.researchCategory==='all'||String(r.category||'').trim().toLowerCase()===state.researchCategory);
   grid.innerHTML=shown.map(researchCard).join('')||'<p class="empty-state" style="grid-column:1/-1;">No research has been published yet.</p>';
  }
- const sec=$('homeResearchSection'),homeGrid=$('homeResearchGrid');
- if(sec&&homeGrid){const top=all.filter(r=>String(r.homeFeatured||'').toLowerCase()==='yes').slice(0,2);sec.hidden=!top.length;homeGrid.innerHTML=top.map(researchCard).join('');}
+ const homeGrid=$('homeResearchGrid');
+ if(homeGrid){const feat=all.filter(r=>String(r.homeFeatured||'').toLowerCase()==='yes'),top=(feat.length?feat:all).slice(0,2);homeGrid.innerHTML=top.map(researchCard).join('')||'<p class="empty-state" style="grid-column:1/-1;">Research from our members will appear here soon.</p>';}
 }
 function renderResearchPage(){
  const box=$('researchPageBody');if(!box)return;

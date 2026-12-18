@@ -207,8 +207,8 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
 // Plain names in the picker; the stored kind names stay the same.
-const kindLabels={events:'Events',notices:'Updates (with documents)',posts:'Blog posts',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',research:'Researches',credits:'Credits (Others)',feedback:'Approved feedback'};
-for(const kind of kinds.filter(k=>k!=='featured')){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
+const kindLabels={events:'Events',notices:'Updates (with documents)',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',research:'Researches',credits:'Credits (Others)',feedback:'Approved feedback'};
+for(const kind of kinds.filter(k=>k!=='featured'&&k!=='posts')){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
  // Show cabinet filter + search only when cabinet is selected
  const isCabinet=$('content-kind').value==='cabinet';
@@ -476,7 +476,7 @@ function addLeader(tier){const body=document.querySelector('#lead-list [data-tie
 
 // ===== Dashboard =====
 // First screen after sign-in: what is waiting for you, how much is on the website, and one-click shortcuts.
-const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Updates'],posts:['fa-newspaper','Blog posts'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],research:['fa-flask','Researches'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
+const kindMeta={events:['fa-calendar-days','Events'],notices:['fa-bullhorn','Updates'],cabinet:['fa-people-group','Cabinet members'],gallery:['fa-images','Gallery photos'],alumni:['fa-user-graduate','Alumni profiles'],featured:['fa-landmark','Department leadership'],projects:['fa-diagram-project','Projects'],research:['fa-flask','Researches'],credits:['fa-code','Credits'],feedback:['fa-comments','Approved feedback']};
 async function showPanel(id){const b=document.querySelector('.admin-tabs button[data-panel="'+id+'"]');if(b&&!b.hidden)await b.onclick();}
 // Open the Content tab on one type, optionally with an empty "New item" form ready.
 async function openContent(kind,create){await showPanel('content-panel');$('content-kind').value=kind;await $('content-kind').onchange();if(create)$('new-item').onclick();}

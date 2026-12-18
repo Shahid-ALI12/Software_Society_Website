@@ -702,16 +702,15 @@
                 <div id="feedbackGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
 
-            <!-- Featured Blog / Articles, with the events preview and the pitch note beside them -->
+            <!-- Featured Research, with the events preview and the pitch note beside them -->
             <section class="reveal-up space-y-6">
                 <div class="section-head">
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Featured Blogs &amp; Insights</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Stories, guides and trends from the society.</p>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Featured Research</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Work by our members, from papers to working prototypes.</p>
+                    <button type="button" onclick="switchTab('others','researches')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm mt-3">View all researches</button>
                 </div>
                 <div class="home-split">
-                    <div class="grid sm:grid-cols-2 gap-6 content-start" id="blogGrid">
-                        <!-- Populated dynamically -->
-                    </div>
+                    <div class="grid sm:grid-cols-2 gap-6 content-start" id="homeResearchGrid"></div>
                     <aside class="home-side">
                         <section id="homeEventsSection" class="space-y-3">
                             <div class="flex items-center justify-between gap-3">
@@ -725,21 +724,9 @@
                     <div id="homeSlideDots" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10"></div>
                 </div>
                         </section>
-                        <div class="home-pitch"><p>Have a story to share?</p><button type="button" class="blog-pitch" onclick="switchTab('suggestion')">Pitch a story</button></div>
+                        <div class="home-pitch"><p>Working on research?</p><button type="button" class="blog-pitch" onclick="switchTab('suggestion')">Share your research</button></div>
                     </aside>
                 </div>
-            </section>
-
-            <!-- Research: up to two picked in the admin; everything else is under Others > Researches -->
-            <section id="homeResearchSection" class="reveal-up space-y-6" hidden>
-                <div class="flex items-end justify-between gap-3 flex-wrap">
-                    <div class="section-head">
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Research</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Work by our members, from papers to working prototypes.</p>
-                    </div>
-                    <button type="button" onclick="switchTab('others','researches')" class="btn-glass px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2">View all researches</button>
-                </div>
-                <div id="homeResearchGrid" class="grid sm:grid-cols-2 gap-6"></div>
             </section>
         </div>
 

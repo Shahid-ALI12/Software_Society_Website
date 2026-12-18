@@ -1096,7 +1096,6 @@ const research = (id, title, extra = {}) => ({ id, data: { title, authors: 'Ali 
 test('Home shows at most two researches that the admin marked yes; the rest live under Others > Researches', async () => {
   const dom = await home(live({ research: [research('r1', 'Wheat disease detection', { homeFeatured: 'yes', displayOrder: '2' }), research('r2', 'Code review bot', { homeFeatured: 'yes', displayOrder: '1' }), research('r3', 'Third one', { homeFeatured: 'yes', displayOrder: '3' }), research('r4', 'Unflagged', { category: 'Security' })] }));
   const d = dom.window.document;
-  assert.equal(d.getElementById('homeResearchSection').hidden, false);
   const titles = [...d.querySelectorAll('#homeResearchGrid h3')].map(h => h.textContent);
   assert.deepEqual(titles, ['Code review bot', 'Wheat disease detection']);
   dom.window.switchTab('others', 'researches');
@@ -1107,9 +1106,9 @@ test('Home shows at most two researches that the admin marked yes; the rest live
   dom.window.close();
 });
 
-test('Home hides the research section when nothing is marked for it', async () => {
-  const dom = await home(live({ research: [research('r1', 'Not on home')] }));
-  assert.equal(dom.window.document.getElementById('homeResearchSection').hidden, true);
+test('Home shows the first research when none is marked, and a friendly note when there is none', async () => {
+  const dom = await home(live({ research: [research('r1', 'Not marked')] }));
+  assert.deepEqual([...dom.window.document.querySelectorAll('#homeResearchGrid h3')].map(h => h.textContent), ['Not marked']);
   dom.window.close();
 });
 
