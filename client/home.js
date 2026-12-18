@@ -22,6 +22,33 @@ function hideBrandLoader(){
 setTimeout(hideBrandLoader,8000);
 // Logos and site photos: remember the last saved set so a returning visitor sees the real logos
 // on the first paint, instead of waiting for the settings request to finish.
+// ---- Update alerts: a red dot on "Updates" for anything new, and a bar under the nav that keeps announcing the newest updates ----
+const SEEN_KEY='se-seen-updates',CLOSED_KEY='se-closed-alerts',RECENT_MS=14*864e5;
+const mem={};
+const readSet=(kind,key)=>{try{return new Set(JSON.parse((kind==='local'?localStorage:sessionStorage).getItem(key)||'[]'));}catch{return new Set(mem[kind+key]||[]);}};
+const writeSet=(kind,key,set)=>{const arr=[...set].slice(-60);mem[kind+key]=arr;try{(kind==='local'?localStorage:sessionStorage).setItem(key,JSON.stringify(arr));}catch{}};
+const noticeRows=()=>(state.content.notices||[]).filter(it=>it?.data?.title).map(it=>({id:it.id,title:it.data.title,category:it.data.category||'',mode:String(it.data.alertBar||'').toLowerCase(),when:it.updatedAt||0}));
+let alertList=[],alertAt=0,alertTimer;
+function refreshAlerts(){
+ const rows=noticeRows(),now=Date.now(),seen=readSet('local',SEEN_KEY),closed=readSet('session',CLOSED_KEY);
+ const fresh=rows.filter(n=>now-n.when<RECENT_MS&&!seen.has(n.id)).length;
+ document.querySelectorAll('[data-updates-badge]').forEach(b=>{b.hidden=!fresh;b.textContent=fresh>9?'9+':String(fresh);b.setAttribute('aria-label',fresh+' new');});
+ alertList=rows.filter(n=>n.mode!=='no'&&(n.mode==='yes'||n.mode==='urgent'||now-n.when<RECENT_MS)&&!closed.has(n.id)).sort((a,b)=>b.when-a.when).slice(0,5);
+ const bar=$('alertBar');if(!bar)return;
+ clearInterval(alertTimer);bar.hidden=!alertList.length;
+ if(!alertList.length)return;
+ alertAt=0;showAlert();
+ if(alertList.length>1&&!document.documentElement.classList.contains('no-motion'))alertTimer=setInterval(()=>{if(!bar.matches(':hover,:focus-within')){alertAt=(alertAt+1)%alertList.length;showAlert(true);}},5500);
+}
+function showAlert(animate){
+ const n=alertList[alertAt],text=$('alertText'),bar=$('alertBar');if(!n||!text)return;
+ bar.classList.toggle('alert-urgent',n.mode==='urgent');
+ const set=()=>{text.textContent=(n.category?n.category+': ':'')+n.title;$('alertCount').textContent=alertList.length>1?(alertAt+1)+' / '+alertList.length:'';text.classList.remove('out');};
+ if(animate){text.classList.add('out');setTimeout(set,220);}else set();
+}
+function openAlert(){switchTab('notices');}
+function closeAlerts(){const closed=readSet('session',CLOSED_KEY);alertList.forEach(n=>closed.add(n.id));writeSet('session',CLOSED_KEY,closed);refreshAlerts();}
+function markUpdatesSeen(){const seen=readSet('local',SEEN_KEY);noticeRows().forEach(n=>seen.add(n.id));writeSet('local',SEEN_KEY,seen);refreshAlerts();}
 const PHOTO_CACHE='se-site-photos';
 function applySitePhotos(settings){
  document.querySelectorAll('[data-site-photo]').forEach(img=>{const photo=settings?.photos?.[img.dataset.sitePhoto];if(photo?.url&&safeImage(photo.url)){if(img.getAttribute('src')!==photo.url)img.src=photo.url;img.alt=photo.alt;img.hidden=false;img.closest('[data-photo-tile],figure')?.removeAttribute('hidden');}});
@@ -97,7 +124,7 @@ function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',ca
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
 function fmtDate(d){const t=new Date(d+'T00:00:00');return Number.isNaN(t.getTime())?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function render(){renderCore();markSeeds();}
-function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();renderEventPage();initRevealOnScroll();staggerIn();}
+function renderCore(){renderHome();renderEvents();renderHomeEvents();renderNotices();loadCabinet();renderAlumni();renderFeatured();renderLeadershipBars();renderFeedback();renderProjects();renderCredits();renderEventPage();initRevealOnScroll();staggerIn();refreshAlerts();if(document.getElementById('tab-notices')?.classList.contains('active'))markUpdatesSeen();}
 // Cabinet rows + section heads also get scroll reveal — call AFTER loadCabinet
 // has rendered the DOM, so the observer picks them up.
 function initCabinetReveal(){
@@ -616,6 +643,7 @@ function applyTab(tab,sub){
  const inOthers=tab==='others'||othersTabs.includes(tab);
  document.querySelectorAll('.nav-btn').forEach(b=>{const on=b.dataset.target===tab||(tab==='event'&&b.dataset.target==='events')||(inOthers&&b.dataset.target==='others');b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');});
  const current=tab==='others'?state.othersSub:tab;
+ if(tab==='notices')markUpdatesSeen();
  document.querySelectorAll('#mobileMenu .mm-link[data-target]').forEach(b=>{const on=b.dataset.target===current;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  document.querySelectorAll('[data-others-item]').forEach(b=>{if(b.dataset.othersItem===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
@@ -662,7 +690,7 @@ function filterEvents(type){state.eventFilter=type;renderEvents();for(const [id,
 function toggleOthersMenu(e){e?.stopPropagation();const m=$('othersMenu');if(!m)return;const open=!m.classList.contains('open');m.classList.toggle('open',open);m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',String(open));}
 function closeOthersMenu(){const m=$('othersMenu');if(!m)return;m.classList.remove('open');m.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',e=>{if(!e.target.closest('#othersMenu')||e.target.closest('[data-others-item]'))closeOthersMenu();});
-Object.assign(window,{filterEventCategory,showContactForm,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit,openEventPage,copyEventLink});
+Object.assign(window,{filterEventCategory,showContactForm,openAlert,closeAlerts,switchTab,switchOthers,toggleOthersMenu,closeOthersMenu,toggleMobileMenu,filterEvents,searchNotices:renderNotices,loadCabinet,openModal,closeModal,showToast,goBack,scrollToTop,openBioModal,openLeader,openCredit,openEventPage,copyEventLink});
 document.addEventListener('click',e=>{
  // Close any open modal when clicking on the dark overlay (not the card itself).
  const openModalEl=[...document.querySelectorAll('[aria-modal="true"]')].find(m=>!m.classList.contains('hidden'));

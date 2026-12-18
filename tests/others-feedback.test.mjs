@@ -1053,3 +1053,19 @@ test('settings reject a bad top bar colour and a bad animations value', () => {
   assert.throws(() => validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, navColor: 'red' } }));
   assert.throws(() => validateSettings({ photos, currentSession: '2026-2027', texts: { ...texts, siteAnimations: 'maybe' } }));
 });
+
+// ---------- Update alerts ----------
+test('new updates show a red count on Updates and an announcement bar; opening Updates clears the count', async () => {
+  const now = Date.now(), n = (id, title, extra, ago = 0) => ({ id, data: { title, category: 'Notice', description: 'x', date: '', attachment: '', attachmentName: '', alertBar: '', ...extra }, updatedAt: now - ago });
+  const dom = await home(live({ notices: [n('n1', 'Bootcamp registrations open', {}), n('n2', 'Old notice', {}, 40 * 864e5), n('n3', 'Hidden one', { alertBar: 'no' }), n('n4', 'Server maintenance tonight', { alertBar: 'urgent' }, 40 * 864e5)] }));
+  const d = dom.window.document;
+  const bar = d.getElementById('alertBar');
+  assert.equal(bar.hidden, false);
+  assert.match(d.getElementById('alertText').textContent, /Notice: (Bootcamp registrations open|Server maintenance tonight)/);
+  assert.equal(d.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').textContent, '2');
+  dom.window.switchTab('notices');
+  assert.equal(d.querySelector('.nav-btn[data-target=notices] [data-updates-badge]').hidden, true, 'count cleared after opening Updates');
+  dom.window.closeAlerts();
+  assert.equal(bar.hidden, true);
+  dom.window.close();
+});

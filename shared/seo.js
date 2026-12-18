@@ -104,7 +104,9 @@ export function renderItemPage({ origin, kind, id, data, related = [] }) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     ${head}
-    <link rel="icon" href="/assets/society-logo.webp">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
     <style>
       *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c1917;background:#faf9f6;line-height:1.65}
       a{color:#8a2a2e}header{background:#fff;border-bottom:3px solid #8a2a2e}.bar{max-width:60rem;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}

@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
     <title>Software Engineering Society - NTU Faisalabad</title>
     <!-- Logos are needed on the very first paint: start fetching them before anything else. -->
     <link rel="preload" as="image" href="/assets/society-logo.webp" fetchpriority="high">
@@ -579,7 +583,7 @@
                 <nav class="hidden xl:flex items-center space-x-1 lg:space-x-1">
                     <button onclick="switchTab('home')" class="nav-btn-premium nav-btn" data-target="home">Home</button>
                     <button onclick="switchTab('events')" class="nav-btn-premium nav-btn" data-target="events">Events</button>
-                    <button onclick="switchTab('notices')" class="nav-btn-premium nav-btn" data-target="notices">Updates</button>
+                    <button onclick="switchTab('notices')" class="nav-btn-premium nav-btn" data-target="notices">Updates<span class="nav-badge" data-updates-badge hidden></span></button>
                     <button onclick="switchTab('cabinet')" class="nav-btn-premium nav-btn" data-target="cabinet">Cabinet</button>
                     <button onclick="switchTab('alumni')" class="nav-btn-premium nav-btn" data-target="alumni">Alumni</button>
                     <button onclick="switchTab('about')" class="nav-btn-premium nav-btn" data-target="about">About</button>
@@ -605,6 +609,15 @@
             </div>
         </div>
 
+        <!-- Announcement bar: the newest updates, one after another. Managed from Admin > Updates (field: top alert bar). -->
+        <div id="alertBar" class="alert-bar" role="status" aria-live="polite" hidden>
+            <div class="alert-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <i class="fas fa-bullhorn alert-icon" aria-hidden="true"></i>
+                <button type="button" id="alertText" class="alert-text" onclick="openAlert()"></button>
+                <span id="alertCount" class="alert-count"></span>
+                <button type="button" class="alert-close" aria-label="Dismiss announcements" onclick="closeAlerts()"><i class="fas fa-xmark"></i></button>
+            </div>
+        </div>
     </header>
 
     <!-- Full-page navigation (phones and tablets) -->
@@ -613,7 +626,7 @@
             <nav class="mm-list" aria-label="Main pages">
                 <button type="button" class="mm-link" data-target="home" onclick="switchTab('home')"><i class="fas fa-house"></i><span>Home</span></button>
                 <button type="button" class="mm-link" data-target="events" onclick="switchTab('events')"><i class="fas fa-calendar-days"></i><span>Events &amp; Gallery</span></button>
-                <button type="button" class="mm-link" data-target="notices" onclick="switchTab('notices')"><i class="fas fa-bullhorn"></i><span>Updates</span></button>
+                <button type="button" class="mm-link" data-target="notices" onclick="switchTab('notices')"><i class="fas fa-bullhorn"></i><span>Updates</span><span class="nav-badge mm-badge" data-updates-badge hidden></span></button>
                 <button type="button" class="mm-link" data-target="cabinet" onclick="switchTab('cabinet')"><i class="fas fa-people-group"></i><span>Cabinet</span></button>
                 <button type="button" class="mm-link" data-target="alumni" onclick="switchTab('alumni')"><i class="fas fa-user-graduate"></i><span>Alumni</span></button>
                 <button type="button" class="mm-link" data-target="about" onclick="switchTab('about')"><i class="fas fa-circle-info"></i><span>About Society</span></button>
