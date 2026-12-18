@@ -9,6 +9,14 @@
       "destination": "/api/portal?action=media&id=:id"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo?type=sitemap"
+    },
+    {
+      "source": "/:seg(event|update|blog|member|alumnus|leader|project)/:slug",
+      "destination": "/api/seo?type=item&seg=:seg&slug=:slug"
+    },
+    {
       "source": "/(events|notices|cabinet|alumni|about|suggestion|feedback|contact|others|updates)",
       "destination": "/index.html"
     },
@@ -87,5 +95,12 @@
     "api/portal.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/(suggestion|feedback|others/suggestion|others/feedback)",
+      "destination": "/others/contact",
+      "permanent": true
+    }
+  ]
 }
