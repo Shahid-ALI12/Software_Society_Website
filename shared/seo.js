@@ -20,7 +20,7 @@ export const routes = [
 
 // Questions shown on the About page. The same list feeds the FAQ structured data, so keep both in step (a test checks it).
 export const faq = [
-  { q: 'What is the SE Society at NTU Faisalabad?', a: 'The Software Engineering Society (SE Society) is the student society for software engineering at National Textile University (NTU), Faisalabad, Pakistan. A cabinet of students runs it, together with the Department of Artificial Intelligence.' },
+  { q: 'What is the SE Society at NTU Faisalabad?', a: 'The Software Engineering Society (SE Society) is the student society for software engineering at National Textile University (NTU), Faisalabad, Pakistan. A cabinet of students runs it, together with the Department of Computer Sciences and the Department of Artificial Intelligence.' },
   { q: 'What does the SE Society organise?', a: 'Workshops, hackathons, bootcamps, seminars, competitions, freelancing and industry sessions, and meetups. The Events page lists what is coming up and what has already happened.' },
   { q: 'Where can I find the latest announcements?', a: 'On the Updates page, sorted by category. Top-priority announcements also appear in the bar under the main menu.' },
   { q: 'Who is on the current cabinet?', a: 'The Cabinet page lists the president, core team and heads for every session.' },
