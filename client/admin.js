@@ -1,5 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
+import { starterResearch } from '../shared/starter-research.js';
 import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -206,10 +207,22 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
   $('inbox-list').append(card);}
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
+// One click: publishes the prepared faculty papers. Titles already in the list are skipped.
+$('add-starter-research').onclick=()=>confirmAction('Publish 6 faculty research papers on the public website? Summaries are based on the paper titles only.',async()=>{
+ const have=new Set();let cursor=null;
+ do{const r=await api('list',{kind:'research',cursor,authenticated:true});r.items.forEach(i=>have.add(i.data.title));cursor=r.nextCursor;}while(cursor);
+ let added=0;
+ for(const paper of starterResearch.filter(p=>!have.has(p.title))){
+  const data=Object.fromEntries(Object.keys(fields.research).map(k=>[k,paper[k]??'']));
+  await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'research',status:'published',data}}});added++;
+ }
+ await loadContent();$('admin-status').textContent=added?added+' research papers published.':'These papers are already added.';
+});
 // Plain names in the picker; the stored kind names stay the same.
 const kindLabels={events:'Events',notices:'Updates (with documents)',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',research:'Researches',credits:'Credits (Others)',feedback:'Approved feedback'};
 for(const kind of kinds.filter(k=>k!=='featured'&&k!=='posts')){const o=node('option',kindLabels[kind]||kind);o.value=kind;$('content-kind').append(o);}
 $('content-kind').onchange=()=>task(async()=>{
+ $('add-starter-research').hidden=$('content-kind').value!=='research';
  // Show cabinet filter + search only when cabinet is selected
  const isCabinet=$('content-kind').value==='cabinet';
  const fl=$('cabinet-filter-label');if(fl)fl.style.display=isCabinet?'':'none';
