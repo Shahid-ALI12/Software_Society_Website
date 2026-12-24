@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { seedContent } from '../client/seed-data.js';
 const seedFlag={on:false};
 import { sampleContent } from '../client/sample.js';
+import { itemPath, idOk } from '../shared/seo.js';
 import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 import { escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList } from '../client/api.js';
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
@@ -20,7 +21,7 @@ async function home(api){
  const timers=new Set();
  const track=fn=>(...args)=>{const id=fn(...args);timers.add(id);return id;};
  try{
-  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','defaultLeadershipTiers','seedContent','showSeedData','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,defaultLeadershipTiers,seedContent,seedFlag.on,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
+  await new AsyncFunction('document','window','api','esc','safeImage','safeLinkedIn','safeLink','safeImageList','sampleContent','kinds','featuredGroups','eventCategories','defaultLeadershipTiers','seedContent','showSeedData','itemPath','idOk','setInterval','clearInterval','setTimeout','clearTimeout','history',source)(dom.window.document,dom.window,api,escapeHTML,safeImage,safeLinkedIn,safeLink,safeImageList,structuredClone(sampleContent),kinds,featuredGroups,eventCategories,defaultLeadershipTiers,seedContent,seedFlag.on,itemPath,idOk,track(setInterval),clearInterval,track(setTimeout),clearTimeout,dom.window.history);
  }finally{
   for(const id of timers)clearInterval(id);
  }
@@ -46,7 +47,7 @@ test('backend failure keeps sample content visible and reports submission failur
 });
 test('stored content cannot create HTML elements or executable hyperlinks',async()=>{
  const dom=await home(async(action,{kind})=>kind==='settings'?{data:null,version:0}:{items:kind==='notices'?[{id:'x',data:{title:'<img src=x onerror=alert(1)>',category:'News',description:'<script>alert(1)</script>'}}]:kind==='alumni'?[{id:'a',data:{title:'Member',linkedin:'javascript:alert(1)'}}]:[],nextCursor:null});
- const d=dom.window.document;assert.equal(d.querySelectorAll('#noticeContainer img, #noticeContainer script, #alumniGrid a').length,0);assert.match(d.getElementById('noticeContainer').textContent,/<img/);dom.window.close();
+ const d=dom.window.document;assert.equal(d.querySelectorAll('#noticeContainer img, #noticeContainer script, #alumniGrid a:not([data-seo])').length,0);assert.match(d.getElementById('noticeContainer').textContent,/<img/);dom.window.close();
 });
 test('contact form waits for API success and reports persistence failure accurately',async()=>{
  let write;const dom=await home(async(action,options)=>{if(action==='submission'){write=options;throw Error('Service unavailable');}return options.kind==='settings'?{data:null,version:0}:{items:[],nextCursor:null};});

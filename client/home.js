@@ -2,6 +2,7 @@ import './styles.css';
 import { api,escapeHTML as esc,safeImage,safeLinkedIn,safeLink,safeImageList } from './api.js';
 import { sampleContent } from './sample.js';
 import { seedContent, showSeedData } from './seed-data.js';
+import { itemPath, idOk } from '../shared/seo.js';
 import { kinds, featuredGroups, eventCategories, defaultLeadershipTiers } from '../shared/content-schema.js';
 const $=id=>document.getElementById(id),state={content:sampleContent,cursors:{},eventFilter:'all',eventCategory:'all',noticeCategory:'all',researchCategory:'all',researchId:'',featuredGroup:'all',othersSub:'projects',live:false,session:'2025-2026',settings:null,seeded:{},blogSeeded:false};
 // Never show a broken image icon: swap in a local placeholder instead.
@@ -125,6 +126,8 @@ function blogFill(n,html){
 }
 // Every item appears once: duplicates by id are dropped, and posts that share the same
 // title and author collapse into the first one (real posts come before samples).
+// Real addresses for every item so search engines can follow links from the lists; a normal click still opens the usual popup or page.
+const seoLink=(kind,it,inner)=>{if(!it?.id||!it?.title||!idOk(it.id))return inner;return `<a href="${esc(itemPath(kind,it.id,it.title))}" data-seo>${inner}</a>`;};
 function content(kind){const seen=new Set();return (state.content[kind]||[]).map(item=>({...item.data,id:item.id})).filter(i=>{const byId='id:'+i.id,byText=kind==='posts'?'post:'+String(i.title||'').trim().toLowerCase()+'|'+String(i.author||'').trim().toLowerCase():byId;if(seen.has(byId)||seen.has(byText))return false;seen.add(byId);seen.add(byText);return true;});}
 function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',cabinet:'cabinetRows',alumni:'alumniGrid',featured:'featuredPanel',posts:'blogGrid'};document.querySelectorAll('.sample-note').forEach(n=>n.remove());for(const [kind,id]of Object.entries(map)){const on=kind==='posts'?state.blogSeeded:state.seeded[kind];const el=$(id);if(!on||!el)continue;const p=document.createElement('p');p.className='sample-note';p.textContent='Sample entries are shown until the society publishes its own.';el.insertAdjacentElement('beforebegin',p);}}
 function ensureBlogSeeds(){if(!showSeedData)return;const real=state.content.posts.filter(i=>!String(i.id).startsWith('seed-'));state.content.posts=real.length?real:[...seedContent.posts];state.blogSeeded=state.content.posts.length>real.length;}
@@ -225,7 +228,7 @@ function eventCardHTML(e){
   ${url?`<div class="blog-image">${evPicture(e,'w-full h-56 sm:h-48 object-cover',e.alt||e.title)}</div>`:`<div class="w-full h-48 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl"><i class="fas fa-calendar-day"></i></div>`}
   <div class="p-4 space-y-2">
    <div class="flex items-center justify-between gap-2"><p class="text-xs text-brand-700 dark:text-brand-400 font-semibold">${esc(e.date)}</p>${statusChip(e)}</div>
-   <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(e.title)}</h3>
+   <h3 class="font-bold text-base text-slate-900 dark:text-white">${seoLink('events',e,esc(e.title))}</h3>
    ${catLabel(e)?`<p class="text-xs font-semibold text-slate-600 dark:text-slate-300">${esc(catLabel(e))}</p>`:''}
    <p class="text-xs text-slate-500 dark:text-slate-400">${esc(e.location||'')}</p>
    ${photos.length?`<div class="flex flex-wrap gap-1.5 pt-1">${photos.slice(0,4).map(p=>`<button type="button" data-photo="${esc(p)}" aria-label="Open photo" class="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-400 transition"><img src="${esc(p)}" alt="${esc(e.title)} photo" loading="lazy" decoding="async" class="w-full h-full object-cover"></button>`).join('')}${photos.length>4?`<span class="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-300 flex items-center justify-center">+${photos.length-4}</span>`:''}</div>`:''}
@@ -340,7 +343,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 // Event card click → open event details modal
 document.addEventListener('click',e=>{
- if(e.target.closest('a,[data-photo]'))return; // Apply links navigate and photo thumbs open the lightbox; don't also open this modal
+ if(e.target.closest('a:not([data-seo]),[data-photo]'))return; // Apply links navigate and photo thumbs open the lightbox; don't also open this modal
  const card=e.target.closest('[data-event-id]');
  if(card){
   const ev=content('events').find(x=>x.id===card.dataset.eventId);
@@ -395,7 +398,7 @@ function researchCard(r){
   ${safeImage(r.image)?`<div class="blog-image">${image(r,'w-full h-48 object-cover')}</div>`:''}
   <div class="p-5 space-y-3 flex-1 flex flex-col">
    <div class="flex flex-wrap items-center gap-2">${r.category?`<span class="research-tag">${esc(r.category)}</span>`:''}${r.year?`<span class="text-xs text-slate-500 dark:text-slate-400">${esc(r.year)}</span>`:''}</div>
-   <h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(r.title)}</h3>
+   <h3 class="font-bold text-lg text-slate-900 dark:text-white">${seoLink('research',r,esc(r.title))}</h3>
    <p class="text-sm text-slate-600 dark:text-slate-300 research-clamp">${esc(r.description)}</p>
    ${authors.length?`<p class="text-xs text-slate-500 dark:text-slate-400"><span class="font-semibold">By</span> ${authors.map(esc).join(', ')}</p>`:''}
    <span class="mt-auto text-sm font-semibold text-brand-700 dark:text-brand-400">Read this research</span>
@@ -439,7 +442,8 @@ function openResearch(id){
  const path='/researches/'+encodeURIComponent(id);if(window.location.pathname!==path)history.pushState({tab:'research',researchId:id},'',path);
 }
 function copyResearchLink(){const url=window.location.origin+'/researches/'+encodeURIComponent(state.researchId||'');(navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>showToast('Research link copied.'),()=>showToast(url));}
-document.addEventListener('click',e=>{const c=e.target.closest?.('[data-research-id]');if(c&&!e.target.closest('a'))openResearch(c.dataset.researchId);});
+document.addEventListener('click',e=>{const l=e.target.closest?.('a[data-seo]');if(l&&!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button))e.preventDefault();},true);
+document.addEventListener('click',e=>{const c=e.target.closest?.('[data-research-id]');if(c&&!e.target.closest('a:not([data-seo])'))openResearch(c.dataset.researchId);});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=e.target.closest?.('[data-research-id]');if(c)openResearch(c.dataset.researchId);});
 function renderNotices(){renderNoticeChips();const query=$('noticeSearch')?$('noticeSearch').value.toLowerCase():'';if($('noticeContainer'))$('noticeContainer').innerHTML=content('notices').filter(n=>(n.title+' '+n.description).toLowerCase().includes(query)&&(state.noticeCategory==='all'||String(n.category||'').trim().toLowerCase()===state.noticeCategory)).map(n=>`<article class="${card} space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold text-brand-800 dark:text-brand-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${esc(n.category)}</span>${n.alertBar==='urgent'?'<span class="notice-flag notice-urgent">Urgent</span>':n.alertBar==='yes'?'<span class="notice-flag">Priority</span>':''}${n.date?`<time class="text-xs text-slate-500" datetime="${esc(n.date)}">${esc(fmtDate(n.date))}</time>`:''}</div><h3 class="font-bold">${esc(n.title)}</h3><p class="text-sm text-slate-500 whitespace-pre-wrap">${esc(n.description)}</p>${safeLink(n.attachment)?`<a href="${esc(safeLink(n.attachment))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-file-lines"></i> ${esc(n.attachmentName||'Open document')}</a>`:''}</article>`).join('')||empty;}
 function renderNoticeChips(){
@@ -476,8 +480,8 @@ function loadCabinet(){
  if(!cats.length){rowsWrap.innerHTML=empty;return;}
  const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
  const byOrder=(a,b)=>a._row-b._row||(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
- const lead=m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${esc(m.title)}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<button type="button" class="cab-more-btn">Read full biography</button>`:''}</div></article>`;
- const card=m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${esc(m.title)}</div><div class="role-label">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
+ const lead=m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${seoLink('cabinet',m,esc(m.title))}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<button type="button" class="cab-more-btn">Read full biography</button>`:''}</div></article>`;
+ const card=m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${seoLink('cabinet',m,esc(m.title))}</div><div class="role-label">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
  const rowsOf=list=>`<div class="cabinet-row" data-row="${Math.min(...list.map(m=>m._row))}">${list.map(card).join('')}</div>`;
  cats.filter(c=>state.cabinetCategory==='all'||c.name===state.cabinetCategory).forEach(c=>{
   const sorted=[...c.list].sort(byOrder),leads=sorted.filter(m=>m._row===1),rest=sorted.filter(m=>m._row!==1);
@@ -498,7 +502,7 @@ function renderAlumni(){if(!$('alumniGrid'))return;
   const url=safeImage(a.image);
   return `<article class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-center" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(a.alt||a.title)}" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover mx-auto"></div>`:`<div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl mx-auto"><i class="fas fa-user-graduate"></i></div>`}
-   <h3 class="font-bold text-base text-slate-900 dark:text-white">${esc(a.title)}</h3>
+   <h3 class="font-bold text-base text-slate-900 dark:text-white">${seoLink('alumni',a,esc(a.title))}</h3>
    <p class="text-xs text-slate-500 dark:text-slate-400">Batch: ${esc(a.batch)}</p>
    <p class="text-sm text-slate-700 dark:text-slate-300">${esc(a.role)}</p>
    ${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"><i class="fab fa-linkedin text-xs"></i> Connect on LinkedIn</a>`:''}
@@ -585,7 +589,7 @@ function renderProjects(){
   return `<article class="blog-card rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
    ${safeImage(p.image)?`<div class="blog-image">${image(p,'w-full h-48 object-cover')}</div>`:''}
    <div class="p-5 space-y-3 flex-1 flex flex-col">
-    <h3 class="font-bold text-lg text-slate-900 dark:text-white">${esc(p.title)}</h3>
+    <h3 class="font-bold text-lg text-slate-900 dark:text-white">${seoLink('projects',p,esc(p.title))}</h3>
     <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap">${esc(p.description)}</p>
     ${team.length?`<p class="text-xs text-slate-500 dark:text-slate-400"><span class="font-semibold">Team:</span> ${team.map(esc).join(', ')}</p>`:''}
     ${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"><i class="fas fa-arrow-up-right-from-square text-xs"></i> View project</a>`:''}

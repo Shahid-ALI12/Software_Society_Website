@@ -6,16 +6,26 @@ export const fullName = 'Software Engineering Society, National Textile Universi
 
 // The pages a visitor can open. Each one is written out as its own HTML file at build time.
 export const routes = [
-  { path: '/', title: 'SE Society NTU | Software Engineering Society, National Textile University Faisalabad', desc: 'Official website of the Software Engineering Society (SE Society) at NTU Faisalabad: events, hackathons, workshops, bootcamps, updates, cabinet, alumni and projects for software engineering students.', priority: '1.0' },
-  { path: '/events', title: 'Events, Workshops and Hackathons | SE Society NTU Faisalabad', desc: 'Upcoming and past events of the SE Society at NTU Faisalabad: hackathons, tech workshops, bootcamps, seminars and competitions, with dates, venues and registration links.', priority: '0.9' },
-  { path: '/updates', title: 'Updates and Notices | SE Society NTU Faisalabad', desc: 'Latest notices, announcements, membership calls and documents from the Software Engineering Society at NTU Faisalabad.', priority: '0.8' },
-  { path: '/cabinet', title: 'Cabinet and Team | SE Society NTU Faisalabad', desc: 'Meet the president, core team and heads of the Software Engineering Society at National Textile University, Faisalabad, session by session.', priority: '0.8' },
-  { path: '/alumni', title: 'Alumni Directory | SE Society NTU Faisalabad', desc: 'Alumni of the Software Engineering Society at NTU Faisalabad: where they work now, their batch, and how to connect with them.', priority: '0.7' },
-  { path: '/about', title: 'About the Society | SE Society NTU Faisalabad', desc: 'About the Software Engineering Society (SE Society) at NTU Faisalabad: our mission, the Department of Artificial Intelligence, faculty leadership and campus.', priority: '0.7' },
-  { path: '/others/projects', title: 'Projects | SE Society NTU Faisalabad', desc: 'Software projects built by members of the SE Society at NTU Faisalabad, with teams and links to the code or demo.', priority: '0.7' },
-  { path: '/others/researches', title: 'Research | SE Society NTU Faisalabad', desc: 'Research by members of the Software Engineering Society at NTU Faisalabad: papers, prototypes and student projects in AI, software engineering and more, each with its own page and photos.', priority: '0.8' },
-  { path: '/others/credits', title: 'Website Credits | SE Society NTU Faisalabad', desc: 'The students who designed, built and maintain the Software Engineering Society website at NTU Faisalabad.', priority: '0.3' },
-  { path: '/others/contact', title: 'Contact, Suggestions and Feedback | SE Society NTU Faisalabad', desc: 'Contact the SE Society at NTU Faisalabad: address, email, phone, and forms to send a suggestion or feedback to the team.', priority: '0.6' },
+  { path: '/', tab: 'tab-home', title: 'SE Society NTU | Software Engineering Society, NTU Faisalabad', desc: 'Official site of the Software Engineering Society (SE Society) at NTU Faisalabad: events, hackathons, workshops, bootcamps, research, updates, cabinet and alumni.', priority: '1.0' },
+  { path: '/events', tab: 'tab-events', title: 'Events, Workshops and Hackathons | SE Society NTU', desc: 'Upcoming and past SE Society events at NTU Faisalabad: hackathons, tech workshops, bootcamps, seminars and competitions, with dates, venues and sign-up links.', priority: '0.9' },
+  { path: '/updates', tab: 'tab-notices', title: 'Updates and Announcements | SE Society NTU Faisalabad', desc: 'Latest notices, timetables, membership calls and announcements from the Software Engineering Society at NTU Faisalabad, sorted by category.', priority: '0.8' },
+  { path: '/cabinet', tab: 'tab-cabinet', title: 'Cabinet and Team | SE Society NTU Faisalabad', desc: 'Meet the president, core team and heads of the Software Engineering Society at National Textile University, Faisalabad, session by session.', priority: '0.8' },
+  { path: '/alumni', tab: 'tab-alumni', title: 'Alumni Directory | SE Society NTU Faisalabad', desc: 'Alumni of the Software Engineering Society at NTU Faisalabad: their batch, where they work now, and how to connect with them.', priority: '0.7' },
+  { path: '/about', tab: 'tab-about', title: 'About the Society and FAQ | SE Society NTU', desc: 'What the Software Engineering Society (SE Society) at NTU Faisalabad is, what it organises, who runs it, and how to contact the team. Answers to common questions.', priority: '0.7' },
+  { path: '/others/projects', tab: 'tab-others', title: 'Student Projects | SE Society NTU Faisalabad', desc: 'Software projects built by members of the SE Society at NTU Faisalabad, with the teams behind them and links to the code or demo.', priority: '0.7' },
+  { path: '/others/researches', tab: 'tab-others', title: 'Student Research | SE Society NTU Faisalabad', desc: 'Research by members of the SE Society at NTU Faisalabad in AI, software engineering and more. Every research has its own page, authors and photos.', priority: '0.8' },
+  { path: '/others/credits', tab: 'tab-others', title: 'Website Credits | SE Society NTU Faisalabad', desc: 'The students who designed, built and maintain the Software Engineering Society website at NTU Faisalabad.', priority: '0.3' },
+  { path: '/others/contact', tab: 'tab-contact', title: 'Contact, Suggestions and Feedback | SE Society NTU', desc: 'Contact the SE Society at NTU Faisalabad: address, email, phone and forms to send a suggestion or feedback to the team.', priority: '0.6' },
+];
+
+// Questions shown on the About page. The same list feeds the FAQ structured data, so keep both in step (a test checks it).
+export const faq = [
+  { q: 'What is the SE Society at NTU Faisalabad?', a: 'The Software Engineering Society (SE Society) is the student society for software engineering at National Textile University (NTU), Faisalabad, Pakistan. A cabinet of students runs it, together with the Department of Artificial Intelligence.' },
+  { q: 'What does the SE Society organise?', a: 'Workshops, hackathons, bootcamps, seminars, competitions, freelancing and industry sessions, and meetups. The Events page lists what is coming up and what has already happened.' },
+  { q: 'Where can I find the latest announcements?', a: 'On the Updates page, sorted by category. Top-priority announcements also appear in the bar under the main menu.' },
+  { q: 'Who is on the current cabinet?', a: 'The Cabinet page lists the president, core team and heads for every session.' },
+  { q: 'How can I contact the SE Society or send a suggestion?', a: 'Use the Contact page. It has the address (Sheikhupura Road, Faisalabad - 37610, Pakistan), the email se.society.ntu@gmail.com, the phone +92-41-9230081-82 Ext: 237, and forms for suggestions and feedback.' },
+  { q: 'Where is National Textile University?', a: 'National Textile University is on Sheikhupura Road, Faisalabad, Pakistan.' },
 ];
 
 // Content that gets its own page. `seg` is the first part of the address.
@@ -41,7 +51,7 @@ export const parseId = seg => { const s = String(seg || ''); return s.slice(s.la
 const safeImg = (origin, v) => { v = String(v || ''); return v.startsWith('/media/') ? origin + v : /^https:\/\//.test(v) ? v : ''; };
 
 export function headTags({ origin, path, title, desc, image, type = 'website', extra = '' }) {
-  const url = origin + (path === '/' ? '/' : path), img = image || origin + '/assets/society-logo.webp';
+  const url = origin + (path === '/' ? '/' : path), img = image || origin + '/assets/og-default.png';
   return `<title>${esc(title)}</title>
     <meta name="description" content="${esc(desc)}">
     <meta name="robots" content="index, follow, max-image-preview:large">
@@ -51,7 +61,7 @@ export function headTags({ origin, path, title, desc, image, type = 'website', e
     <meta property="og:title" content="${esc(title)}">
     <meta property="og:description" content="${esc(desc)}">
     <meta property="og:url" content="${esc(url)}">
-    <meta property="og:image" content="${esc(img)}">
+    <meta property="og:image" content="${esc(img)}">${image ? '' : '\n    <meta property="og:image:width" content="1200">\n    <meta property="og:image:height" content="630">'}
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
@@ -63,12 +73,17 @@ export const ld = obj => `\n    <script type="application/ld+json">${JSON.string
 // Writes the page-specific head into the built index.html for one route.
 export function renderRoute(html, route, origin) {
   const crumbs = route.path === '/' ? [] : [{ '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' }, { '@type': 'ListItem', position: 2, name: route.title.split(' | ')[0], item: origin + route.path }];
-  const graph = [orgLd(origin), { '@type': 'WebSite', '@id': origin + '/#site', url: origin + '/', name: 'SE Society NTU', publisher: { '@id': origin + '/#org' }, inLanguage: 'en' }, ...(crumbs.length ? [{ '@type': 'BreadcrumbList', itemListElement: crumbs }] : [])];
+  const faqLd = route.path === '/about' ? [{ '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : [];
+  const graph = [orgLd(origin), { '@type': 'WebSite', '@id': origin + '/#site', url: origin + '/', name: 'SE Society NTU', publisher: { '@id': origin + '/#org' }, inLanguage: 'en' }, ...(crumbs.length ? [{ '@type': 'BreadcrumbList', itemListElement: crumbs }] : []), ...faqLd];
   const head = headTags({ origin, path: route.path, title: route.title, desc: route.desc, extra: ld({ '@context': 'https://schema.org', '@graph': graph }) });
   const links = routes.filter(r => r.path !== route.path).map(r => `<a href="${r.path}">${esc(r.title.split(' | ')[0])}</a>`).join(' ');
   const noscript = `<noscript><main style="max-width:48rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif"><h1>${esc(route.title.split(' | ')[0])} - ${esc(brand)}</h1><p>${esc(route.desc)}</p><p>${links}</p></main></noscript>`;
   html = html.replace(/<title>[\s\S]*?<\/title>/, '<!--seo-->').replace(/\s*<meta name="description"[^>]*>/g, '').replace(/\s*<link rel="canonical"[^>]*>/g, '');
   html = html.replace('<!--seo-->', head);
+  // Show this page's own section in the very first HTML, so crawlers read its text without running scripts.
+  if (route.tab && route.tab !== 'tab-home') {
+    html = html.replace('id="tab-home" class="tab-content active', 'id="tab-home" class="tab-content').replace(`id="${route.tab}" class="tab-content`, `id="${route.tab}" class="tab-content active`);
+  }
   return html.replace(/<body([^>]*)>/, `<body$1>\n    ${noscript}`);
 }
 

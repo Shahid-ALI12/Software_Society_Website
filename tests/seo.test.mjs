@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { routes, renderRoute, renderItemPage, renderSitemap, itemPath, parseId, slugify, indexableKinds } from '../shared/seo.js';
+import { routes, faq, renderRoute, renderItemPage, renderSitemap, itemPath, parseId, slugify, indexableKinds } from '../shared/seo.js';
 const origin = 'https://www.sose-ntu.page';
 
 test('every public page gets its own title, description, canonical and structured data', () => {
@@ -49,4 +49,14 @@ test('addresses round-trip and server config is wired', () => {
   assert.ok(v.rewrites.some(r => r.source === '/sitemap.xml'));
   assert.ok(v.rewrites.some(r => /event\|update\|blog\|member/.test(r.source)));
   assert.match(readFileSync('public/robots.txt', 'utf8'), /Sitemap: https:\/\/www\.sose-ntu\.page\/sitemap\.xml/);
+});
+
+test('every FAQ question is visible on the About page, titles fit the search result, and each route shows its own section first', () => {
+  const html = readFileSync('index.html', 'utf8');
+  for (const f of faq) { assert.ok(html.includes(f.q), f.q); assert.ok(html.includes(f.a.replace(/&/g, '&amp;')) || html.includes(f.a), f.q + ' answer'); }
+  for (const r of routes) assert.ok(r.title.length <= 62, r.path + ' title is ' + r.title.length);
+  const about = renderRoute(html, routes.find(r => r.path === '/about'), origin);
+  assert.match(about, /id="tab-about" class="tab-content active/); assert.doesNotMatch(about, /id="tab-home" class="tab-content active/);
+  assert.match(about, /"@type":"FAQPage"/);
+  assert.match(renderRoute(html, routes[0], origin), /id="tab-home" class="tab-content active/);
 });

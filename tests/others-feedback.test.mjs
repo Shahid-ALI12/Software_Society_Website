@@ -6,6 +6,7 @@ import { seedContent } from '../client/seed-data.js';
 import { sampleContent } from '../client/sample.js';
 import { fields, kinds, orderedKinds, featuredGroups, eventCategories, settingFields, settingTextFields, cabinetGenders, defaultLeadershipTiers } from '../shared/content-schema.js';
 import { escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList } from '../client/api.js';
+import { itemPath, idOk } from '../shared/seo.js';
 import { createHandler } from '../server/handler.mjs';
 import { createRepository } from '../server/repository.mjs';
 import { validateContent, validateFeedback, validateSettings, imageURL } from '../server/schema.mjs';
@@ -19,8 +20,8 @@ async function home(api, url = 'https://society.example/') {
   const timers = new Set();
   const track = fn => (...args) => { const id = fn(...args); timers.add(id); return id; };
   try {
-    await new AsyncFunction('document', 'window', 'api', 'esc', 'safeImage', 'safeLinkedIn', 'safeLink', 'safeImageList', 'sampleContent', 'kinds', 'featuredGroups', 'eventCategories', 'defaultLeadershipTiers', 'seedContent', 'showSeedData', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'history', source)(
-      dom.window.document, dom.window, api, escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList, structuredClone(sampleContent), kinds, featuredGroups, eventCategories, defaultLeadershipTiers, seedContent, false, track(setInterval), clearInterval, track(setTimeout), clearTimeout, dom.window.history);
+    await new AsyncFunction('document', 'window', 'api', 'esc', 'safeImage', 'safeLinkedIn', 'safeLink', 'safeImageList', 'sampleContent', 'kinds', 'featuredGroups', 'eventCategories', 'defaultLeadershipTiers', 'seedContent', 'showSeedData', 'itemPath', 'idOk', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'history', source)(
+      dom.window.document, dom.window, api, escapeHTML, safeImage, safeLinkedIn, safeLink, safeImageList, structuredClone(sampleContent), kinds, featuredGroups, eventCategories, defaultLeadershipTiers, seedContent, false, itemPath, idOk, track(setInterval), clearInterval, track(setTimeout), clearTimeout, dom.window.history);
   } finally { for (const id of timers) clearInterval(id); }
   return dom;
 }
@@ -39,7 +40,7 @@ test('Projects and Credits render admin data in display order, with safe links o
   const d = dom.window.document;
   const titles = [...d.querySelectorAll('#projectsGrid h3')].map(h => h.textContent);
   assert.deepEqual(titles, ['First', 'Second']);
-  const links = [...d.querySelectorAll('#projectsGrid a')];
+  const links = [...d.querySelectorAll('#projectsGrid a:not([data-seo])')];
   assert.equal(links.length, 1);
   assert.equal(links[0].href, 'https://github.com/x/second');
   assert.equal(links[0].rel, 'noopener noreferrer');
