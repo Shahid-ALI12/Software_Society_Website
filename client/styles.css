@@ -729,3 +729,18 @@ a[data-seo]:hover { text-decoration: underline; text-underline-offset: 3px; }
   #tab-about div:has(> div.w-12) > * + * { margin-top: 6px; }
   .site-footer-inner { gap: 18px; padding-block: 20px; }
 }
+@media (max-width: 639px) {
+  .cab-rows .avatar-ring { width: 100%; height: auto; aspect-ratio: 4 / 5; padding: 0; border-radius: 3px 18px 3px 3px; border: 0; border-bottom: 3px solid #8a2a2e; overflow: hidden; background: #f5e4e2; box-shadow: none; }
+  .cab-rows .avatar-ring img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border-radius: 0; }
+  .cab-rows .role-label { background: none; padding: 0; color: #8a2a2e; }
+}
+@media (max-width: 639px) {
+  .cab-rows .cabinet-row .cab-photo-wrap { width: 100%; max-width: none; justify-self: stretch; padding-inline: 0; }
+  .cab-rows .cabinet-row .avatar-ring { width: 100%; max-width: none; }
+}
+@media (max-width: 639px) { .cab-rows .cabinet-row .avatar-ring { height: auto !important; aspect-ratio: 4 / 5; } }
+/* #cabinetRows outranks the per-row circle sizes set in index.html */
+@media (max-width: 639px) {
+  #cabinetRows .cab-photo-wrap .avatar-ring { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 3px 18px 3px 3px; }
+  #cabinetRows .cab-photo-wrap .avatar-ring img { border-radius: 0; }
+}
