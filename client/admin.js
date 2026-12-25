@@ -207,16 +207,19 @@ async function inbox(append=false){const result=await api('inbox',{cursor:append
   $('inbox-list').append(card);}
  if(!$('inbox-list').children.length)$('inbox-list').append(node('p','No messages yet. Contact messages and suggestions appear here. Feedback and alumni applications have their own tabs.','empty-state'));
  state.inboxCursor=result.nextCursor;$('inbox-more').hidden=!result.nextCursor;}
-// One click: publishes the prepared faculty papers. Titles already in the list are skipped.
-$('add-starter-research').onclick=()=>confirmAction('Publish 6 faculty research papers on the public website? Summaries are based on the paper titles only.',async()=>{
- const have=new Set();let cursor=null;
- do{const r=await api('list',{kind:'research',cursor,authenticated:true});r.items.forEach(i=>have.add(i.data.title));cursor=r.nextCursor;}while(cursor);
- let added=0;
- for(const paper of starterResearch.filter(p=>!have.has(p.title))){
-  const data=Object.fromEntries(Object.keys(fields.research).map(k=>[k,paper[k]??'']));
-  await api('content',{method:'POST',authenticated:true,body:{id:null,version:0,content:{kind:'research',status:'published',data}}});added++;
+// One click: publishes the prepared faculty papers, or swaps the old pattern covers for photos.
+$('add-starter-research').onclick=()=>confirmAction('Add the faculty papers and their photos to the public website?',async()=>{
+ const have=new Map();let cursor=null;
+ do{const r=await api('list',{kind:'research',cursor,authenticated:true});r.items.forEach(i=>have.set(i.data.title,i));cursor=r.nextCursor;}while(cursor);
+ let changed=0;
+ for(const paper of starterResearch){
+  const old=have.get(paper.title);
+  if(old&&!String(old.data.image).includes('/assets/research/cover-'))continue;
+  const source=old?{...old.data,image:paper.image,alt:paper.alt}:paper;
+  const data=Object.fromEntries(Object.keys(fields.research).map(k=>[k,source[k]??'']));
+  await api('content',{method:'POST',authenticated:true,body:{id:old?.id??null,version:old?.version??0,content:{kind:'research',status:old?.status??'published',data}}});changed++;
  }
- await loadContent();$('admin-status').textContent=added?added+' research papers published.':'These papers are already added.';
+ await loadContent();$('admin-status').textContent=changed?changed+' research papers saved.':'Nothing to change.';
 });
 // Plain names in the picker; the stored kind names stay the same.
 const kindLabels={events:'Events',notices:'Updates (with documents)',cabinet:'Cabinet members',gallery:'Gallery photos',alumni:'Alumni profiles',featured:'Department leadership',projects:'Projects (Others)',research:'Researches',credits:'Credits (Others)',feedback:'Approved feedback'};
