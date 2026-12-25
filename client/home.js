@@ -705,7 +705,7 @@ function applyOthers(sub){
  if(!othersSubs.includes(sub))sub='projects';state.othersSub=sub;
  const panels={projects:'othersProjects',researches:'othersResearches',credits:'othersCredits'};
  for(const [k,id] of Object.entries(panels))if($(id))$(id).hidden=sub!==k;
- const titles={projects:['Projects','What our members have built.'],researches:['Researches','Research by our members. Open any one for its full page and photos.'],credits:['Credits','The people who designed, built and maintain this website.']};
+ const titles={projects:['Projects','What our members have built.'],researches:['Researches','Research by our faculty and members. Open any one for its full page and photos.'],credits:['Credits','The people who designed, built and maintain this website.']};
  if($('othersTitle'))$('othersTitle').textContent=titles[sub][0];
  if($('othersSubtitle'))$('othersSubtitle').textContent=titles[sub][1];
 }

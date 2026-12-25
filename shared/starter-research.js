@@ -11,6 +11,7 @@ const photos=[
  ['Wheat_leaf_rust_on_wheat.jpg','Leaf rust disease on wheat'],
  ['Augmented-reality-1957411_1920.jpg','Augmented reality on a device']
 ];
+export const photoFiles=photos.map(p=>p[0]);
 export const starterResearch=[
  row('A multi-scale CNN with atrous spatial pyramid pooling for enhanced chest-based disease detection','Muhammad Abdullah Shah Bukhari, Faisal Bukhari, Muhammad Asif, Hanan Aljuaid, Waheed Iqbal','2025','AI in Health','A deep learning approach to detecting chest diseases. Published in PeerJ Computer Science.',dcs),
  row('Leveraging PSO-MLP for Intelligent Assessment of Student Learning in Remote Environments: A Multimodal Approach','Jing Wang, Muhammad Asif','2025','AI in Education','A study on assessing student learning in remote settings using several kinds of data. Published in PeerJ Computer Science.',dcs),
@@ -18,11 +19,11 @@ export const starterResearch=[
  row('Leveraging Multilingual Transformer for Multiclass Sentiment Analysis in Code-Mixed Data of Low-Resource Languages','Muhammad Kashif Nazir, C.M. Nadeem Faisal, Muhammad Asif Habib, Haseeb Ahmad','2025','AI and Language','Finding sentiment in text that mixes languages with few digital resources. Published in IEEE Access.','https://ieeexplore.ieee.org/document/10835765/'),
  row('An Efficient Smart Phone Application for Wheat Crop Diseases Detection Using Advanced Machine Learning','Awais Amir Niaz, Rahan Ashraf, Toqeer Mahmood, CM Nadeem Faisal, Muhammad Mobeen Abid','2025','AI','A phone app that uses machine learning to detect diseases in wheat crops. Published in PLOS ONE.','https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0312768'),
  row('ARLexic Game: An Augmented Reality-based Serious Game for Training of Dyslexic and Dysgraphic Children','Humael Hussain, CM Nadeem Faisal, Muhammad Asif Habib, Martin Gonzalez-Rodriguez, Daniel Fernandez-Lanvin, Javier De Andres','2023','Augmented Reality','An augmented reality game to help train children with dyslexia and dysgraphia. Published in Virtual Reality.','https://link.springer.com/article/10.1007/s10055-023-00862-4')
-].map((r,i)=>({...r,homeFeatured:i===0||i===3?'yes':'no',displayOrder:String(i+1),image:`https://commons.wikimedia.org/wiki/Special:FilePath/${photos[i][0]}?width=1200`,alt:photos[i][1]}));
+].map((r,i)=>({...r,homeFeatured:i===0||i===3?'yes':'no',displayOrder:String(i+1),image:`https://www.sose-ntu.page/api/photo?n=${i+1}`,alt:photos[i][1]}));
 
 // Papers added earlier were saved with a plain pattern cover. Show the topic photo instead.
 export function withPhoto(data){
- if(!String(data?.image).includes('/assets/research/cover-'))return data;
+ if(!/\/assets\/research\/cover-|commons\.wikimedia\.org/.test(String(data?.image)))return data;
  const paper=starterResearch.find(p=>p.title===data.title);
  return paper?{...data,image:paper.image,alt:paper.alt}:data;
 }
