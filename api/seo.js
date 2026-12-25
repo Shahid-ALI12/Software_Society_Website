@@ -3,7 +3,7 @@
 import { getFirebase } from '../server/firebase.mjs';
 import { withPhoto } from '../shared/starter-research.js';
 import { renderItemPage, renderSitemap, kindMeta, segToKind, indexableKinds, parseId, idOk, itemPath, esc, defaultOrigin } from '../shared/seo.js';
-const origin = () => process.env.SITE_ORIGIN || defaultOrigin;
+const origin = () => /vercel\.app/.test(process.env.SITE_ORIGIN || '') ? defaultOrigin : process.env.SITE_ORIGIN || defaultOrigin;
 const cache = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';
 const lastmod = ts => { try { return ts.toDate().toISOString().slice(0, 10); } catch { return ''; } };
 function send(res, status, type, body, extra = {}) { res.statusCode = status; res.setHeader('Content-Type', type); for (const [k, v] of Object.entries(extra)) res.setHeader(k, v); res.end(body); }

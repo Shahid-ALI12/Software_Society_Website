@@ -106,6 +106,17 @@
   },
   "redirects": [
     {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "softwarewebsite-brown.vercel.app"
+        }
+      ],
+      "destination": "https://www.sose-ntu.page/:path",
+      "permanent": true
+    },
+    {
       "source": "/(suggestion|feedback|others/suggestion|others/feedback)",
       "destination": "/others/contact",
       "permanent": true
