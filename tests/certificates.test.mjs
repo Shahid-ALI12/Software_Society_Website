@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCertificates } from '../server/certificates.mjs';
+import { createHandler } from '../server/handler.mjs';
+import { parseCsv,checkRecipients } from '../shared/certificates.js';
+function fakeDb(){const store=new Map();let n=0;
+ const ref=(c,id=String(n++))=>({id,key:c+'/'+id,async get(){const v=store.get(this.key);return {exists:!!v,data:()=>v};}});
+ const ops={create:(r,v)=>store.set(r.key,v),set:(r,v)=>store.set(r.key,v),update:(r,v)=>store.set(r.key,{...store.get(r.key),...v}),get:r=>r.get()};
+ return {collection:c=>({doc:id=>ref(c,id)}),batch:()=>({...ops,async commit(){}}),runTransaction:f=>f(ops)};}
+const input={type:'winner',theme:'classic',eventName:'Test event',eventDate:'2026-12-01',issueDate:'2026-12-02',body:'{name} {position}',recipients:[{name:'A'.repeat(40),position:'1st',email:'a@b.co'}]};
+test('issue, verify without private data, revoke once',async()=>{
+ const c=createCertificates(fakeDb()),{ids:[id]}=await c.issue('admin1',input);
+ assert.match(id,/^[a-f0-9]{32}$/);
+ const seen=await c.verify(id);assert.equal(seen.status,'valid');assert.equal(seen.email,undefined);assert.equal(seen.issuedBy,undefined);
+ await c.revoke('admin1',id,'Wrong name');assert.equal((await c.verify(id)).status,'revoked');
+ await assert.rejects(c.revoke('admin1',id,'again'));
+ assert.equal((await c.verify('nope')).status,'not_found');
+});
+test('public verify is rate limited; issuing needs sign-in',async()=>{
+ const keys=[],handle=createHandler({getServices:()=>({auth:{verifyIdToken(){},getUser(){}},certificates:createCertificates(fakeDb())}),limit:async k=>keys.push(k),siteOrigin:'https://society.example'});
+ assert.equal((await handle(new Request('https://society.example/api/portal?action=cert-verify&id=x'))).status,200);
+ assert.ok(keys.some(k=>k.startsWith('verify:')));
+ assert.equal((await handle(new Request('https://society.example/api/portal?action=cert-list'))).status,401);
+});
+test('CSV quotes, header, duplicates and empty names',()=>{
+ const rows=checkRecipients(parseCsv('name,position,email\r\n"Khan, A",1st\n"khan, a",1st\n,2nd'));
+ assert.deepEqual(rows.map(r=>r.problem),['','duplicate','empty_name']);
+});

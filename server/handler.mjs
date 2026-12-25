@@ -4,7 +4,7 @@ import { errorResponse,RequestError } from './security/errors.mjs';
 import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
 import { withPhoto } from '../shared/starter-research.js';
-const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
+const actions={'cert-list':'certificates:manage','cert-issue':'certificates:manage','cert-revoke':'certificates:manage','settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
 async function assignRole(auth,uid,role,actorUid){
@@ -35,8 +35,8 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
   try{
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
-   const reads=['public','media','me','list','stats','inbox','settings-read','users'];
-   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
+   const reads=['public','media','me','list','stats','inbox','settings-read','users','cert-list','cert-verify'];
+   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role','cert-issue','cert-revoke'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
    // Allow the configured site origin AND any Vercel deployment URL for the
@@ -56,7 +56,11 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    // Vercel overwrites this header at its ingress; never trust generic X-Forwarded-For.
    const ip=production?(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim():'development';
    await limit('ingress:'+ip,600,60);
-   const {auth,repo,upload,uploadDocument}=getServices();
+   const {auth,repo,upload,uploadDocument,certificates}=getServices();
+   if(action==='cert-verify'){
+    await limit('verify:'+ip,30,60);
+    return Response.json(await certificates.verify(url.searchParams.get('id')),{headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
+   }
    if(action==='media'){
     // Public file served from Firestore (see saveMedia). The type comes from the stored record, never the request.
     let file=null;
@@ -89,6 +93,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    if(action==='settings-read')result=await repo.settings();
    else if(action==='me')result={uid:user.uid,role:user.role,uploadsEnabled};
    else if(action==='list'){if(!kinds.includes(kind))throw invalid();result=await repo.content(kind,url.searchParams.get('cursor'),false);}
+   else if(action==='cert-list')result=await certificates.list();
    else if(action==='stats')result=await repo.stats(user.role==='admin');
    else if(action==='inbox')result=await repo.inbox(url.searchParams.get('cursor'));
    else if(action==='users'){
@@ -101,7 +106,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
     result={items:list.users.map(u=>({uid:u.uid,email:u.email,emailVerified:u.emailVerified,disabled:u.disabled,role:u.customClaims?.role||'member'})),nextPageToken:list.pageToken||null};
    }
    else{
-    const body=await readJsonBody(request,action==='upload'?2900000:action==='upload-document'?4400000:24000);
+    const body=await readJsonBody(request,action==='upload'?2900000:action==='upload-document'?4400000:action==='cert-issue'?100000:24000);
     if(action==='content'){
      exact(body,['id','version','content']);result=await repo.saveContent(user.uid,{id:body.id?identifier(body.id):null,version:version(body.version),content:validateContent(body.content)});
     }else if(action==='delete'){
@@ -150,6 +155,8 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
        }
       }catch(e){console.log('email_send_error',e.message);result.emailError=e.message;}
      }
+    }else if(action==='cert-issue')result=await certificates.issue(user.uid,body);
+    else if(action==='cert-revoke'){exact(body,['id','reason']);result=await certificates.revoke(user.uid,body.id,body.reason);
     }else if(action==='submission-delete'){
      // Permanent removal of a feedback submission (and its public copy, if it was approved).
      exact(body,['id','version']);result=await repo.deleteSubmission(user.uid,identifier(body.id),version(body.version));
