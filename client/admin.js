@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
-import { starterResearch } from '../shared/starter-research.js';
+import { starterResearch, withPhoto } from '../shared/starter-research.js';
 import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,7 +141,7 @@ async function moveItem(items,index,dir){
   if(it.kind==='featured'&&!['senior','junior','faculty'].includes(data.tier))data.tier=data.message?'senior':'faculty';
   await api('content',{method:'POST',authenticated:true,body:{id:it.id,version:it.version,content:{kind:it.kind,status:it.status,data}}});}
 }
-async function loadContent(append=false){const result=await api('list',{kind:$('content-kind').value,cursor:append?state.contentCursor:null,authenticated:true});if(!append)$('content-list').replaceChildren();
+async function loadContent(append=false){const result=await api('list',{kind:$('content-kind').value,cursor:append?state.contentCursor:null,authenticated:true});if($('content-kind').value==='research')result.items=result.items.map(i=>({...i,data:withPhoto(i.data)}));if(!append)$('content-list').replaceChildren();
  // Cabinet group filter + search: if cabinet is selected, filter items by
  // group AND by search text (name contains search, case-insensitive).
  const filterVal=$('cabinet-filter')?.value||'all';
