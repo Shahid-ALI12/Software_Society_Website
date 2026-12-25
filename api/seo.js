@@ -1,6 +1,7 @@
 // Serves the sitemap and one plain, crawlable page for every published event, update, blog post,
 // cabinet member, alumnus, leader and project.
 import { getFirebase } from '../server/firebase.mjs';
+import { withPhoto } from '../shared/starter-research.js';
 import { renderItemPage, renderSitemap, kindMeta, segToKind, indexableKinds, parseId, idOk, itemPath, esc, defaultOrigin } from '../shared/seo.js';
 const origin = () => process.env.SITE_ORIGIN || defaultOrigin;
 const cache = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';
@@ -25,6 +26,6 @@ export default async function handler(req, res) {
     if (`/${q.seg}/${q.slug}` !== want) return send(res, 301, 'text/plain', 'Moved', { Location: want, 'Cache-Control': cache });
     const snap = await db.collection('content').where('kind', '==', kind).where('status', '==', 'published').get();
     const related = snap.docs.filter(d => idOk(d.id) && d.data().data?.title).map(d => ({ id: d.id, data: d.data().data }));
-    return send(res, 200, 'text/html; charset=utf-8', renderItemPage({ origin: o, kind, id, data: row.data, related }), { 'Cache-Control': cache });
+    return send(res, 200, 'text/html; charset=utf-8', renderItemPage({ origin: o, kind, id, data: kind === 'research' ? withPhoto(row.data) : row.data, related }), { 'Cache-Control': cache });
   } catch { return send(res, 503, 'text/html; charset=utf-8', '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Temporarily unavailable</title></head><body style="font-family:system-ui;max-width:36rem;margin:3rem auto;padding:0 1rem"><h1>Temporarily unavailable</h1><p>Please try again in a minute or <a href="/">visit the home page</a>.</p></body></html>', { 'Retry-After': '120' }); }
 }

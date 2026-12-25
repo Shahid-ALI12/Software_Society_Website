@@ -3,6 +3,7 @@ import { readJsonBody,validateContact,validateSuggestion } from './security/subm
 import { errorResponse,RequestError } from './security/errors.mjs';
 import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
+import { withPhoto } from '../shared/starter-research.js';
 const actions={'settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
@@ -67,6 +68,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
     const kind=url.searchParams.get('kind')||'settings';
     if(kind!=='settings'&&!kinds.includes(kind))throw invalid();
     const result=kind==='settings'?await repo.settings():await repo.content(kind,url.searchParams.get('cursor'),true);
+    if(kind==='research')result.items=result.items.map(i=>({...i,data:withPhoto(i.data)}));
     return Response.json(result,{headers:{'Cache-Control':'public, max-age=0, s-maxage=10'}});
    }
    const kind=url.searchParams.get('kind');
