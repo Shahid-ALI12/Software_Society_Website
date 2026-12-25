@@ -744,3 +744,5 @@ a[data-seo]:hover { text-decoration: underline; text-underline-offset: 3px; }
   #cabinetRows .cab-photo-wrap .avatar-ring { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 3px 18px 3px 3px; }
   #cabinetRows .cab-photo-wrap .avatar-ring img { border-radius: 0; }
 }
+.sf-uni { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 12px 16px; border-top: 1px solid rgb(255 255 255 / 0.18); font-size: 13px; }
+.sf-uni a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
