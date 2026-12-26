@@ -1,5 +1,6 @@
 import './styles.css';
 import { api, safeImage } from './api.js';
+import './admin-certificates.js';
 import { starterResearch, withPhoto } from '../shared/starter-research.js';
 import { fields,kinds,orderedKinds,settingFields,settingTextFields,featuredGroups,eventCategories,cabinetGenders,defaultLeadershipTiers } from '../shared/content-schema.js';
 // esc = escapeHTML for safe text rendering in admin cards (alumni review, inbox, etc.)
