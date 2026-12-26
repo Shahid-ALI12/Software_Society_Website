@@ -16,6 +16,7 @@
   "dependencies": {
     "firebase": "13.5.1",
     "firebase-admin": "14.7.0",
+    "qrcode": "1.5.4",
     "sharp": "0.35.6"
   },
   "devDependencies": {

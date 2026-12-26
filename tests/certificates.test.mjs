@@ -26,3 +26,9 @@ test('CSV quotes, header, duplicates and empty names',()=>{
  const rows=checkRecipients(parseCsv('name,position,email\r\n"Khan, A",1st\n"khan, a",1st\n,2nd'));
  assert.deepEqual(rows.map(r=>r.problem),['','duplicate','empty_name']);
 });
+test('40-character name shrinks, text is escaped, ID is printed',async()=>{
+ const {certificateSvg,fitSize}=await import('../client/certificate.js');
+ assert.ok(fitSize('M'.repeat(40),860,56)*40*.62<=860);
+ const svg=certificateSvg({...input,name:'<b>',id:'f'.repeat(32),signatories:[]},{url:'https://society.example/verify/x',logos:[]});
+ assert.ok(svg.includes('&#60;b&#62;')&&!svg.includes('<b>')&&svg.includes('f'.repeat(32)));
+});

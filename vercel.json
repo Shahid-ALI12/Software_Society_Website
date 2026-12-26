@@ -31,6 +31,10 @@
     {
       "source": "/researches/:id",
       "destination": "/index.html"
+    },
+    {
+      "source": "/verify/:id",
+      "destination": "/verify"
     }
   ],
   "headers": [
@@ -92,6 +96,15 @@
           "key": "Cache-Control",
           "value": "no-store"
         },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/verify(.*)",
+      "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
