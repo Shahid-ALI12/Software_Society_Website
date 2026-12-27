@@ -7,7 +7,8 @@ const frames={
  formal:'<rect width="1123" height="794" fill="#ffffff"/><rect x="28" y="28" width="1067" height="738" fill="none" stroke="#1f1a17" stroke-width="2"/><rect x="36" y="36" width="1051" height="722" fill="none" stroke="#1f1a17"/>'
 };
 export const longDate=v=>new Date(v+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-export const fitSize=(text,width,max)=>Math.min(max,Math.floor(width/(Math.max(1,text.length)*.62)));
+const units=text=>[...text].reduce((sum,c)=>sum+(/[MW@]/.test(c)?1:/[A-Z]/.test(c)?.75:.58),0);
+export const fitSize=(text,width,max)=>Math.min(max,Math.floor(width/Math.max(1,units(text))));
 const wrap=(text,max=82)=>text.split(/\s+/).reduce((lines,w)=>{const l=lines.at(-1);if(l&&(l+' '+w).length>max)lines.push(w);else lines[lines.length-1]=l?l+' '+w:w;return lines;},['']);
 export function certificateSvg(c,{url,logos}){
  const t=(x,y,size,value,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${extra}>${esc(value)}</text>`;
