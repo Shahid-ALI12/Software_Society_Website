@@ -6,7 +6,7 @@ const box='block w-full border border-slate-300 bg-white p-2 mt-1',btn='bg-brand
 let people=[],items=[],logos=[],signatures=['',''],replacing='';
 const call=(action,body)=>api(action,{authenticated:true,method:body?'POST':'GET',body,timeoutMs:30000});
 const dataUrl=async src=>{if(!src)return '';const r=await fetch(src);if(!r.ok)throw new Error('Could not load a logo or signature.');const blob=await r.blob();return new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(blob);});};
-const run=async work=>{$('note').textContent='Working…';try{await work();$('note').textContent='';}catch(e){$('note').textContent=e.message;}};
+const run=async work=>{$('note').textContent='Working…';try{await work();$('note').textContent='';}catch(e){$('note').textContent=e.message;alert(e.message);}};
 const draft=()=>({type:$('type').value,theme:$('theme').value,eventName:$('event').value,eventDate:$('eventDate').value,issueDate:$('issueDate').value,body:$('body').value,
  signatories:[0,1].map(i=>({name:$('sn'+i).value.trim(),title:$('st'+i).value.trim(),image:signatures[i]})).filter(s=>s.name&&s.title)});
 function preview(){const d=draft();$('preview').innerHTML=certificateSvg({...d,eventDate:d.eventDate||'2000-01-01',issueDate:d.issueDate||'2000-01-01',name:people[0]?.name||'Recipient name',position:people[0]?.position||'',id:'preview'},{url:location.origin+'/verify',logos});}
@@ -42,9 +42,11 @@ ${[0,1].map(i=>`<fieldset><legend class="font-semibold">Signatory ${i+1}</legend
  $('add').onclick=()=>{people.push({name:$('name').value.trim(),position:$('position').value.trim(),email:$('email').value.trim()});['name','position','email'].forEach(k=>$(k).value='');table();};
  $('parse').onclick=()=>{people.push(...parseCsv($('csv').value));$('csv').value='';table();};
  $('file').onchange=async e=>{$('csv').value=await e.target.files[0].text();};
- $('issue').onclick=()=>run(async()=>{const id=replacing;if(!confirm(id?'Save changes? The QR code stays the same. Send the person the new PDF.':`Issue ${people.length} certificates? Check names and dates first.`))return;$('issue').disabled=true;try{
+ const missing=()=>{for(const [id,label] of [['event','Event name'],['eventDate','Event date'],['issueDate','Issue date'],['body','Body text']])if(!$(id).value.trim()){$(id).focus();$(id).scrollIntoView({block:'center'});return 'Fill in "'+label+'" first.';}
+  for(const i of [0,1]){const name=$('sn'+i).value.trim(),title=$('st'+i).value.trim();if((name||title||signatures[i])&&!(name&&title)){$('sn'+i).scrollIntoView({block:'center'});return 'Signatory '+(i+1)+' needs both a name and a title.';}}return '';};
+ $('issue').onclick=()=>run(async()=>{const problem=missing();if(problem)throw new Error(problem);const id=replacing,total=people.length;if(!confirm(id?'Save changes? The QR code stays the same. Send the person the new PDF.':`Issue ${people.length} certificates? Check names and dates first.`))return;$('issue').disabled=true;try{
   if(id){const {problem,...one}=people[0];await call('cert-update',{id,...draft(),...one});}else await call('cert-issue',{...draft(),recipients:people.map(({problem,...p})=>p)});
-  replacing='';people=[];await refresh();}finally{table();}});
+  replacing='';people=[];await refresh();alert(id?'Changes saved.':total+' certificates issued. Download them from the list below.');$('search').scrollIntoView();}finally{table();}});
  root.querySelectorAll('[data-sign]').forEach(input=>input.onchange=()=>run(async()=>{const bitmap=await createImageBitmap(input.files[0]),scale=Math.min(1,600/bitmap.width);
   const canvas=Object.assign(document.createElement('canvas'),{width:Math.round(bitmap.width*scale),height:Math.round(bitmap.height*scale)}),g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(bitmap,0,0,canvas.width,canvas.height);
   signatures[input.dataset.sign]=(await call('upload',{base64:canvas.toDataURL('image/jpeg',.9).split(',')[1]})).url;preview();}));
