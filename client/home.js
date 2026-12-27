@@ -127,6 +127,7 @@ function blogFill(n,html){
 // Every item appears once: duplicates by id are dropped, and posts that share the same
 // title and author collapse into the first one (real posts come before samples).
 // Real addresses for every item so search engines can follow links from the lists; a normal click still opens the usual popup or page.
+const bioHint='<span class="bio-hint">View biography</span>';
 const seoLink=(kind,it,inner)=>{if(!it?.id||!it?.title||!idOk(it.id))return inner;return `<a href="${esc(itemPath(kind,it.id,it.title))}" data-seo>${inner}</a>`;};
 function content(kind){const seen=new Set();return (state.content[kind]||[]).map(item=>({...item.data,id:item.id})).filter(i=>{const byId='id:'+i.id,byText=kind==='posts'?'post:'+String(i.title||'').trim().toLowerCase()+'|'+String(i.author||'').trim().toLowerCase():byId;if(seen.has(byId)||seen.has(byText))return false;seen.add(byId);seen.add(byText);return true;});}
 function markSeeds(){const map={events:'eventsGrid',notices:'noticeContainer',cabinet:'cabinetRows',alumni:'alumniGrid',featured:'featuredPanel',posts:'blogGrid'};document.querySelectorAll('.sample-note').forEach(n=>n.remove());for(const [kind,id]of Object.entries(map)){const on=kind==='posts'?state.blogSeeded:state.seeded[kind];const el=$(id);if(!on||!el)continue;const p=document.createElement('p');p.className='sample-note';p.textContent='Sample entries are shown until the society publishes its own.';el.insertAdjacentElement('beforebegin',p);}}
@@ -481,7 +482,7 @@ function loadCabinet(){
  const brief=(t,n)=>{t=String(t||'').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':t;};
  const byOrder=(a,b)=>a._row-b._row||(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
  const lead=m=>`<article class="cab-lead rounded-2xl no-corner-mark" data-bio-id="${esc(m.id)}" title="Click to view biography"><div class="cab-lead-photo">${avatar(m)}</div><div class="cab-lead-text">${m.message?`<p class="cab-tagline">\u201C${esc(m.message)}\u201D</p>`:''}<h3 class="cab-lead-name">${seoLink('cabinet',m,esc(m.title))}</h3><p class="cab-lead-role">${esc(m.role)}</p>${m.bio?`<button type="button" class="cab-more-btn">Read full biography</button>`:''}</div></article>`;
- const card=m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${seoLink('cabinet',m,esc(m.title))}</div><div class="role-label">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}</div></div>`;
+ const card=m=>`<div class="cab-photo-wrap" data-bio-id="${esc(m.id)}"><div class="avatar-ring">${avatar(m)}</div><div class="cab-info"><div class="name">${seoLink('cabinet',m,esc(m.title))}</div><div class="role-label">${esc(m.role)}</div>${m.message?`<p class="cab-card-tag">\u201C${esc(brief(m.message,90))}\u201D</p>`:''}${bioHint}</div></div>`;
  const rowsOf=list=>`<div class="cabinet-row" data-row="${Math.min(...list.map(m=>m._row))}">${list.map(card).join('')}</div>`;
  cats.filter(c=>state.cabinetCategory==='all'||c.name===state.cabinetCategory).forEach(c=>{
   const sorted=[...c.list].sort(byOrder),leads=sorted.filter(m=>m._row===1),rest=sorted.filter(m=>m._row!==1);
@@ -500,14 +501,16 @@ function renderAlumni(){if(!$('alumniGrid'))return;
  if(!alumni.length){$('alumniGrid').innerHTML='<p class="empty-state" style="grid-column:1/-1;">No alumni profiles yet. Approved submissions will appear here.</p>';return;}
  $('alumniGrid').innerHTML=alumni.map(a=>{
   const url=safeImage(a.image);
-  return `<article class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-center" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
+  return `<article data-alumni-id="${esc(a.id)}" style="cursor:pointer" class="blog-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 text-center" style="transition:transform 0.3s ease,box-shadow 0.3s ease;">
    ${url?`<div class="blog-image"><img src="${esc(url)}" alt="${esc(a.alt||a.title)}" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover mx-auto"></div>`:`<div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-3xl mx-auto"><i class="fas fa-user-graduate"></i></div>`}
    <h3 class="font-bold text-base text-slate-900 dark:text-white">${seoLink('alumni',a,esc(a.title))}</h3>
    <p class="text-xs text-slate-500 dark:text-slate-400">Batch: ${esc(a.batch)}</p>
    <p class="text-sm text-slate-700 dark:text-slate-300">${esc(a.role)}</p>
    ${safeLinkedIn(a.linkedin)?`<a href="${esc(safeLinkedIn(a.linkedin))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"><i class="fab fa-linkedin text-xs"></i> Connect on LinkedIn</a>`:''}
+   <div><button type="button" class="bio-hint">View biography</button></div>
   </article>`;
  }).join('');
+ $('alumniGrid').querySelectorAll('[data-alumni-id]').forEach(el=>{el.onclick=e=>{if(e.target.closest('a:not([data-seo])'))return;const a=alumni.find(x=>x.id===el.dataset.alumniId);if(a)openBioModal({...a,role:[a.role,a.batch&&'Batch '+a.batch].filter(Boolean).join(', '),link:a.linkedin});};});
 }
 // Lower displayOrder shows first; items without a number count as 0 and keep the order the API gave them.
 const byOrder=(a,b)=>(Number(a.displayOrder)||0)-(Number(b.displayOrder)||0);
@@ -539,7 +542,7 @@ function renderFeatured(){
  tabs.replaceChildren(...['all',...groups].map(g=>{const b=document.createElement('button');b.type='button';b.className='featured-tab'+(g===state.featuredGroup?' active':'');b.textContent=g==='all'?'All':featuredGroups[g];b.dataset.group=g;b.setAttribute('aria-pressed',String(g===state.featuredGroup));b.onclick=()=>{state.featuredGroup=g;renderFeatured();};return b;}));
  const shown=state.featuredGroup==='all'?all:all.filter(p=>p.group===state.featuredGroup);
  state.leaders=shown;
- $('featuredPanel').innerHTML=shown.map((p,i)=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(${i});}"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p></article>`).join('');
+ $('featuredPanel').innerHTML=shown.map((p,i)=>`<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(${i});}"><div class="avatar-ring w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-4">${avatar(p)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400 mt-0.5">${esc(p.role)}</p>${bioHint}</article>`).join('');
 }
 // Opens the biography window for a person shown in the leadership grid or a message block.
 function openLeader(i){const p=i<0?(state.messageLeaders||[])[-i-1]:(state.leaders||[])[i];if(p)openBioModal(p);}
@@ -560,12 +563,12 @@ function renderLeadershipBars(){
     <div class="photo-frame ${photoSize}" style="cursor:pointer" title="Click to view biography" onclick="openLeader(-${i+1})"><img src="${esc(src)}" data-fallback="/assets/avatar-hod.svg" alt="${esc(p.alt||p.title)}"></div>
     <div class="space-y-4 text-center md:text-left flex-1">
      ${p.message?`<span class="pill-badge ${tone}"><span class="dot"></span>Message</span><p class="msg-text italic">\u201C${esc(p.message)}\u201D</p>`:''}
-     <div class="${p.message?'pt-2 border-t border-slate-200 dark:border-slate-700':''}"><p class="msg-name ${p.message?'mt-3':''}">${esc(p.title)}</p><p class="msg-title mt-1">${esc(p.role)}</p></div>
+     <div class="${p.message?'pt-2 border-t border-slate-200 dark:border-slate-700':''}"><p class="msg-name ${p.message?'mt-3':''}">${esc(p.title)}</p><p class="msg-title mt-1">${esc(p.role)}</p><button type="button" class="bio-hint" onclick="openLeader(-${i+1})">View biography</button></div>
     </div>
    </div>
   </section>`;};
  // Card-style section: photo, name, role, short quote.
- const card=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"><div class="avatar-ring w-20 h-20 flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}</div></article>`;
+ const card=(p,i)=>`<article class="profile-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center gap-4" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(p.title)}" onclick="openLeader(-${i+1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLeader(-${i+1});}"><div class="avatar-ring w-20 h-20 flex-none">${avatar(p)}</div><div class="min-w-0 text-left"><h3 class="font-bold text-slate-900 dark:text-white">${esc(p.title)}</h3><p class="text-sm text-brand-700 dark:text-brand-400">${esc(p.role)}</p>${p.message?`<p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">\u201C${esc(p.message)}\u201D</p>`:''}${bioHint}</div></article>`;
  const heading=t=>`<h2 class="text-2xl font-bold text-slate-900 dark:text-white">${esc(t)}</h2>`;
  let html='';
  for(const tier of tiers){
@@ -605,7 +608,7 @@ function renderCredits(){
   // Minimal card — photo, name and quote only, like the leadership strip.
   // Role, studies (semester/section) and links live in the profile modal
   // that opens on click/tap, same interaction as the cabinet biographies.
-  return `<article class="profile-card p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring zoom-on-hover w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${c.id&&idOk(c.id)?`<a href="${esc(itemPath('credits',c.id,c.title))}" data-seo class="inline-block mt-4 bg-brand-800 text-white text-sm font-semibold px-4 py-2">View portfolio</a>`:''}</article>`;}).join('');
+  return `<article class="profile-card p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring zoom-on-hover w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${c.id&&idOk(c.id)?`<a href="${esc(itemPath('credits',c.id,c.title))}" class="inline-block mt-4 bg-brand-800 text-white text-sm font-semibold px-4 py-2">View portfolio</a>`:''}</article>`;}).join('');
 }
 // Credits profile modal — mirrors the cabinet/leadership biography modal but
 // shows the member's studies (semester, section), quote and their links with

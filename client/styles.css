@@ -749,3 +749,6 @@ a[data-seo]:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Drawn placeholders stay hidden until real photos are uploaded in admin */
 #aboutInfraGrid > :has(img[src$=".svg"]) { display: none; }
 #aboutInfra:not(:has(img:not([src$=".svg"]))) { display: none; }
+
+/* Every person card says it can be opened; 40px tall so it is easy to tap. */
+.bio-hint { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 8px; padding: 0 14px; border: 1px solid #8a2a2e; color: #8a2a2e; font-size: 13px; font-weight: 600; background: #fff; cursor: pointer; }

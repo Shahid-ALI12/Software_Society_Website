@@ -51,6 +51,7 @@ test('Projects and Credits render admin data in display order, with safe links o
   assert.ok(d.querySelector('#creditsList blockquote'));
   // Each card has one button that opens that person's own portfolio page.
   assert.deepEqual([...d.querySelectorAll('#creditsList a')].map(x => x.getAttribute('href')), ['/credits/dev-one-c1', '/credits/bad-link-c2']);
+  assert.equal(d.querySelectorAll('#creditsList a[data-seo]').length, 0); // data-seo links are blocked from navigating
   assert.doesNotMatch(d.getElementById('creditsList').textContent, /Developer|github\.com|Section B/);
   dom.window.close();
 });
