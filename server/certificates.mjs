@@ -32,6 +32,12 @@ export function createCertificates(db){
     t.set(log(),{actorUid:uid,action:'certificate-update',target:id,previous:doc.data(),timestamp:changes.updatedAt});t.update(ref,changes);});
    return {id,status:'valid'};
   },
+  async remove(uid,id){
+   if(!validId(id))throw invalid();const ref=col().doc(id);
+   await db.runTransaction(async t=>{const doc=await t.get(ref);if(!doc.exists)throw new RequestError(404,'not_found','Certificate not found.');
+    t.set(log(),{actorUid:uid,action:'certificate-delete',target:id,previous:doc.data(),timestamp:new Date().toISOString()});t.delete(ref);});
+   return {id,status:'deleted'};
+  },
   async list(){const snap=await col().orderBy('issuedAt','desc').limit(1000).get();return {items:snap.docs.map(d=>({id:d.id,...d.data()}))};},
   async revoke(uid,id,reason){
    if(!validId(id))throw invalid();const why=text(reason,300),ref=col().doc(id),at=new Date().toISOString();
