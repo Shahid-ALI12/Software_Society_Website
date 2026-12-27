@@ -4,7 +4,7 @@ import { errorResponse,RequestError } from './security/errors.mjs';
 import { exact,identifier,version,validateContent,validateSettings,validateAlumni,validateFeedback,invalid } from './schema.mjs';
 import { kinds } from '../shared/content-schema.js';
 import { withPhoto } from '../shared/starter-research.js';
-const actions={'cert-list':'certificates:manage','cert-issue':'certificates:manage','cert-revoke':'certificates:manage','settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
+const actions={'cert-list':'certificates:manage','cert-issue':'certificates:manage','cert-update':'certificates:manage','cert-revoke':'certificates:manage','settings-read':'settings:write',me:'suggestion:submit',list:'content:write',stats:'content:write',content:'content:write',delete:'content:delete',settings:'settings:write',inbox:'inbox:read',moderate:'alumni:moderate','submission-delete':'alumni:moderate',upload:'content:write','upload-document':'content:write',users:'users:manage','assign-role':'users:manage'};
 // Assign a role to another user. Trusted admins only. Preserves existing custom claims
 // (apart from role), revokes sessions to force re-sign-in, and never operates on the caller.
 async function assignRole(auth,uid,role,actorUid){
@@ -36,7 +36,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
    const url=new URL(request.url),action=url.searchParams.get('action');
    if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, POST','Cache-Control':'no-store'}});
    const reads=['public','media','me','list','stats','inbox','settings-read','users','cert-list','cert-verify'];
-   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role','cert-issue','cert-revoke'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
+   if(![...reads,'content','delete','settings','submission','moderate','submission-delete','upload','upload-document','assign-role','cert-issue','cert-update','cert-revoke'].includes(action))throw new RequestError(404,'not_found','Endpoint not found.');
    if((reads.includes(action)?'GET':'POST')!==request.method)return new Response(null,{status:405,headers:{Allow:reads.includes(action)?'GET':'POST','Cache-Control':'no-store'}});
    // Bearer authentication; reject cross-origin browser mutations.
    // Allow the configured site origin AND any Vercel deployment URL for the
@@ -156,6 +156,7 @@ export function createHandler({getServices,limit,siteOrigin,extraOrigins=[],prod
       }catch(e){console.log('email_send_error',e.message);result.emailError=e.message;}
      }
     }else if(action==='cert-issue')result=await certificates.issue(user.uid,body);
+    else if(action==='cert-update')result=await certificates.update(user.uid,body);
     else if(action==='cert-revoke'){exact(body,['id','reason']);result=await certificates.revoke(user.uid,body.id,body.reason);
     }else if(action==='submission-delete'){
      // Permanent removal of a feedback submission (and its public copy, if it was approved).

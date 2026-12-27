@@ -12,7 +12,7 @@ const draft=()=>({type:$('type').value,theme:$('theme').value,eventName:$('event
 function preview(){const d=draft();$('preview').innerHTML=certificateSvg({...d,eventDate:d.eventDate||'2000-01-01',issueDate:d.issueDate||'2000-01-01',name:people[0]?.name||'Recipient name',position:people[0]?.position||'',id:'preview'},{url:location.origin+'/verify',logos});}
 function table(){people=checkRecipients(people);const bad=people.filter(p=>p.problem).length;
  $('people').innerHTML=people.map((p,i)=>`<tr class="border-b"><td>${h(p.name)}</td><td>${h(p.position)}</td><td>${h(p.email)}</td><td class="text-red-700">${p.problem.replace('_',' ')}</td><td class="whitespace-nowrap"><button type="button" data-change="${i}" class="mr-3">Edit</button><button type="button" data-drop="${i}">Remove</button></td></tr>`).join('');
- $('count').textContent=`${people.length} recipients, ${bad} to fix (limit 200 per batch)`;$('issue').disabled=!people.length||bad>0||people.length>(replacing?1:200);$('issue').textContent=replacing?'Issue corrected certificate':'Issue certificates';$('cancel').hidden=!replacing;preview();}
+ $('count').textContent=`${people.length} recipients, ${bad} to fix (limit 200 per batch)`;$('issue').disabled=!people.length||bad>0||people.length>(replacing?1:200);$('issue').textContent=replacing?'Save changes':'Issue certificates';$('cancel').hidden=!replacing;preview();}
 async function pdf(c){
  const {jsPDF}=await import('jspdf');
  const signatories=await Promise.all(c.signatories.map(async s=>({...s,image:await dataUrl(s.image)})));
@@ -42,7 +42,9 @@ ${[0,1].map(i=>`<fieldset><legend class="font-semibold">Signatory ${i+1}</legend
  $('add').onclick=()=>{people.push({name:$('name').value.trim(),position:$('position').value.trim(),email:$('email').value.trim()});['name','position','email'].forEach(k=>$(k).value='');table();};
  $('parse').onclick=()=>{people.push(...parseCsv($('csv').value));$('csv').value='';table();};
  $('file').onchange=async e=>{$('csv').value=await e.target.files[0].text();};
- $('issue').onclick=()=>run(async()=>{const old=replacing;if(!confirm(old?'Issue the corrected certificate and revoke the old one? The old PDF and QR code will show Revoked.':`Issue ${people.length} certificates? Check names and dates first.`))return;$('issue').disabled=true;try{await call('cert-issue',{...draft(),recipients:people.map(({problem,...p})=>p)});replacing='';people=[];if(old)await call('cert-revoke',{id:old,reason:'Replaced by a corrected certificate'});await refresh();}finally{table();}});
+ $('issue').onclick=()=>run(async()=>{const id=replacing;if(!confirm(id?'Save changes? The QR code stays the same. Send the person the new PDF.':`Issue ${people.length} certificates? Check names and dates first.`))return;$('issue').disabled=true;try{
+  if(id){const {problem,...one}=people[0];await call('cert-update',{id,...draft(),...one});}else await call('cert-issue',{...draft(),recipients:people.map(({problem,...p})=>p)});
+  replacing='';people=[];await refresh();}finally{table();}});
  root.querySelectorAll('[data-sign]').forEach(input=>input.onchange=()=>run(async()=>{const bitmap=await createImageBitmap(input.files[0]),scale=Math.min(1,600/bitmap.width);
   const canvas=Object.assign(document.createElement('canvas'),{width:Math.round(bitmap.width*scale),height:Math.round(bitmap.height*scale)}),g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(bitmap,0,0,canvas.width,canvas.height);
   signatures[input.dataset.sign]=(await call('upload',{base64:canvas.toDataURL('image/jpeg',.9).split(',')[1]})).url;preview();}));

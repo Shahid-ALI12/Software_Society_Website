@@ -32,3 +32,9 @@ test('40-character name shrinks, text is escaped, ID is printed',async()=>{
  const svg=certificateSvg({...input,name:'<b>',id:'f'.repeat(32),signatories:[]},{url:'https://society.example/verify/x',logos:[]});
  assert.ok(svg.includes('&#60;b&#62;')&&!svg.includes('<b>')&&svg.includes('f'.repeat(32)));
 });
+test('correction keeps the ID and is blocked after revoke',async()=>{
+ const c=createCertificates(fakeDb()),{ids:[id]}=await c.issue('admin1',input),fix={...input,id,name:'Right Name'};
+ await c.update('admin1',fix);
+ const seen=await c.verify(id);assert.equal(seen.name,'Right Name');assert.ok(seen.updatedAt);assert.equal(seen.updatedBy,undefined);
+ await c.revoke('admin1',id,'x');await assert.rejects(c.update('admin1',fix));
+});

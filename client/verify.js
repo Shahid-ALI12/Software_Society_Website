@@ -15,6 +15,7 @@ async function check(id){
   const sheet=document.createElement('div');sheet.className='border border-slate-300'+(c.status==='valid'?'':' opacity-50');
   sheet.innerHTML=certificateSvg(c,{url:location.origin+'/verify/'+c.id,logos});
   out.append(facts,sheet);
+  if(c.updatedAt){const note=document.createElement('p');note.className='mt-3';note.textContent='Corrected on '+longDate(c.updatedAt.slice(0,10))+'. Older copies of this certificate may differ.';out.append(note);}
  }catch(e){say('Could not check',e.message);}
 }
 document.getElementById('lookup').addEventListener('submit',e=>{e.preventDefault();const id=clean(input.value);history.pushState(null,'','/verify/'+encodeURIComponent(id));check(id);});
