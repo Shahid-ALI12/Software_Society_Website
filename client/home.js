@@ -605,7 +605,7 @@ function renderCredits(){
   // Minimal card — photo, name and quote only, like the leadership strip.
   // Role, studies (semester/section) and links live in the profile modal
   // that opens on click/tap, same interaction as the cabinet biographies.
-  return `<article class="profile-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center" tabindex="0" role="button" style="cursor:pointer" title="Click to view biography" aria-label="View biography of ${esc(c.title)}" data-credit-index="${i}"><div class="avatar-ring zoom-on-hover w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}</article>`;}).join('');
+  return `<article class="profile-card p-5 border border-slate-200 dark:border-slate-800 text-center"><div class="avatar-ring zoom-on-hover w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4">${avatar(c)}</div><h3 class="font-bold text-slate-900 dark:text-white">${esc(c.title)}</h3>${c.quote?`<blockquote class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 italic border-t border-slate-100 dark:border-slate-800 pt-3">&#8220;${esc(c.quote)}&#8221;</blockquote>`:''}${c.id&&idOk(c.id)?`<a href="${esc(itemPath('credits',c.id,c.title))}" data-seo class="inline-block mt-4 bg-brand-800 text-white text-sm font-semibold px-4 py-2">View portfolio</a>`:''}</article>`;}).join('');
 }
 // Credits profile modal — mirrors the cabinet/leadership biography modal but
 // shows the member's studies (semester, section), quote and their links with

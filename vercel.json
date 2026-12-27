@@ -13,7 +13,7 @@
       "destination": "/api/seo?type=sitemap"
     },
     {
-      "source": "/:seg(event|update|blog|member|alumnus|leader|project|research)/:slug",
+      "source": "/:seg(event|update|blog|member|alumnus|leader|project|research|credits)/:slug",
       "destination": "/api/seo?type=item&seg=:seg&slug=:slug"
     },
     {

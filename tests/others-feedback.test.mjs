@@ -49,21 +49,9 @@ test('Projects and Credits render admin data in display order, with safe links o
   // and link details stay off the card and appear in the profile modal.
   assert.match(d.getElementById('creditsList').textContent, /I built this site for the society\./);
   assert.ok(d.querySelector('#creditsList blockquote'));
-  assert.equal(d.querySelectorAll('#creditsList a').length, 0);
+  // Each card has one button that opens that person's own portfolio page.
+  assert.deepEqual([...d.querySelectorAll('#creditsList a')].map(x => x.getAttribute('href')), ['/credits/dev-one-c1', '/credits/bad-link-c2']);
   assert.doesNotMatch(d.getElementById('creditsList').textContent, /Developer|github\.com|Section B/);
-  assert.equal(d.querySelector('#creditsList article').getAttribute('role'), 'button'); // clickable, like leadership cards
-  // Clicking the card opens the profile modal with everything arranged.
-  d.querySelector('#creditsList article').click();
-  assert.ok(!d.getElementById('bioModal').classList.contains('hidden'));
-  const modal = d.getElementById('bioModalContent');
-  assert.match(modal.textContent, /Dev One/);
-  assert.match(modal.textContent, /Developer/);
-  assert.match(modal.textContent, /Semester 6th · Section B/);
-  const linkBtn = modal.querySelector('a[target="_blank"]');
-  assert.equal(linkBtn.href, 'https://github.com/devone');
-  assert.equal(linkBtn.rel, 'noopener noreferrer');
-  assert.ok(linkBtn.querySelector('i.fab.fa-github'));
-  assert.match(linkBtn.textContent, /GitHub · github\.com/);
   dom.window.close();
 });
 

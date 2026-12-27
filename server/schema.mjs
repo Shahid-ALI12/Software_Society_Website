@@ -68,7 +68,7 @@ export function validateContent(body){
  const spec=fields[body.kind];exact(body.data,Object.keys(spec));const data={};
  for(const key of Object.keys(spec)) {
   const v=body.data[key]??'';
-  data[key]=field(spec[key],()=>(key==='image'||key==='imageMobile')?imageURL(v,body.kind==='gallery'):key==='alertBar'?alertValue(v):key==='homeFeatured'?yesNo(v):key==='authors'?text(v,500,0):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):key==='bio'?text(v,4000,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
+  data[key]=field(spec[key],()=>(key==='image'||key==='imageMobile')?imageURL(v,body.kind==='gallery'):key==='alertBar'?alertValue(v):key==='homeFeatured'?yesNo(v):key==='authors'?text(v,500,0):key==='linkedin'?linkedIn(v):key==='link'?registrationURL(v):key==='attachment'?documentURL(v):key==='photos'?imageList(v):key==='displayOrder'?displayOrder(v):['bio','contributions','experience','education','achievements'].includes(key)?text(v,4000,0):key==='skills'?text(v,500,0):key==='rating'?rating(v):key==='message'?text(v,body.kind==='featured'?1500:600,0):key==='team'?text(v,500,0):key==='attachmentName'?text(v,100,0):text(v,key==='body'?12000:key==='description'?4000:200,key==='title'?1:0));
  }
  if((data.image||data.imageMobile)&&!data.alt)throw invalid('Add a photo description before saving.');
  if(body.kind==='events' && /^\d{2}-\d{2}-\d{4}$/.test(data.date))data.date=data.date.split('-').reverse().join('-');

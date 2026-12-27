@@ -3,6 +3,7 @@
 import { getFirebase } from '../server/firebase.mjs';
 import { withPhoto } from '../shared/starter-research.js';
 import { renderItemPage, renderSitemap, kindMeta, segToKind, indexableKinds, parseId, idOk, itemPath, esc, defaultOrigin } from '../shared/seo.js';
+import { renderPortfolio } from '../shared/portfolio.js';
 const origin = () => /vercel\.app/.test(process.env.SITE_ORIGIN || '') ? defaultOrigin : process.env.SITE_ORIGIN || defaultOrigin;
 const cache = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';
 const lastmod = ts => { try { return ts.toDate().toISOString().slice(0, 10); } catch { return ''; } };
@@ -24,6 +25,7 @@ export default async function handler(req, res) {
     if (!row || row.kind !== kind || row.status !== 'published' || !row.data?.title) return notFound(res);
     const want = itemPath(kind, id, row.data.title);
     if (`/${q.seg}/${q.slug}` !== want) return send(res, 301, 'text/plain', 'Moved', { Location: want, 'Cache-Control': cache });
+    if (kind === 'credits') return send(res, 200, 'text/html; charset=utf-8', renderPortfolio({ origin: o, id, data: row.data }), { 'Cache-Control': cache });
     const snap = await db.collection('content').where('kind', '==', kind).where('status', '==', 'published').get();
     const related = snap.docs.filter(d => idOk(d.id) && d.data().data?.title).map(d => ({ id: d.id, data: d.data().data }));
     return send(res, 200, 'text/html; charset=utf-8', renderItemPage({ origin: o, kind, id, data: kind === 'research' ? withPhoto(row.data) : row.data, related }), { 'Cache-Control': cache });

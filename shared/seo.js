@@ -36,6 +36,7 @@ export const kindMeta = {
   cabinet: { seg: 'member', label: 'Cabinet', tab: '/cabinet', tabName: 'Cabinet' },
   alumni: { seg: 'alumnus', label: 'Alumni', tab: '/alumni', tabName: 'Alumni' },
   featured: { seg: 'leader', label: 'Leadership', tab: '/about', tabName: 'About' },
+  credits: { seg: 'credits', label: 'Credits', tab: '/others/credits', tabName: 'Credits' },
   research: { seg: 'research', label: 'Research', tab: '/others/researches', tabName: 'Researches' },
   projects: { seg: 'project', label: 'Project', tab: '/others/projects', tabName: 'Projects' },
 };
